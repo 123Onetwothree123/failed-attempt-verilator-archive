@@ -146,7 +146,26 @@ only candidate indices in the existing `dr` list, drops the `dp` dedupe
 array, and has `commit()` re-check only the candidates. Semantics are
 preserved exactly: commit still compares `reg_next` against the current reg
 before applying, so a stale candidate is a no-op. `.text` shrinks 2.4%.
-Measure isolated full-image wall; this is the main E candidate.
+P7-E result (on top of `--lazy-pre`; isolated core 11, interleaved):
+
+| run | rounds | base s | `--commit-changed` s | speedup |
+|---|---:|---:|---:|---:|
+| isolate E (lp -> cc) | 4 | 4.9064 | 4.1779 | **1.1732x** |
+| **cumulative (g192 -> cc)** | **5** | **5.0417** | **4.1616** | **1.2122x** |
+
+Every cumulative round is 1.1972-1.2181x, `all_ok=true`,
+`wall/user <= 1.002`. 200k and full UART are bit-identical, and the full EIR
+fixture test passes. `.text` 1,513,569 -> 1,477,337 B (-2.39%), model source
+8,971,728 -> 8,978,182 B (+0.07%). **KEEP.** Plain `-O3` is 4.162 s =
+**3.028x Verilator** (12.602 s reference).
+
+Why it wins: the generated `commit()` walked 582.8 dirty regs per step to
+find 24.1 changes (4.13%), i.e. a load of `reg_next_buf`, a load of `reg`,
+a compare, a branch and a dirty-clear per evaluated reg. Moving the compare
+to the producer (where the next value is already materialised) turns the
+dirty list into a *candidate* list that commit only re-checks on entry
+(stale candidates are no-ops, so semantics are unchanged). The commit loop
+shrinks to the ~24 real changes plus their activation entries.
 
 ### P7-F hot-group specialization
 Rank groups by executions/step from the pass profile; hoist the top 5% into a
