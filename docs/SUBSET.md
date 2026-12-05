@@ -48,6 +48,10 @@ single-clock, full-cycle model can execute exactly.
 - `case`, `casez`, `casex` with constant item expressions. `casez` `?` bits
   match either value; `casex` is accepted only because the 2-state model maps
   X to 0, and is lowered exactly like `casez` after that mapping.
+- Case items are tested in source order and the **first** match wins. This is
+  normative even when `casez` patterns overlap: `2'b1?` before `2'b11` must
+  select the `2'b1?` arm for `2'b11`. A last-match or default-first lowering is
+  a bug.
 
 ### 2.3 Operators
 
@@ -63,7 +67,13 @@ single-clock, full-cycle model can execute exactly.
 - Selection: `cond ? a : b`.
 - Concatenation `{a, b, ...}`, replication `{n{a}}`, constant bit/part selects
   `a[i]`, `a[hi:lo]`, and indexed part-selects `a[base +: width]` /
-  `a[base -: width]` lowered to `shr` + `slice` when `base` is not constant.
+  `a[base -: width]` on the right-hand side, lowered to `shr` + `slice` when
+  `base` is not constant.
+- An indexed part-select on the left-hand side of an assignment (`q[base +: 4]`
+  on the left) is **not** in the subset: the bit offset is dynamic and cannot be
+  lowered to a static `reg_next` slice. G1 must emit `unsupported` with reason
+  `dynamic-lvalue`. Constant lvalue part-selects such as `q[3:0] <= x` are
+  supported.
 - Signed/unsigned casts (`$signed`, `$unsigned`) that only change the IR
   `signed` flag.
 
@@ -86,6 +96,12 @@ single-clock, full-cycle model can execute exactly.
   Only `%c` is required for the spike. `$display` / `$write` are accepted as
   debug-only side effects and are not part of the comparison contract.
 - `$finish` / `$stop` map to the IR `finish` op. The host decides what to do.
+- The IR `fwrite` / `display` ops have no enable input. A side effect that is
+  guarded by an `if` must therefore be emitted as `unsupported` with reason
+  `fwrite-enable` until the schema gains an enable (or conditional emission)
+  field. Treating a guarded `$fwrite` as unconditional is a correctness bug:
+  it emits UART bytes on cycles where the RTL would not. This is a known
+  schema gap for the NPC path; the lead owns the schema decision.
 
 ## 3. Normative semantics for the spike
 
@@ -144,11 +160,22 @@ address-independent rule). After the commit, the post-edge settle re-evaluates
 the **old** contents. This is exactly the behaviour tested by
 `tests/sv/mem_rw.sv`.
 
+Addresses are assumed to be within the declared depth for every compared
+cycle. The reference model returns 0 for an out-of-range read and ignores an
+out-of-range write. Verilator does **not** behave that way: with an address port
+wider than the array it kept entries beyond the declared depth (a 16-entry
+`mem[0:15]` addressed with a 5-bit index returned the value written at index
+16). Out-of-range accesses are therefore outside the Verilator differential
+contract and must not appear in a compared trace. The generated C++ model must
+still guard the store: the interpreter and the normative contract ignore an
+out-of-range write instead of writing past the array.
+
 ### 3.6 X/Z mapping
 
 Every unknown bit reads as 0. This applies to uninitialised state, out-of-range
 array reads, and `casex`/`casez` wildcards. There is no X propagation and no
-X-dependent control flow.
+X-dependent control flow. Out-of-range reads are normative in the IR model but
+are not compared against Verilator (see section 3.5).
 
 ### 3.7 Public / IO boundary
 
@@ -202,6 +229,8 @@ When G1 meets one of these it must emit an `unsupported` op with a specific
 | latch inferred from incomplete `always_comb` | `latch` | not in subset |
 | division by a possibly-zero denominator | `div-by-zero` | undefined in SV and C++ |
 | `$fwrite` with a format other than `%c` | `fwrite-format` | spike UART only uses `%c` |
+| `$fwrite` / `$display` guarded by `if` / `case` | `fwrite-enable` | IR side effect has no enable |
+| indexed part-select on an assignment target | `dynamic-lvalue` | only constant lvalue offsets |
 | four-state test `===` on a net with X | `four-state` | 2-state mapping already applied |
 | `inout` used as a data driver | `inout-driver` | top ports only |
 | unsupported system task/function | `system-task:<name>` | not modelled |
