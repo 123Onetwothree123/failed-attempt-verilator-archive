@@ -17,3 +17,18 @@ One direct-NPC Verilator run, `taskset -c 0`, existing binary, no trace/difftest
 The reported `1,744,054 cycles` does not match this image. Use the measured
 1,510,403 for the A/B unless G3 finds a different image that reproduces it;
 the 12.72 s wall does match this image.
+
+## GSIM baseline (G3, same image, `-O3`, `CONFIG_GSIM_THREADS=1`)
+
+- GSIM binary: `/home/abc/npc-gsim-bench/npc/build/065016.../623860.../gsim`
+- generated model: one 26 MB `riscv32e_npc_SimTop0.cpp`, 266,249 lines
+- `.text` of the gsim binary: 0x0c73e8 = 815,080 B
+- one smoke run: wall 3.090 s, user 2.878 s, cycles 1,510,403,
+  `HIT GOOD TRAP pc=0x80003aa6`, UART sha256 same `0a299bbf...`
+- Verilator baseline (5 runs): median 13.36 s, min 13.294, max 13.370,
+  user median 13.25 s.
+- GSIM/Verilator smoke ratio: 13.36 / 3.09 = 4.32x. The historical 2.53 s
+  and 5.03x were not reproduced on this host; the UART and cycles are exact.
+
+Spike target: prototype median `< 6.68 s` (2x vs the measured 13.36 s
+Verilator median), or `< 6.36 s` against the historical 12.72 s.
