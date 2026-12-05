@@ -2,14 +2,34 @@
 
 Reimplements the paper's construction (sections III-A): build the op DAG
 (excluding const), hard-contract outdeg=1 / indeg=1 / same-pred siblings under
-the size cap, topologically order the coarse groups, then run a 1-D DP over
-contiguous groups to minimize cut edges under the cap.
+the size cap, topologically order the coarse groups, run a 1-D DP over
+contiguous groups, then refine boundary ops between neighbouring groups.
 """
 
 import heapq
 from bisect import bisect_left
 
-from . import ir as ir_mod
+# DP objective weights, in integer units (one cut edge = DP_W_CUT). A span S
+# of coarse groups becomes one final group and pays:
+#   DP_W_CUT   * cut_edges(S)      edges with exactly one endpoint in S
+#   DP_W_CHECK                    one group check per final group
+#   DP_W_AMP   * groups(S)*ops(S)  activity amplification: one activation
+#                                 evaluates every member, and the chance that
+#                                 a merged group activates grows with the
+#                                 number of merged coarse groups
+#   DP_W_BOUND * boundary_values(S) values in S with a reader outside S,
+#                                 i.e. values that must live in a field
+# Measured on the NPC IR: any positive DP_W_AMP shrinks groups below the
+# packing equilibrium and loses wall time (cap 35: 25.9 s versus 24.2 s for
+# the packed layout), so the default keeps amplification at zero. The check
+# and boundary terms shape ties without moving the packing equilibrium.
+DP_W_CUT = 100
+DP_W_CHECK = 20
+DP_W_AMP = 0
+DP_W_BOUND = 10
+
+# Refinement stops after this many passes or when no move has positive gain.
+DP_REFINE_PASSES = 8
 
 
 class Partition:
@@ -23,21 +43,29 @@ def _data_op_ids(ir):
     return [o.id for o in ir.ops if not o.is_const and o.op != "unsupported"]
 
 
-def partition(ir, cap=35):
-    opids = _data_op_ids(ir)
-    op_set = set(opids)
-
-    preds = {oid: [] for oid in opids}
-    succs = {oid: [] for oid in opids}
+def _op_edges(ir, op_set):
+    preds = {oid: [] for oid in op_set}
+    succs = {oid: [] for oid in op_set}
+    seen = set()
     for o in ir.ops:
         if o.is_const:
             continue
         for aid in list(o.args) + list(o.fmt_args):
-            if aid in op_set:
-                preds[o.id].append(aid)
-    for oid in opids:
-        for p in preds[oid]:
-            succs[p].append(oid)
+            if aid not in op_set:
+                continue
+            key = (aid, o.id)
+            if key in seen:
+                continue
+            seen.add(key)
+            preds[o.id].append(aid)
+            succs[aid].append(o.id)
+    return preds, succs
+
+
+def partition(ir, cap=35):
+    opids = _data_op_ids(ir)
+    op_set = set(opids)
+    preds, succs = _op_edges(ir, op_set)
 
     class Group:
         __slots__ = ("rep", "members", "preds", "succs")
@@ -133,14 +161,24 @@ def partition(ir, cap=35):
     members_map = {rep: sorted(g.members) for rep, g in groups.items()}
     ordered = _topo_order(groups, members_map)
 
-    final_groups, cut = _dp(ordered, members_map, succs, cap)
+    final_groups = _dp(ordered, members_map, preds, succs, cap)
+    final_groups = _refine(final_groups, preds, succs, cap)
 
     group_of = {}
     for gid, members in enumerate(final_groups):
         for op in members:
             group_of[op] = gid
 
-    stats = _stats(final_groups, cut, len(opids))
+    for u in opids:
+        gu = group_of[u]
+        for v in succs[u]:
+            gv = group_of[v]
+            if gu > gv:
+                raise AssertionError(
+                    "non-topological grouping: op %d in group %d feeds op %d "
+                    "in group %d" % (u, gu, v, gv))
+
+    stats = _stats(final_groups, preds, succs, len(opids))
     return Partition(final_groups, group_of, stats)
 
 
@@ -161,7 +199,7 @@ def _topo_order(groups, members_map):
     return order
 
 
-def _dp(ordered, members_map, succs, cap):
+def _dp(ordered, members_map, preds, succs, cap):
     n = len(ordered)
     sizes = [len(members_map[rep]) for rep in ordered]
 
@@ -170,17 +208,27 @@ def _dp(ordered, members_map, succs, cap):
         for op in members_map[rep]:
             group_index[op] = idx
 
-    out_count = [0] * n
+    out_ext = [0] * n
     inc_keys = [[] for _ in range(n)]
     inc_prefix = [[] for _ in range(n)]
+    max_succ = {}
     for k in range(n):
+        out = 0
         cnt = {}
         for op in members_map[ordered[k]]:
+            ms = -1
             for sid in succs[op]:
                 sg = group_index[sid]
+                if sg > ms:
+                    ms = sg
                 if sg != k:
-                    out_count[k] += 1
+                    out += 1
+            max_succ[op] = ms
+            for pid in preds[op]:
+                sg = group_index[pid]
+                if sg != k:
                     cnt[sg] = cnt.get(sg, 0) + 1
+        out_ext[k] = out
         keys = sorted(cnt)
         inc_keys[k] = keys
         pref = [0]
@@ -199,15 +247,26 @@ def _dp(ordered, members_map, succs, cap):
     for i in range(n):
         if T[i] == INF:
             continue
-        accu = 0
-        cost = 0
+        acc = 0
+        cut = 0
+        boundary = 0
+        hist = {}
         for j in range(i, n):
-            accu += sizes[j]
-            if accu > cap:
+            acc += sizes[j]
+            if acc > cap:
                 break
-            cost += out_count[j] - incoming_from(j, i)
-            if T[i] + cost < T[j + 1]:
-                T[j + 1] = T[i] + cost
+            cut += out_ext[j] - incoming_from(j, i)
+            boundary -= hist.get(j, 0)
+            for op in members_map[ordered[j]]:
+                ms = max_succ[op]
+                if ms > j:
+                    boundary += 1
+                hist[ms] = hist.get(ms, 0) + 1
+            k = j - i + 1
+            span_cost = (DP_W_CUT * cut + DP_W_CHECK
+                         + DP_W_AMP * k * acc + DP_W_BOUND * boundary)
+            if T[i] + span_cost < T[j + 1]:
+                T[j + 1] = T[i] + span_cost
                 back[j + 1] = i
 
     boundaries = []
@@ -226,20 +285,98 @@ def _dp(ordered, members_map, succs, cap):
         members.sort()
         final_groups.append(members)
         start = end
+    return final_groups
 
-    return final_groups, T[n]
+
+def _refine(groups, preds, succs, cap):
+    groups = [sorted(g) for g in groups]
+    for _ in range(DP_REFINE_PASSES):
+        group_of = {}
+        for gid, members in enumerate(groups):
+            for op in members:
+                group_of[op] = gid
+        sizes = [len(g) for g in groups]
+        moved = 0
+        order = sorted(group_of, key=lambda o: (len(preds[o]) + len(succs[o]),
+                                               -o))
+        for op in order:
+            src = group_of[op]
+            if src >= len(groups):
+                continue
+            neigh = {}
+            for nb in preds[op] + succs[op]:
+                g = group_of[nb]
+                if g == src:
+                    continue
+                neigh[g] = neigh.get(g, 0) + 1
+            if not neigh:
+                continue
+            src_edges = 0
+            for nb in preds[op] + succs[op]:
+                if group_of[nb] == src:
+                    src_edges += 1
+            best = None
+            best_gain = 0
+            for dst, edges in neigh.items():
+                if sizes[dst] >= cap:
+                    continue
+                if not _topo_ok(op, dst, group_of, preds, succs):
+                    continue
+                gain = edges - src_edges
+                if gain > best_gain:
+                    best_gain = gain
+                    best = dst
+            if best is None:
+                continue
+            groups[src].remove(op)
+            groups[best].append(op)
+            groups[best].sort()
+            group_of[op] = best
+            sizes[src] -= 1
+            sizes[best] += 1
+            moved += 1
+        if any(len(g) == 0 for g in groups):
+            groups = [g for g in groups if g]
+        if moved == 0:
+            break
+    return groups
 
 
-def _stats(groups, cut, n_data_ops):
+def _topo_ok(op, dst, group_of, preds, succs):
+    for p in preds[op]:
+        if group_of[p] > dst:
+            return False
+    for s in succs[op]:
+        if group_of[s] < dst:
+            return False
+    return True
+
+
+def _stats(groups, preds, succs, n_data_ops):
     sizes = [len(g) for g in groups]
     hist = {}
     for s in sizes:
         hist[s] = hist.get(s, 0) + 1
+    group_of = {}
+    for gid, members in enumerate(groups):
+        for op in members:
+            group_of[op] = gid
+    cut = 0
+    boundary = 0
+    for op in group_of:
+        ext = False
+        for s in succs[op]:
+            if group_of[s] != group_of[op]:
+                cut += 1
+                ext = True
+        if ext:
+            boundary += 1
     return {
         "n_groups": len(groups),
         "avg_ops": round(sum(sizes) / len(groups), 2) if groups else 0.0,
         "max_ops": max(sizes) if sizes else 0,
-        "cut_edges": int(cut),
+        "cut_edges": cut,
+        "boundary_values": boundary,
         "size_histogram": hist,
         "n_data_ops": n_data_ops,
     }
