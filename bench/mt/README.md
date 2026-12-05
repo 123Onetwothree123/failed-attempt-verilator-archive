@@ -83,6 +83,14 @@ image once each, on all eight cores `3,4,5,8,9,10,11,12` under `bench.lock`
 run, never as a 3-round median; `ab_mt.py` refuses multi-round T=8 unless
 `--allow-t8-rounds` is given.  If M2 has no T=8 binary, G1 T=8 is uncovered.
 
+## Final result
+
+The bitmap phase ended negative: the best T=2 point (794+1 skew map) measured
+**5.002 s = 0.780x** of clang P7 T=1 in the 3-round final A/B; K=64 poll is
+0.359x and bitmap 0.335x.  MT is not published; see
+`bench/results/mt/final/report.md`.  The sections below describe the harness
+used.
+
 ## Final A/B for the bitmap design
 
 The final objective is to ship the bitmap design's best thread count when it

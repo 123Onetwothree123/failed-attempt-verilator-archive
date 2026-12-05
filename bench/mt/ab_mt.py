@@ -111,7 +111,7 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
         ("prototype", 1, str(mt.DEFAULT_PROTO_T1))
     ]
     verilator_items = parse_points(args.verilator, "verilator")
-    if not verilator_items and args.cycles is None:
+    if not verilator_items and args.cycles is None and not args.no_verilator:
         verilator_items = [
             ("verilator", 1, str(mt.DEFAULT_VERILATOR_T1)),
             ("verilator", 2, str(mt.DEFAULT_VERILATOR_ROOT / "t2" / "npc_t2")),
@@ -894,6 +894,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--cycles", type=int, default=None)
     parser.add_argument("--proto", action="append", default=[], metavar="[TAG:]T=PATH")
     parser.add_argument("--verilator", action="append", default=[], metavar="[TAG:]T=PATH")
+    parser.add_argument(
+        "--no-verilator",
+        action="store_true",
+        help="prototype-only run; do not add the default Verilator points",
+    )
     parser.add_argument("--proto-model", action="append", default=[], metavar="[TAG:]T=DIR")
     parser.add_argument(
         "--proto-meta",

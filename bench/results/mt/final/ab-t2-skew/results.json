@@ -1,0 +1,627 @@
+{
+  "schema": "gsim-sv-mt-ab-v2",
+  "created": "2026-12-05T18:20:19.454777+00:00",
+  "status": "ok",
+  "context": {
+    "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+    "rounds": 3,
+    "cycles": null,
+    "lock": "/home/abc/gsim-probe/bench.lock",
+    "out_dir": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew",
+    "variance": 0.03,
+    "retries": 1,
+    "idle_timeout": 600.0,
+    "timeout": 900.0,
+    "published": {
+      "clang++": 3.9015,
+      "g++": 4.1788,
+      "gcc-pgo": 2.9758
+    },
+    "gsim": 2.87,
+    "verilator_t4": 7.01,
+    "gate_ratios": [
+      1.8,
+      1.98
+    ],
+    "best_t": 2,
+    "prefix_sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
+    "notes": ""
+  },
+  "host": {
+    "nproc": 24,
+    "loadavg": [
+      1.490234375,
+      1.72412109375,
+      1.66650390625
+    ]
+  },
+  "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+  "image_sha256": "36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9",
+  "golden": {
+    "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "uart_bytes": 513,
+    "uart_checksum": "201d82f4a3363350",
+    "halt_pc": 2147498662,
+    "halt_code": 0,
+    "cycles": 1510403,
+    "trap": "good",
+    "exit_code": 0
+  },
+  "published": {
+    "clang++": 3.9015,
+    "g++": 4.1788,
+    "gcc-pgo": 2.9758
+  },
+  "prefix": {
+    "bytes": 80,
+    "sha256": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+  },
+  "cores": {
+    "1": "3",
+    "2": "3,4",
+    "4": "3,4,5,8",
+    "8": "3,4,5,8,9,10,11,12"
+  },
+  "order": [
+    "clang-t1",
+    "skew-t2"
+  ],
+  "points": [
+    {
+      "kind": "prototype",
+      "tag": "clang",
+      "thread": 1,
+      "label": "clang-t1",
+      "compiler": "clang++",
+      "compiler_version": "clang version 23.1.5",
+      "build_meta": "/home/abc/gsim-sv-proto-m3/bench/results/mt/t1.build.meta",
+      "binary": "/home/abc/gsim-sv-proto-m3/out/mt/npc_t1",
+      "binary_sha256": "b5bf25fdeefe92b5c7ef1b36d5b979faad7ff17d7453681d06e58cd2db9a2149",
+      "text": {
+        "elf": "/home/abc/gsim-sv-proto-m3/out/mt/npc_t1",
+        "text_bytes": 1017687,
+        "source": "readelf -S .text Size"
+      },
+      "model_source": {
+        "dir": "/home/abc/gsim-sv-proto-m3/out/mt/model_t1",
+        "cpp_files": 1,
+        "cpp_bytes": 8978182,
+        "header_files": 1,
+        "header_bytes": 4703,
+        "bytes": 8982885
+      },
+      "stats_path": "/home/abc/gsim-sv-proto-m3/out/mt/model_t1/stats.json",
+      "decomposition": {
+        "threads": null,
+        "cross_fields": null,
+        "cross_pairs": null,
+        "cross_field_classes": null,
+        "inbox_words": null,
+        "inbox_pad": null,
+        "inbox_live": null,
+        "exchange": null,
+        "fetch_or": null,
+        "pending_line": null,
+        "barrier_ns": null,
+        "passes": null,
+        "pass_hist": null,
+        "owner_groups": null,
+        "absorb": null,
+        "keys": [
+          "C",
+          "C_state",
+          "F",
+          "M",
+          "M_comb",
+          "M_sink",
+          "M_state",
+          "R",
+          "accounting",
+          "active_word_bits",
+          "active_words",
+          "cap_promoted",
+          "cse_locals",
+          "cse_max_ops",
+          "cse_saved_ops",
+          "extra_inline_instances",
+          "groups",
+          "max_expr_ops",
+          "n_fields",
+          "n_inlined",
+          "nodes",
+          "params",
+          "policy",
+          "represented_ops",
+          "sinks",
+          "synthetic_outputs",
+          "v1_ops",
+          "v1_pure_ops"
+        ]
+      },
+      "source_flags": "--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed -O3 -std=c++17",
+      "p7_ok": true,
+      "pgo": false,
+      "pgo_training": null,
+      "meta": {
+        "cxx": "clang++",
+        "cxx_version": "clang version 23.1.5",
+        "model": "/home/abc/gsim-sv-proto-m3/out/mt/model_t1",
+        "model_cpp_sha256": "da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398",
+        "model_h_sha256": "79ff965a17f597b8321f74f842e7b2bca9e81e7dedc9b9a8d20d7538080ef401",
+        "stats_sha256": "64bfe455085f0e5fe599d763da4a225d1af9b68e5ab307d383bffe93e1ef19f2",
+        "binary": "/home/abc/gsim-sv-proto-m3/out/mt/npc_t1",
+        "binary_sha256": "b5bf25fdeefe92b5c7ef1b36d5b979faad7ff17d7453681d06e58cd2db9a2149",
+        "text_bytes": "1017687",
+        "groups": "795",
+        "eir": "/home/abc/gsim-sv-proto-m3/out/eir/npc.eir.json",
+        "eir_sha256": "6da3283db3164f872afa6ad1eaae71fccb898a3193a61eba73f9a34de71df5d3",
+        "groups_file": "/home/abc/gsim-sv-proto-m3/out/eir/npc.groups.g192.json",
+        "groups_sha256": "2b112c92f6087747870d8113a38b9f09f4837686ff6b8caf8a771b9b36425128",
+        "flags": "-O3 -std=c++17",
+        "generator": "--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed"
+      },
+      "env": {},
+      "cores": "3"
+    },
+    {
+      "kind": "prototype",
+      "tag": "skew",
+      "thread": 2,
+      "label": "skew-t2",
+      "compiler": "clang++",
+      "compiler_version": null,
+      "build_meta": "bench/results/mt/final/m2_t2_skew.build.meta",
+      "binary": "/home/abc/gsim-sv-proto-m3/out/mt/m2_t2_skew/npc_t2_skew_clang",
+      "binary_sha256": "2eb2d35b0a5e51a15ed01f9ce20fa22606b4124404da37c76cd7a6a9e2979ccb",
+      "text": {
+        "elf": "/home/abc/gsim-sv-proto-m3/out/mt/m2_t2_skew/npc_t2_skew_clang",
+        "text_bytes": 1049879,
+        "source": "readelf -S .text Size"
+      },
+      "model_source": {
+        "dir": "/home/abc/gsim-sv-proto-m2/out/mt/model_t2_skew",
+        "cpp_files": 1,
+        "cpp_bytes": 9042206,
+        "header_files": 1,
+        "header_bytes": 6111,
+        "bytes": 9048317
+      },
+      "stats_path": "bench/results/mt/final/m2_t2_skew.stats.json",
+      "decomposition": {
+        "threads": 2,
+        "cross_fields": 26,
+        "cross_pairs": 51,
+        "cross_field_classes": {
+          "0": 26
+        },
+        "inbox_words": 13,
+        "inbox_pad": 16,
+        "inbox_live": [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "exchange": null,
+        "fetch_or": null,
+        "pending_line": null,
+        "barrier_ns": null,
+        "passes": null,
+        "pass_hist": null,
+        "owner_groups": 795,
+        "absorb": "poll",
+        "keys": [
+          "C",
+          "C_state",
+          "F",
+          "M",
+          "M_comb",
+          "M_sink",
+          "M_state",
+          "R",
+          "accounting",
+          "active_word_bits",
+          "active_words",
+          "cap_promoted",
+          "cse_locals",
+          "cse_max_ops",
+          "cse_saved_ops",
+          "extra_inline_instances",
+          "groups",
+          "max_expr_ops",
+          "mt",
+          "n_fields",
+          "n_inlined",
+          "nodes",
+          "params",
+          "policy",
+          "represented_ops",
+          "sinks",
+          "synthetic_outputs",
+          "v1_ops",
+          "v1_pure_ops"
+        ]
+      },
+      "source_flags": "--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed --threads 2 --mt-absorb poll --partition bench/mt/owner_map_t2_skew.json -O3 -std=c++17 -pthread -latomic",
+      "p7_ok": true,
+      "pgo": false,
+      "pgo_training": null,
+      "meta": {
+        "binary": "/home/abc/gsim-sv-proto-m3/out/mt/m2_t2_skew/npc_t2_skew_clang",
+        "binary_sha256": "2eb2d35b0a5e51a15ed01f9ce20fa22606b4124404da37c76cd7a6a9e2979ccb",
+        "cxx": "clang++",
+        "cxx_version": "clang version 23.1.5",
+        "flags": "-O3 -std=c++17 -pthread -latomic",
+        "generator": "--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed --threads 2 --mt-absorb poll --partition bench/mt/owner_map_t2_skew.json",
+        "model": "/home/abc/gsim-sv-proto-m2/out/mt/model_t2_skew",
+        "model_cpp_sha256": "cadc30532ae650349b9e1a95806d5f9c4ea2cad79895d961fe866012022be0d5",
+        "stats_sha256": "5fb07fd0a8547c0c3402dbdd74662aceb8479e97c532c0d0197f571ff63694f1",
+        "text_bytes": "1049879",
+        "pgo": "false",
+        "source": "M2 m2-mt 225e1f9; binary copied from /home/abc/gsim-sv-proto-m2/out/mt/npc_t2_skew_clang; sha verified"
+      },
+      "env": {},
+      "cores": "3,4"
+    }
+  ],
+  "verilator_checks": [],
+  "p7_checks": [
+    {
+      "label": "clang-t1",
+      "source_flags": "--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed -O3 -std=c++17",
+      "ok": true
+    },
+    {
+      "label": "skew-t2",
+      "source_flags": "--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed --threads 2 --mt-absorb poll --partition bench/mt/owner_map_t2_skew.json -O3 -std=c++17 -pthread -latomic",
+      "ok": true
+    }
+  ],
+  "summary": {
+    "clang-t1": {
+      "batches": 1,
+      "runs": [
+        {
+          "command": [
+            "flock",
+            "/home/abc/gsim-probe/bench.lock",
+            "-c",
+            "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run1/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1 /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run1/uart.bin"
+          ],
+          "wall_s": 3.9033257961273193,
+          "outer_wall_s": 3.9050829370025895,
+          "lock_wait_s": 0.0017571408752701245,
+          "user_s": 3.824091,
+          "sys_s": 0.055868999999999995,
+          "rss_kb": 136084,
+          "exit_code": 0,
+          "timed_out": false,
+          "trap": "good",
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "cycles": 1510403,
+          "timed_out_at": null,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_checksum": "201d82f4a3363350",
+          "uart_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run1/uart.bin",
+          "stdout_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run1/stderr.raw",
+          "cores": "3",
+          "fields": {
+            "trap": "good",
+            "exit_code": 0,
+            "halt_pc": 2147498662,
+            "halt_code": 0,
+            "cycles": 1510403,
+            "uart_bytes": 513,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_checksum": "201d82f4a3363350"
+          },
+          "batch": 1,
+          "index": 1,
+          "attempt": 1,
+          "sanity": {
+            "wall_over_user": 1.0207199034037944,
+            "user_over_wall": 0.9797006962099009,
+            "wall_user_ok": true,
+            "cpu_width_ok": true,
+            "parallel_used": null
+          },
+          "golden_ok": true,
+          "golden_mismatch": null,
+          "attempts": 1
+        },
+        {
+          "command": [
+            "flock",
+            "/home/abc/gsim-probe/bench.lock",
+            "-c",
+            "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run2/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1 /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run2/uart.bin"
+          ],
+          "wall_s": 3.9042372703552246,
+          "outer_wall_s": 3.906262117998267,
+          "lock_wait_s": 0.002024847643042449,
+          "user_s": 3.838931,
+          "sys_s": 0.043927,
+          "rss_kb": 135956,
+          "exit_code": 0,
+          "timed_out": false,
+          "trap": "good",
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "cycles": 1510403,
+          "timed_out_at": null,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_checksum": "201d82f4a3363350",
+          "uart_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run2/uart.bin",
+          "stdout_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run2/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run2/stderr.raw",
+          "cores": "3",
+          "fields": {
+            "trap": "good",
+            "exit_code": 0,
+            "halt_pc": 2147498662,
+            "halt_code": 0,
+            "cycles": 1510403,
+            "uart_bytes": 513,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_checksum": "201d82f4a3363350"
+          },
+          "batch": 1,
+          "index": 2,
+          "attempt": 1,
+          "sanity": {
+            "wall_over_user": 1.0170115770132948,
+            "user_over_wall": 0.9832729760429538,
+            "wall_user_ok": true,
+            "cpu_width_ok": true,
+            "parallel_used": null
+          },
+          "golden_ok": true,
+          "golden_mismatch": null,
+          "attempts": 1
+        },
+        {
+          "command": [
+            "flock",
+            "/home/abc/gsim-probe/bench.lock",
+            "-c",
+            "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run3/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1 /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run3/uart.bin"
+          ],
+          "wall_s": 3.907191276550293,
+          "outer_wall_s": 3.909065373998601,
+          "lock_wait_s": 0.0018740974483080208,
+          "user_s": 3.836839,
+          "sys_s": 0.051995,
+          "rss_kb": 136056,
+          "exit_code": 0,
+          "timed_out": false,
+          "trap": "good",
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "cycles": 1510403,
+          "timed_out_at": null,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_checksum": "201d82f4a3363350",
+          "uart_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run3/uart.bin",
+          "stdout_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run3/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/clang-t1/run3/stderr.raw",
+          "cores": "3",
+          "fields": {
+            "trap": "good",
+            "exit_code": 0,
+            "halt_pc": 2147498662,
+            "halt_code": 0,
+            "cycles": 1510403,
+            "uart_bytes": 513,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_checksum": "201d82f4a3363350"
+          },
+          "batch": 1,
+          "index": 3,
+          "attempt": 1,
+          "sanity": {
+            "wall_over_user": 1.0183359991259193,
+            "user_over_wall": 0.9819941560136753,
+            "wall_user_ok": true,
+            "cpu_width_ok": true,
+            "parallel_used": null
+          },
+          "golden_ok": true,
+          "golden_mismatch": null,
+          "attempts": 1
+        }
+      ],
+      "wall_s": {
+        "median": 3.9042372703552246,
+        "min": 3.9033257961273193,
+        "max": 3.907191276550293
+      },
+      "variance_pct": 0.09900731321644124,
+      "variance_ok": true,
+      "valid": true,
+      "discarded_batches": []
+    },
+    "skew-t2": {
+      "batches": 1,
+      "runs": [
+        {
+          "command": [
+            "flock",
+            "/home/abc/gsim-probe/bench.lock",
+            "-c",
+            "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run1/stdout.start; exec taskset -c 3,4 /home/abc/gsim-sv-proto-m3/out/mt/m2_t2_skew/npc_t2_skew_clang /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run1/uart.bin"
+          ],
+          "wall_s": 4.975680112838745,
+          "outer_wall_s": 4.977446653996594,
+          "lock_wait_s": 0.001766541157849133,
+          "user_s": 9.811706,
+          "sys_s": 0.055992,
+          "rss_kb": 136124,
+          "exit_code": 0,
+          "timed_out": false,
+          "trap": "good",
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "cycles": 1510403,
+          "timed_out_at": null,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_checksum": "201d82f4a3363350",
+          "uart_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run1/uart.bin",
+          "stdout_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run1/stderr.raw",
+          "cores": "3,4",
+          "fields": {
+            "trap": "good",
+            "exit_code": 0,
+            "halt_pc": 2147498662,
+            "halt_code": 0,
+            "cycles": 1510403,
+            "uart_bytes": 513,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_checksum": "201d82f4a3363350"
+          },
+          "batch": 1,
+          "index": 1,
+          "attempt": 1,
+          "sanity": {
+            "wall_over_user": 0.5071167147526379,
+            "user_over_wall": 1.9719326358386382,
+            "wall_user_ok": true,
+            "cpu_width_ok": true,
+            "parallel_used": true
+          },
+          "golden_ok": true,
+          "golden_mismatch": null,
+          "attempts": 1
+        },
+        {
+          "command": [
+            "flock",
+            "/home/abc/gsim-probe/bench.lock",
+            "-c",
+            "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run2/stdout.start; exec taskset -c 3,4 /home/abc/gsim-sv-proto-m3/out/mt/m2_t2_skew/npc_t2_skew_clang /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run2/uart.bin"
+          ],
+          "wall_s": 5.0206732749938965,
+          "outer_wall_s": 5.022393945000658,
+          "lock_wait_s": 0.001720670006761793,
+          "user_s": 9.882618,
+          "sys_s": 0.05996,
+          "rss_kb": 136184,
+          "exit_code": 0,
+          "timed_out": false,
+          "trap": "good",
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "cycles": 1510403,
+          "timed_out_at": null,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_checksum": "201d82f4a3363350",
+          "uart_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run2/uart.bin",
+          "stdout_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run2/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run2/stderr.raw",
+          "cores": "3,4",
+          "fields": {
+            "trap": "good",
+            "exit_code": 0,
+            "halt_pc": 2147498662,
+            "halt_code": 0,
+            "cycles": 1510403,
+            "uart_bytes": 513,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_checksum": "201d82f4a3363350"
+          },
+          "batch": 1,
+          "index": 2,
+          "attempt": 1,
+          "sanity": {
+            "wall_over_user": 0.5080306933844753,
+            "user_over_wall": 1.9683850070909095,
+            "wall_user_ok": true,
+            "cpu_width_ok": true,
+            "parallel_used": true
+          },
+          "golden_ok": true,
+          "golden_mismatch": null,
+          "attempts": 1
+        },
+        {
+          "command": [
+            "flock",
+            "/home/abc/gsim-probe/bench.lock",
+            "-c",
+            "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run3/stdout.start; exec taskset -c 3,4 /home/abc/gsim-sv-proto-m3/out/mt/m2_t2_skew/npc_t2_skew_clang /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run3/uart.bin"
+          ],
+          "wall_s": 5.001861572265625,
+          "outer_wall_s": 5.003549289001967,
+          "lock_wait_s": 0.0016877167363418266,
+          "user_s": 9.858967,
+          "sys_s": 0.055965,
+          "rss_kb": 136152,
+          "exit_code": 0,
+          "timed_out": false,
+          "trap": "good",
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "cycles": 1510403,
+          "timed_out_at": null,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_checksum": "201d82f4a3363350",
+          "uart_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run3/uart.bin",
+          "stdout_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run3/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/final/ab-t2-skew/batch-1/skew-t2/run3/stderr.raw",
+          "cores": "3,4",
+          "fields": {
+            "trap": "good",
+            "exit_code": 0,
+            "halt_pc": 2147498662,
+            "halt_code": 0,
+            "cycles": 1510403,
+            "uart_bytes": 513,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_checksum": "201d82f4a3363350"
+          },
+          "batch": 1,
+          "index": 3,
+          "attempt": 1,
+          "sanity": {
+            "wall_over_user": 0.5073413444091683,
+            "user_over_wall": 1.9710595460430382,
+            "wall_user_ok": true,
+            "cpu_width_ok": true,
+            "parallel_used": true
+          },
+          "golden_ok": true,
+          "golden_mismatch": null,
+          "attempts": 1
+        }
+      ],
+      "wall_s": {
+        "median": 5.001861572265625,
+        "min": 4.975680112838745,
+        "max": 5.0206732749938965
+      },
+      "variance_pct": 0.8995283357026498,
+      "variance_ok": true,
+      "valid": true,
+      "discarded_batches": []
+    }
+  },
+  "stop": null
+}

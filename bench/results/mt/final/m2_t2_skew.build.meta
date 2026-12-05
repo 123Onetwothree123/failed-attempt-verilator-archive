@@ -1,0 +1,12 @@
+binary=/home/abc/gsim-sv-proto-m3/out/mt/m2_t2_skew/npc_t2_skew_clang
+binary_sha256=2eb2d35b0a5e51a15ed01f9ce20fa22606b4124404da37c76cd7a6a9e2979ccb
+cxx=clang++
+cxx_version=clang version 23.1.5
+flags=-O3 -std=c++17 -pthread -latomic
+generator=--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed --threads 2 --mt-absorb poll --partition bench/mt/owner_map_t2_skew.json
+model=/home/abc/gsim-sv-proto-m2/out/mt/model_t2_skew
+model_cpp_sha256=cadc30532ae650349b9e1a95806d5f9c4ea2cad79895d961fe866012022be0d5
+stats_sha256=5fb07fd0a8547c0c3402dbdd74662aceb8479e97c532c0d0197f571ff63694f1
+text_bytes=1049879
+pgo=false
+source=M2 m2-mt 225e1f9; binary copied from /home/abc/gsim-sv-proto-m2/out/mt/npc_t2_skew_clang; sha verified

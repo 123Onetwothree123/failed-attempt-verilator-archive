@@ -29,7 +29,45 @@ binary `387dc87b`.
 | self-check raw runs | `bench/results/mt/{check-self-p7,ab-self-p7-prefix,ab-self-p7-full}` | committed |
 | M2 golden checks | `bench/results/mt/{check-m2-t1-clang,check-m2-t1-gcc,check-m2-t2-clang,check-m2-t2-gcc}` | committed |
 | T=1 build meta | `bench/results/mt/{t1,t1_gcc}.build.meta` | committed (clang / gcc) |
+| final negative-result report | `bench/results/mt/final/report.md`, `results.json` | committed |
 | tool documentation | `bench/mt/README.md` | updated |
+
+## Final result: negative (2026-12-06)
+
+**MT is slower than its own T=1; do not publish MT; keep the T=1 model.**
+The best T=2 point (M2's 794+1 skew owner map) was measured in a 3-round
+interleaved A/B against clang P7 T=1, outer `build.lock` + inner `bench.lock`,
+cores 3 / 3,4:
+
+| build | T | wall min/median/max s | speedup vs T=1 | golden |
+|---|---:|---|---:|---|
+| clang P7 T=1 | 1 | 3.903/3.904/3.907 | 1.000x | PASS |
+| **T=2 best skew (794+1)** | 2 | **4.976/5.002/5.021** | **0.780x** | **PASS** |
+| T=2 K=64 atomic poll | 2 | 10.858/10.871/10.944 | 0.359x | PASS |
+| T=2 K=64 bitmap | 2 | 11.617/11.640/11.681 | 0.335x | PASS |
+| Verilator T=2 / T=4 | 2/4 | 9.68 / 7.01 | 0.403x / 0.557x | PASS |
+| GSIM | 1 | 2.870 | 1.359x | PASS |
+
+All final-A/B runs: 1,510,403 cycles, good trap, PC `0x80003aa6`, code 0,
+513-byte UART sha `0a299bbf...`; the 200k prefix is also golden.  Variability
+0.10% (T=1) and 0.90% (T=2).  M2's own skew median was 5.024 s; M3 measured
+5.002 s, within 0.5%.
+
+Decomposition (M2 stats/STATUS): the skew map has only **26 cross fields / 51
+pairs**, yet is still 0.78x; the fixed 2-thread synchronization cost dominates.
+K=64 has 2,810 fields / 17,851 pairs, 14.7 exchange + 22.0 fetch_or per cycle,
+2.04 passes/cycle, and a **477 ns/call barrier at 3.17 calls/cycle** (~1.5 s
+over the full image, 40% of the prefix).  The bitmap removes the RMWs
+(13.0 pending stores + 13.0 loads/cycle) but is slower (11.64 s); plain cross
+fields save only 9.6% (9.825 s).  The design is
+**communication/synchronization-bound** at this EIR group granularity.
+
+Artifacts: `bench/results/mt/final/report.md`, `results.json`,
+`ab-t2-skew/` (raw 3-round runs), `m2_t2_skew.build.meta`,
+`m2_t2_skew.stats.json`.
+
+G1 coverage: T=1 and T=2 PASS; **T=4 and T=8 were not built (stop rule), so
+G1 T=4/T=8 are NOT covered**; GCC PGO + MT and T=4/T=8 MT were not produced.
 
 ## T=1 reference (final Gate baseline)
 
@@ -96,11 +134,11 @@ is measured from a timestamp written after the bench lock is acquired.
 
 ## Final objective and A/B readiness (bitmap phase)
 
-The objective changed after the interim stop: **G2 is withdrawn**.  M2 is now
-using a bitmap design to pick the best thread count (T=2 or T=4, possibly only
-T=2); the prototype ships if the best point is **>= 1.15x** against clang+P7
-T=1, otherwise the result is reported as negative.  M3 has **not** run the
-final A/B yet: it waits for M2's "best T" report and frozen binaries.
+The objective changed after the interim stop: **G2 was withdrawn**.  M2 used a
+bitmap design plus a T=2 owner-map Pareto to pick the best point; the
+prototype would ship only at **>= 1.15x** against clang+P7 T=1.  M2's best is
+the **T=2 794+1 skew map**; M3 ran the final 3-round A/B against T=1
+(5.002 s, **0.780x**) and the result is negative.  See "Final result" above.
 
 The harness already accepts the bitmap artifacts:
 
@@ -128,12 +166,12 @@ the measured best T (clang/gcc/PGO as available), Verilator at the same T
 min/median/max, speedup vs T=1, speedup vs Verilator at the same T, RSS,
 `.text`, and golden status.
 
-Run protocol once M2 freezes: one interleaved 3-round A/B for the best T only,
-outer `build.lock` + inner `bench.lock`, cores per T, then commit/push the
-results and this report.  T=4 goes into the main table only if it is faster
-than T=2; otherwise it is an appendix row.  T=8 remains G1-only: one prefix
-and one full on `3,4,5,8,9,10,11,12` (never fewer than eight cores); if M2
-does not provide T=8, G1 T=8 stays uncovered.
+Run protocol used: one interleaved 3-round A/B for the best T only, outer
+`build.lock` + inner `bench.lock`, cores 3 for T=1 and 3,4 for T=2, then
+commit/push the results and this report.  T=4 was never built, so it is not
+an appendix timing row.  T=8 remains G1-only: one prefix and one full on
+`3,4,5,8,9,10,11,12` (never fewer than eight cores); M2 did not provide T=8,
+so G1 T=8 is uncovered.
 
 ### Previous milestone (superseded by the bitmap phase)
 
@@ -179,41 +217,30 @@ Notes and gaps:
 |---:|---|---|---|
 | 1 | PASS | PASS | covered (frozen T=1 and both M2 T=1 builds) |
 | 2 | PASS | PASS | covered (M2 clang and gcc) |
-| 4 | not run | not run | **NOT COVERED: M2 produced no T=4 binary** |
-| 8 | not run | not run | **NOT COVERED: M2 produced no T=8 binary** |
+| 4 | not run | not run | **NOT COVERED: not built (stop rule)** |
+| 8 | not run | not run | **NOT COVERED: not built (stop rule)** |
 
 G1 is **not** satisfied at T=4 and T=8; this is a coverage gap, not a pass.
 
-## Final Gate table (fill when M2 reports the best bitmap point)
+## Final Gate table (negative result)
 
-Gate is **clang plain + P7**: T=4 must be <= 3.9015/1.8 = **2.167 s**.
-The release table adds GCC PGO + MT (absolute wall and ratios), always marked
-workload-specific.  Every ratio is a speedup (`base / this build`).
+Gate is **not met**: the best MT point is T=2 skew at **0.780x** of clang P7
+T=1 (5.002 s vs 3.9015 s), below both the 1.15x publish threshold and the
+withdrawn 1.8x G2 target.  The full table, per-run golden evidence and
+decomposition are in `bench/results/mt/final/report.md`.
 
-| build | compiler | T | wall s | speedup vs clang T=1 | speedup vs Verilator T=4 | speedup vs GSIM |
+| build | compiler | T | wall s | speedup vs T=1 | speedup vs Verilator same T | speedup vs GSIM |
 |---|---|---:|---:|---:|---:|---:|
-| frozen T=1 (Gate) | clang 23 `-O3` | 1 | **3.9015** | 1.000x | 1.797x | 0.736x |
-| frozen T=1 (measured) | clang 23 `-O3` | 1 | 3.910 | 1.000x | 1.793x | 0.734x |
-| frozen T=1 cross-check | GCC 16 `-O3` | 1 | 4.151-4.179 | 0.934-0.940x | 1.677-1.689x | 0.687-0.691x |
-| frozen T=1 release alt | GCC 16 PGO | 1 | 2.9758 | 1.311x | 2.356x | 0.964x |
-| M2 T=4 (Gate) | clang plain | 4 | **not produced** (M2 stop) | — | — | — |
-| M2 T=4 cross-check | gcc plain | 4 | **not produced** | — | — | — |
-| M2 T=4 release alt | GCC PGO | 4 | **not produced** (no PGO MT build) | — | — | — |
-| M2 T=8 (G1 only) | clang | 8 | **not produced** (G1 uncovered) | — | — | — |
+| frozen T=1 (Gate) | clang 23 `-O3` | 1 | **3.9015** | 1.000x | 3.270x (V1 12.76) | 0.736x |
+| frozen T=1 (measured) | clang 23 `-O3` | 1 | 3.904 | 1.000x | 3.268x | 0.734x |
+| frozen T=1 reference | GCC 16 PGO | 1 | 2.9758 | 1.311x | 4.288x | 0.964x |
+| **T=2 best skew** | **clang 23 `-O3`** | 2 | **5.002** | **0.780x** | 1.935x (V2 9.68) | 0.574x |
+| T=2 K=64 atomic | clang 23 `-O3` | 2 | 10.871 | 0.359x | 0.890x | 0.264x |
+| T=2 K=64 bitmap | clang 23 `-O3` | 2 | 11.640 | 0.335x | 0.832x | 0.247x |
+| Verilator | Verilator | 2 | 9.68 | 0.403x | 1.000x | 0.297x |
 | Verilator | Verilator | 4 | 7.01 | 0.557x | 1.000x | 0.409x |
-| GSIM | GSIM | 1 | 2.870 | 1.360x | 2.443x | 1.000x |
-
-If M2 supplies only a T=4 PGO binary and no same-generator T=1 PGO, the PGO
-row uses the published 2.9758 s from P6's same-day cross-validation and the
-report says so explicitly.
-
-**G1 T=8:** bit-identical correctness at T=8 is required, but it is a
-**single-run** check: one 200k prefix and one full image on the eight
-dedicated cores `3,4,5,8,9,10,11,12` under `bench.lock`, never fewer than eight
-cores.  The T=8 row reports that one wall/cycles/correctness measurement and
-is explicitly **not** a 3-round timing point (`check_mt.py`, not `ab_mt.py`).
-Until M2 publishes a T=8 binary, **G1 T=8 is NOT covered**; it is not inferred
-from T=2/T=4 and must not be reported as passing.
+| GSIM | GSIM | 1 | 2.870 | 1.359x | 2.443x | 1.000x |
+| MT T=4 / T=8 / PGO+MT | — | — | not built | — | — | — |
 
 ## Design status at the time of this self-check
 
@@ -287,26 +314,17 @@ What M3 needs in M2's `STATUS.md` before the first T=2 run:
    `GSIM_MT_PIN`, or one binary per T), plus any deviation from the M1 design.
 7. A same-generator T=1 build so codegen regressions are separable from MT.
 
-## Waiting on M2 (bitmap best T)
+## Freeze state and reproduction
 
-Blocking inputs for the final A/B:
-
-1. The announced **best T** (T=2 or T=4) and whether T=4 is faster than T=2
-   (if slower it is appendix-only).
-2. Frozen binary paths for clang, gcc, and GCC PGO at that T, with shas; the
-   same model source and stats.
-3. A `*.build.meta` (or JSON manifest) per binary containing
-   `--lazy-pre --commit-changed` and the PGO training fields; otherwise M3
-   will refuse the table.  `--proto-meta` accepts either format.
-4. `stats.json` with the bitmap decomposition fields; missing aliases print
-   `-` but cross fields/pairs and inbox are expected.
-5. A T=8 binary if one exists (G1-only single run); otherwise G1 T=8 is
-   recorded as uncovered.
-
-When those arrive, run one interleaved 3-round A/B for the best T (outer
-`build.lock`, inner `bench.lock`, per-T cores), then `check_mt.py --bin 8=...`
-if applicable, update this file and the result JSON, and push `m3-bench` for
-the lead to merge.  No A/B is running while waiting.
+- M2 is frozen at `m2-mt` `225e1f9` (bitmap diagnostics + stop verdict); the
+  final skew binary is `npc_t2_skew_clang` sha `2eb2d35b...`, model
+  `model_t2_skew` sha `cadc3053...`, stats `5fb07fd0...`.
+- M3 final artifacts are under `bench/results/mt/final/`; the A/B raw runs are
+  in `final/ab-t2-skew/`.  Reproduce with the command in
+  `final/report.md` (`ab_mt.py --rounds 3 --best-t 2 --no-verilator` under
+  outer `build.lock`).
+- No more points are run: T=4/T=8/PGO MT do not exist and are reported as not
+  built, not as passes.
 
 ## Known limits / follow-ups
 
