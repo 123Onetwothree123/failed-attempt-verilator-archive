@@ -149,12 +149,29 @@ EIR tree op instances (126,536 F):
 | div/mod | 0 | absent |
 
 The current policy (`budget 6`, `fanout 8`) produced 34,118 extra inline
-instances. Selective extraction could only target the multi-use cones that
-carry `add`/`shift`/`mul`; Stage 2 already showed that full
-materialization (`none`) loses. S4-D is re-run as a targeted cost model, not
-a policy sweep: classify every inlined multi-use cone by executed op class,
-extract only cones whose recomputation is expensive, and measure. Prediction
-is < 2%.
+instances. Comparing the Stage 1 IR op totals with the EIR tree-instance totals
+isolates where that recomputation actually lands:
+
+| class | Stage 1 IR | EIR instances | recomputed | share of F |
+|---|---:|---:|---:|---:|
+| eq | 14,360 | 29,248 | 14,888 | 11.77% |
+| mux | 26,466 | 39,320 | 12,854 | 10.16% |
+| and | 6,945 | 8,949 | 2,004 | 1.58% |
+| slice | 15,667 | 17,116 | 1,449 | 1.15% |
+| not / or | 2,039 / 3,950 | 2,928 / 4,830 | 889 / 880 | 1.40% |
+| redor / concat / zext / redand | | | 253 / 219 / 159 / 155 | 0.62% |
+| **add** | 8,112 | 8,190 | **78** | 0.06% |
+| gt / shl / sub / lt / xor / ne / ge | | | 98 / 49 / 32 / 29 / 28 / 16 / 16 | 0.21% |
+| mul / sar / neg | 15 / 21 / 4 | 15 / 21 / 4 | **0** | 0.00% |
+
+96.3% of all recomputation is `eq`/`mux`/`and`/`slice`/`not`/`or`; the entire
+expensive-op recomputation (`add`, `sub`, `mul`, shift, ordered compare) is
+about 324 instances, 0.26% of F. The current policy already extracts expensive
+ops; the inlined mass is cheap. Selective re-extraction cannot reduce expensive
+work because there is almost none left to rescue. Stage 2 already showed that
+full materialization (`none`) loses. S4-D is still run as a targeted
+op-class-weighted model to record the number, but the census prediction is
+**< 2%, almost certainly no-go**.
 
 ## 4. Implementation order and owners
 
