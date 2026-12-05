@@ -1,0 +1,6 @@
+logs/
+ir/tmp/
+out/
+build/
+*.o
+*.so
