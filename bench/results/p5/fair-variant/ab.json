@@ -1,0 +1,208 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "verilator-gcc": {
+    "tag": "r0-verilator-gcc-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 14.133476082002744,
+    "cpu_s": 14.131907,
+    "ratio": 1.000111031158268,
+    "rss_kib": 139268,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "R\u72b6\u6001: 3528 \u5468\u671f\n  refill R\u72b6\u6001: 28618 \u5468\u671f\n  \u6bcf\u4e2a\u53ef\u7f13\u5b58miss\u7684refill\u670d\u52a1\u5468\u671f: 9.2\n  AMAT\u4f30\u7b97(hit\u57fa\u7ebf=1): 1.4 \u5468\u671f\n======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\n",
+    "attempt": 0
+   },
+   "verilator-clang": {
+    "tag": "r0-verilator-clang-a0",
+    "binary": "/home/abc/gsim-sv-proto-p5/out/p5/vfair/ysyx_npc_clang",
+    "wall_s": 11.201720611999917,
+    "cpu_s": 11.192565,
+    "ratio": 1.0008180083832363,
+    "rss_kib": 138956,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "R\u72b6\u6001: 3528 \u5468\u671f\n  refill R\u72b6\u6001: 28618 \u5468\u671f\n  \u6bcf\u4e2a\u53ef\u7f13\u5b58miss\u7684refill\u670d\u52a1\u5468\u671f: 9.2\n  AMAT\u4f30\u7b97(hit\u57fa\u7ebf=1): 1.4 \u5468\u671f\n======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\n",
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r0-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 3.193743434996577,
+    "cpu_s": 3.193103,
+    "ratio": 1.00020056822363,
+    "rss_kib": 37564,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\nHIT GOOD TRAP at pc = 0x800017a6, cycles = 1685195\n",
+    "attempt": 0
+   },
+   "prototype": {
+    "tag": "r0-prototype-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 4.474020148001728,
+    "cpu_s": 4.47302,
+    "ratio": 1.0002235956918877,
+    "rss_kib": 135956,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "verilator-gcc": {
+    "tag": "r1-verilator-gcc-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 14.248205345000315,
+    "cpu_s": 14.246658,
+    "ratio": 1.0001086110862152,
+    "rss_kib": 139320,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "R\u72b6\u6001: 3528 \u5468\u671f\n  refill R\u72b6\u6001: 28618 \u5468\u671f\n  \u6bcf\u4e2a\u53ef\u7f13\u5b58miss\u7684refill\u670d\u52a1\u5468\u671f: 9.2\n  AMAT\u4f30\u7b97(hit\u57fa\u7ebf=1): 1.4 \u5468\u671f\n======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\n",
+    "attempt": 0
+   },
+   "verilator-clang": {
+    "tag": "r1-verilator-clang-a0",
+    "binary": "/home/abc/gsim-sv-proto-p5/out/p5/vfair/ysyx_npc_clang",
+    "wall_s": 11.174268153998128,
+    "cpu_s": 11.16321,
+    "ratio": 1.000990589086663,
+    "rss_kib": 139032,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "R\u72b6\u6001: 3528 \u5468\u671f\n  refill R\u72b6\u6001: 28618 \u5468\u671f\n  \u6bcf\u4e2a\u53ef\u7f13\u5b58miss\u7684refill\u670d\u52a1\u5468\u671f: 9.2\n  AMAT\u4f30\u7b97(hit\u57fa\u7ebf=1): 1.4 \u5468\u671f\n======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\n",
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r1-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 3.186744254002406,
+    "cpu_s": 3.186065,
+    "ratio": 1.000213195274549,
+    "rss_kib": 37500,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\nHIT GOOD TRAP at pc = 0x800017a6, cycles = 1685195\n",
+    "attempt": 0
+   },
+   "prototype": {
+    "tag": "r1-prototype-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 4.482099142995139,
+    "cpu_s": 4.4810099999999995,
+    "ratio": 1.0002430574792602,
+    "rss_kib": 135948,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "verilator-gcc": {
+    "tag": "r2-verilator-gcc-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 14.239439904995379,
+    "cpu_s": 14.231475999999999,
+    "ratio": 1.000559597964075,
+    "rss_kib": 139172,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "R\u72b6\u6001: 3528 \u5468\u671f\n  refill R\u72b6\u6001: 28618 \u5468\u671f\n  \u6bcf\u4e2a\u53ef\u7f13\u5b58miss\u7684refill\u670d\u52a1\u5468\u671f: 9.2\n  AMAT\u4f30\u7b97(hit\u57fa\u7ebf=1): 1.4 \u5468\u671f\n======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\n",
+    "attempt": 0
+   },
+   "verilator-clang": {
+    "tag": "r2-verilator-clang-a0",
+    "binary": "/home/abc/gsim-sv-proto-p5/out/p5/vfair/ysyx_npc_clang",
+    "wall_s": 11.181928292993689,
+    "cpu_s": 11.178498,
+    "ratio": 1.000306865286704,
+    "rss_kib": 138992,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "R\u72b6\u6001: 3528 \u5468\u671f\n  refill R\u72b6\u6001: 28618 \u5468\u671f\n  \u6bcf\u4e2a\u53ef\u7f13\u5b58miss\u7684refill\u670d\u52a1\u5468\u671f: 9.2\n  AMAT\u4f30\u7b97(hit\u57fa\u7ebf=1): 1.4 \u5468\u671f\n======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\n",
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r2-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 3.203536462999182,
+    "cpu_s": 3.2027769999999998,
+    "ratio": 1.0002371264059853,
+    "rss_kib": 37532,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\nHIT GOOD TRAP at pc = 0x800017a6, cycles = 1685195\n",
+    "attempt": 0
+   },
+   "prototype": {
+    "tag": "r2-prototype-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 4.470938555998146,
+    "cpu_s": 4.468083,
+    "ratio": 1.0006391009294469,
+    "rss_kib": 135968,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "7",
+ "image": "bench/data/microbench_variant_test4x.bin",
+ "golden_sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+ "verilator-gcc": {
+  "median_s": 14.239439904995379,
+  "min_s": 14.133476082002744,
+  "max_s": 14.248205345000315,
+  "rss_kib": 139320,
+  "all_ok": true,
+  "isolated": true
+ },
+ "verilator-clang": {
+  "median_s": 11.181928292993689,
+  "min_s": 11.174268153998128,
+  "max_s": 11.201720611999917,
+  "rss_kib": 139032,
+  "all_ok": true,
+  "isolated": true
+ },
+ "gsim": {
+  "median_s": 3.193743434996577,
+  "min_s": 3.186744254002406,
+  "max_s": 3.203536462999182,
+  "rss_kib": 37564,
+  "all_ok": true,
+  "isolated": true
+ },
+ "prototype": {
+  "median_s": 4.474020148001728,
+  "min_s": 4.470938555998146,
+  "max_s": 4.482099142995139,
+  "rss_kib": 135968,
+  "all_ok": true,
+  "isolated": true
+ },
+ "verilator-gcc_over_prototype": 3.182694631215568,
+ "verilator-clang_over_prototype": 2.499302176363237,
+ "gsim_over_prototype": 0.7138419875965529,
+ "status": "PASS"
+}

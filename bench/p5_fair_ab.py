@@ -79,7 +79,8 @@ def run_clean(binary, image, tag, outdir, cpu, timeout, uart_out, golden,
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--prototype", type=Path, required=True)
+    ap.add_argument("--candidate", action="append", default=[],
+                    metavar="NAME=BINARY", required=True)
     ap.add_argument("--ref", action="append", default=[],
                     metavar="NAME=BINARY")
     ap.add_argument("--image", type=Path, default=Path(IMAGE))
@@ -93,12 +94,17 @@ def main():
     args = ap.parse_args()
 
     golden = hashlib.sha256(args.golden_file.read_bytes()).hexdigest()
-    refs = []
-    for item in args.ref:
-        name, sep, binary = item.partition("=")
-        if not sep:
-            raise SystemExit("bad --ref %r" % item)
-        refs.append((name, Path(binary)))
+    def pairs(items, flag):
+        out = []
+        for item in items:
+            name, sep, binary = item.partition("=")
+            if not sep:
+                raise SystemExit("bad %s %r" % (flag, item))
+            out.append((name, Path(binary)))
+        return out
+
+    refs = pairs(args.ref, "--ref")
+    cands = pairs(args.candidate, "--candidate")
     args.out.mkdir(parents=True, exist_ok=True)
 
     lock = open(LOCK, "w")
@@ -115,14 +121,14 @@ def main():
                 print("round %d %-16s %9.3f s cpu %8.3f ratio %.3f ok %s"
                       % (r, name, row[name]["wall_s"], row[name]["cpu_s"],
                          row[name]["ratio"], row[name]["ok"]), flush=True)
-            name = "prototype"
-            row[name] = run_clean(args.prototype, args.image,
-                                  "r%d-%s" % (r, name), args.out, args.cpu,
-                                  args.timeout, True, golden, args.attempts,
-                                  args.contention_ratio)
-            print("round %d %-16s %9.3f s cpu %8.3f ratio %.3f ok %s"
-                  % (r, name, row[name]["wall_s"], row[name]["cpu_s"],
-                     row[name]["ratio"], row[name]["ok"]), flush=True)
+            for name, binary in cands:
+                row[name] = run_clean(binary, args.image,
+                                      "r%d-%s" % (r, name), args.out,
+                                      args.cpu, args.timeout, True, golden,
+                                      args.attempts, args.contention_ratio)
+                print("round %d %-16s %9.3f s cpu %8.3f ratio %.3f ok %s"
+                      % (r, name, row[name]["wall_s"], row[name]["cpu_s"],
+                         row[name]["ratio"], row[name]["ok"]), flush=True)
             rounds.append(row)
     finally:
         fcntl.flock(lock, fcntl.LOCK_UN)
@@ -130,7 +136,7 @@ def main():
 
     result = {"rounds": rounds, "cpu": args.cpu, "image": str(args.image),
               "golden_sha256": golden}
-    names = [n for n, _ in refs] + ["prototype"]
+    names = [n for n, _ in refs] + [n for n, _ in cands]
     for name in names:
         walls = [x[name]["wall_s"] for x in rounds]
         result[name] = {
@@ -141,9 +147,11 @@ def main():
             "isolated": all(x[name]["ratio"] < args.contention_ratio
                             for x in rounds),
         }
-    pw = result["prototype"]["median_s"]
-    for name, _ in refs:
-        result["%s_over_prototype" % name] = result[name]["median_s"] / pw
+    for cname, _ in cands:
+        cw = result[cname]["median_s"]
+        for name, _ in refs:
+            result["%s_over_%s" % (name, cname)] = (
+                result[name]["median_s"] / cw)
     result["status"] = "PASS" if all(
         result[n]["all_ok"] and result[n]["isolated"] for n in names) else "FAIL"
     (args.out / "ab.json").write_text(json.dumps(result, indent=1))

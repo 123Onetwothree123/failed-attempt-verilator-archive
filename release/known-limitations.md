@@ -1,0 +1,79 @@
+# Known limitations
+
+## Scope
+
+- The model targets the NPC harness and the three images below. It is a
+  2-state, single-clock, synthesizable-subset backend: no timing, DPI, 4-state
+  values, multi-clock, VPI or traces.
+- Correctness is established by full-image UART bytes, halt PC, halt code and
+  cycle count against the golden references, plus the 13 EIR fixture tests.
+  There is no randomized differential campaign in this release.
+- The released model is `maskor + lazy-pre + commit-changed` with g192 groups.
+  The two P7 flags are opt-in in the codegen at `defbe40`; `release/build.sh`
+  passes them explicitly. A future default flip does not change this package.
+
+## Fair Verilator baseline
+
+- `release/verilator_clang.sh` recompiles the existing Verilator-generated
+  `V*` C++ sources with `clang++ -O3 -std=c++20` and relinks them against the
+  harness object files from the existing GCC build. It is a model-source
+  compiler swap, not a full NPC toolchain rebuild with clang. The harness is a
+  small part of the runtime, but this is not a bit-for-bit "all clang" build.
+- The prebuilt Verilator binary is the reference shipped with the NPC tree.
+  Rebuilding the same Verilator sources with GCC `-O3` using the same helper
+  produced nearly identical `.text` (1,854,401 B vs 1,853,308 B), so the
+  prebuilt number is treated as the GCC `-O3` reference.
+- Verilator was generated with `--no-timing --x-assign fast --x-initial fast
+  --noassert`; the comparison is against that generated model, not against a
+  different Verilator configuration.
+
+## PGO
+
+- The GCC PGO profile is trained on the first 200,000 cycles of the primary
+  microbench image only. It is workload-specific. It happens to help the other
+  two images more than the primary (+33.7% and +34.4% over clang plain), but a
+  different design or workload may not reproduce that.
+- PGO compile cost is about 147 s CPU (two full model compiles plus training),
+  versus 13.95 s for clang plain.
+- PGO is a backup, not the default. The plain release is clang because it beats
+  GCC plain by 6.64% on the P7 model without a profile.
+
+## Performance caveats
+
+- All timings are on one pinned core (core 7) on an Intel Core Ultra 9 275HX
+  under WSL2, with the CPU otherwise isolated by `bench.lock`. Absolute wall
+  times drift by roughly 1% between trials; ratios are the stable number.
+- GSIM remains faster than the plain clang release on every tested image
+  (prototype/GSIM 0.715-0.729x). GCC PGO is close to GSIM on the primary and
+  CoreMark images (0.950x and 0.980x) and 0.926x on the variant.
+- Per-cycle wall on the variant is about 2.4% higher than on the primary
+  (2.64 ns vs 2.58 ns per cycle for clang plain), below the 3% reporting
+  threshold. CoreMark is slightly lower at 2.52 ns per cycle.
+- The multi-image set is still small: two microbench images and one CoreMark
+  image. It exercises different activity mixes and a 3.9x longer run, not a
+  broad benchmark suite.
+
+## Negative results not shipped
+
+- P5 data layout work (field/register hot reordering, group-cluster ordering,
+  alignment, narrow-width field storage) was measured at or below the 1% gate,
+  and field-width compaction regressed badly in P6. None of it is in this
+  release.
+- P6 compiler/layout screens: `-march=native` (+0.84% confirmation), BOLT
+  (tools unavailable), huge pages (-1.19%), prefetch (-0.30%), hot sections
+  (-0.18%), group heat reorder (-0.95%), clang PGO (+0.24%). All rejected.
+- P7 negative levers: event worklist (maintenance bound), cluster skip
+  (95% of clusters live), switch/computed-goto dispatch (-36%/-6%),
+  settle chunk sizes other than 4 words, and group heat reorder. All rejected.
+
+## Images
+
+- Primary: `microbench-riscv64gc-npc.bin`, 1,510,403 cycles,
+  sha256 `36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9`.
+- Variant: `bench/data/microbench_variant_test4x.bin`, 1,685,195 cycles,
+  sha256 `607ab683b66e238dc2250c36a709fd3678cdf0f984ad1082c679bd1f14b915df`.
+- CoreMark: `bench/data/coremark5-riscv64gc-npc.bin`, 5,889,515 cycles,
+  sha256 `b69ff1ab6764c29d34fc27ef6d87b925e773026038af7d27fc860af8ab1972e9`.
+  Built from the AbstractMachine CoreMark tree with `ITERATIONS=5` and
+  `ARCH=riscv64gc-npc`; the source edit is one line in
+  `include/core_portme.h`.

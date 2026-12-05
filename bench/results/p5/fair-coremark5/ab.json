@@ -1,0 +1,208 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "verilator-gcc": {
+    "tag": "r0-verilator-gcc-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 49.181916747002106,
+    "cpu_s": 49.158537,
+    "ratio": 1.0004755989178868,
+    "rss_kib": 139308,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "meters for coremark.\nCoreMark Size    : 666\nTotal time (ms)  : 12\nIterations       : 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\n",
+    "attempt": 0
+   },
+   "verilator-clang": {
+    "tag": "r0-verilator-clang-a0",
+    "binary": "/home/abc/gsim-sv-proto-p5/out/p5/vfair/ysyx_npc_clang",
+    "wall_s": 38.70129219599767,
+    "cpu_s": 38.692106,
+    "ratio": 1.0002374178339546,
+    "rss_kib": 138988,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "meters for coremark.\nCoreMark Size    : 666\nTotal time (ms)  : 12\nIterations       : 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\n",
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r0-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 10.850901553996664,
+    "cpu_s": 10.840399,
+    "ratio": 1.0009688346339156,
+    "rss_kib": 37404,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "ime (ms)  : 12\nIterations       : 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\nHIT GOOD TRAP at pc = 0x80001daa, cycles = 5889515\n",
+    "attempt": 0
+   },
+   "prototype": {
+    "tag": "r0-prototype-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 14.837256860999332,
+    "cpu_s": 14.831878999999999,
+    "ratio": 1.0003625879768392,
+    "rss_kib": 135956,
+    "rc": 0,
+    "sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "verilator-gcc": {
+    "tag": "r1-verilator-gcc-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 48.97953323900583,
+    "cpu_s": 48.963098,
+    "ratio": 1.000335665831558,
+    "rss_kib": 139304,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "meters for coremark.\nCoreMark Size    : 666\nTotal time (ms)  : 12\nIterations       : 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\n",
+    "attempt": 0
+   },
+   "verilator-clang": {
+    "tag": "r1-verilator-clang-a0",
+    "binary": "/home/abc/gsim-sv-proto-p5/out/p5/vfair/ysyx_npc_clang",
+    "wall_s": 38.502191284998844,
+    "cpu_s": 38.48759,
+    "ratio": 1.0003793764431301,
+    "rss_kib": 138968,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "meters for coremark.\nCoreMark Size    : 666\nTotal time (ms)  : 12\nIterations       : 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\n",
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r1-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 10.812037690004217,
+    "cpu_s": 10.808519,
+    "ratio": 1.0003255478390904,
+    "rss_kib": 37564,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "ime (ms)  : 12\nIterations       : 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\nHIT GOOD TRAP at pc = 0x80001daa, cycles = 5889515\n",
+    "attempt": 0
+   },
+   "prototype": {
+    "tag": "r1-prototype-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 14.792209879000438,
+    "cpu_s": 14.786722,
+    "ratio": 1.0003711356039857,
+    "rss_kib": 135844,
+    "rc": 0,
+    "sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "verilator-gcc": {
+    "tag": "r2-verilator-gcc-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 48.845322614004544,
+    "cpu_s": 48.827481,
+    "ratio": 1.0003654010741316,
+    "rss_kib": 139180,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "meters for coremark.\nCoreMark Size    : 666\nTotal time (ms)  : 12\nIterations       : 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\n",
+    "attempt": 0
+   },
+   "verilator-clang": {
+    "tag": "r2-verilator-clang-a0",
+    "binary": "/home/abc/gsim-sv-proto-p5/out/p5/vfair/ysyx_npc_clang",
+    "wall_s": 38.366396203004115,
+    "cpu_s": 38.35586,
+    "ratio": 1.0002746960439453,
+    "rss_kib": 138868,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "meters for coremark.\nCoreMark Size    : 666\nTotal time (ms)  : 12\nIterations       : 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\n",
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r2-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 10.761431917002483,
+    "cpu_s": 10.755422000000001,
+    "ratio": 1.0005587802135967,
+    "rss_kib": 37448,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "ime (ms)  : 12\nIterations       : 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\nHIT GOOD TRAP at pc = 0x80001daa, cycles = 5889515\n",
+    "attempt": 0
+   },
+   "prototype": {
+    "tag": "r2-prototype-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 14.736481858999468,
+    "cpu_s": 14.732936,
+    "ratio": 1.0002406756534792,
+    "rss_kib": 136084,
+    "rc": 0,
+    "sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "7",
+ "image": "bench/data/coremark5-riscv64gc-npc.bin",
+ "golden_sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+ "verilator-gcc": {
+  "median_s": 48.97953323900583,
+  "min_s": 48.845322614004544,
+  "max_s": 49.181916747002106,
+  "rss_kib": 139308,
+  "all_ok": true,
+  "isolated": true
+ },
+ "verilator-clang": {
+  "median_s": 38.502191284998844,
+  "min_s": 38.366396203004115,
+  "max_s": 38.70129219599767,
+  "rss_kib": 138988,
+  "all_ok": true,
+  "isolated": true
+ },
+ "gsim": {
+  "median_s": 10.812037690004217,
+  "min_s": 10.761431917002483,
+  "max_s": 10.850901553996664,
+  "rss_kib": 37564,
+  "all_ok": true,
+  "isolated": true
+ },
+ "prototype": {
+  "median_s": 14.792209879000438,
+  "min_s": 14.736481858999468,
+  "max_s": 14.837256860999332,
+  "rss_kib": 136084,
+  "all_ok": true,
+  "isolated": true
+ },
+ "verilator-gcc_over_prototype": 3.311170787844145,
+ "verilator-clang_over_prototype": 2.6028694562844166,
+ "gsim_over_prototype": 0.7309278179829899,
+ "status": "PASS"
+}
