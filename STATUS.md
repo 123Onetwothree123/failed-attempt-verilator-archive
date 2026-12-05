@@ -15,9 +15,21 @@ Updated: 2026-12-05.
 
 ## Pending
 
-- G1: NPC IR with zero unsupported ops.
+- G1: final commit/STATUS; IR file is present and validates.
 - G2: NPC codegen with a wide-value path (>64 bits).
 - Lead: integrated NPC prototype, then A/B.
+
+## NPC IR status (G1 output present)
+
+- `/home/abc/gsim-sv-proto-g1/out/npc.ir.json` (15:43): 163,621 ops,
+  25,278 vars, 2,752 regs, 6 mems, max width 1017, 0 unsupported.
+  `ir/validate.py` -> `IR-OK`.
+- Lead prune to `bench/keep_min.txt`: `out/m2/npc.ir.json` 137,837 ops,
+  24,063 vars, 0 unsupported; all kept top-output drivers present
+  (`trap_valid`, `trap_pc*`, `uart_tx*`, `debug_gpr_rdata*`,
+  `debug_commit`, `debug_instructions`).
+- G2 codegen currently emits a constructor abort for ~500 wide ops; a stub
+  model compiles in 65 s / 2.1 MB but is not the M2 target.
 
 ## M1 (integrated)
 
