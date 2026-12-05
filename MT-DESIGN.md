@@ -7,6 +7,17 @@ model code. Inputs are the frozen Stage 2 code point
 `c152102b...`) and the frozen T=1 model regenerated from them (source sha
 `b8889a79...`).
 
+**Current (clang 23 + P7, section 0).** T=1 is **3.902 s** (3.899/3.902/3.913,
+`wall/user` 1.014, model sha `da14bec0...`); GCC 16 is 5.063 s, clang without
+P7 4.583 s. The g192 K=64 design is unchanged: **2.30 s pre-elided (1.99x)**
+with a **0.817 s** barrier budget. Before cross traffic it meets the 1.8x
+target (2.546 s); the measured clang cross-slice cost (1.787 us/phase =
+2.71 s) raises T=4 to **5.01 s full / 4.00 s optimized drain / 3.74 s
+edge-only**, so **G2 is not met and the design is communication-bound**. The
+K=64 widefix owner is published (`owner_map_t4_k64_widefix.json`); the base
+K=64 is 0.14 s faster but keeps two wide atomics. Stop the current T=4
+design or reduce cross-slice edges by ~10x.
+
 **Historical (g320, superseded by section 0).** Option A is dead by construction (90 dependency levels, 90-115
 barriers per settle phase even after wave merging). Option C has no
 parallelism (one weakly connected component). The contiguous slice design is
@@ -67,243 +78,120 @@ maskor trace is full mode, the branch trace count mode, and the shared
 counters match). The maskor activation semantics therefore
 match the branch path exactly.
 
-### 0.2 Calibration and barrier
+### 0.2 Compiler baseline and calibration
 
-- `OP_NS = 0.1322 ns/op`, `PRE_NS = 111 ns/cycle`, `COMMIT_NS = 366 ns/cycle`
-  (Stage 4b 5.024 s target; pre/commit scaled from the Stage 3 phase split to
-  the faster host and the 100-word pre scan). Same-day core-3 T=1 run:
-  **5.019 s** (5.013/5.019/5.022), user 4.955 s, `wall/user = 1.013`, golden;
-  fitting `OP_NS` to 5.019 gives 0.1320, so the calibration is exact within
-  0.1%.
-- Barrier T=4 dedicated (cores 3,4,5,8, spin+yield, 3-run median):
-  **215.2 ns** (0 ops), 615.6 ns (250 dummy ops); the model uses 215 ns.
-  T=2 100 ns, T=8 420 ns (extrapolated; T=8 needs 8 dedicated cores).
-- Verilator T=4 is unchanged at **7.01 s** (the corrected `--threads 4` build on
-  3,4,5,8). G3 is comfortably met.
+| build | wall s | notes |
+|---|---:|---|
+| GCC 16 `-O3`, g192+maskor | 5.063 (same-day 5.019) | `.text` 1,457,185 B |
+| clang 23 `-O3`, g192+maskor, no P7 | 4.583 (same-day 4.503) | `.text` 1,040,743 B |
+| **clang 23 + P7 flags** | **3.902** | 3.899/3.902/3.913; user 3.848-3.849; `wall/user` 1.014; `.text` 1,071,733 B; model sha `da14bec0...` |
 
-### 0.3 Block-cyclic rescan (K = number of runs)
+P7 flags: `--dirty-regs --activation=maskor --lazy-pre --commit-changed`,
+g192. `--lazy-pre` runs the pre settle only on the 1.9% of steps with an input
+change; `--commit-changed` reduces the commit candidates from 582.8 to 24.1
+per step. The P7 model source is byte-identical to the P7 gate model
+(`da14bec0...`), and the 200 k prefix is golden.
 
-The g192 groups are split into K contiguous runs by group id; run `r` is owned
-by slice `r % T`. Each slice executes its groups in ascending global id. The
-scan uses the 200 k activation trace (20 k sampled cycles) and the calibrated
-costs above. `pre c1` is the empty pre settle elided with a serial commit;
-`pre c4` additionally divides the commit by 4.
+Activity semantics are unchanged: a P7 profile model
+(`--lazy-pre --commit-changed --profile-mt full`) and the pre-P7 maskor trace
+have **identical** cycles, phase, `n_edges`, `n_eval`, `n_left`, `ops_eval`,
+`eval_count` and `pair_count` (`compare_traces.py`, PASS). The profile model
+forces the pre settle on (to keep two records per cycle); because lazy-pre only
+skips an empty pre settle, the post trace is identical.
 
-**T=4**
+Calibration to the 3.902 s T=1 wall: `OP_NS = 0.1181 ns/op`,
+`PRE_NS = 2 ns/step` (1.9% of 101 ns), `COMMIT_NS = 36 ns/step`, so
+`SERIAL_NS = 38 ns/step`; total ops 32,547,214,092. The fit is
+`1.51423e6*38/1e9 + 32.547e9*0.1181 = 3.902 s`, error < 0.1%. Barrier T=4
+(clang, cores 3,4,5,8, 3-run median): **222 ns** (0 work), 624 ns (250 dummy
+ops). Cross-slice traffic is measured below.
 
-| partition | passes 1/2/3/4/5/6/7+ (20k) | cross/phase | work ops | max/mean | idle | wall raw c1 | pre c1 | pre c4 | speedup raw | speedup pre c1 | speedup pre c4 |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| K=8 | 865/10113/4297/4364/361/0/0 | 149 | 11830 | 1.55 | 0.00 | 4.28 | 3.79 | 3.37 | 1.17 | 1.33 | 1.49 |
-| K=16 | 1197/8954/6886/2342/599/19/3 | 160 | 9693 | 1.64 | 0.00 | 3.84 | 3.35 | 2.93 | 1.31 | 1.50 | 1.71 |
-| K=24 | 1542/9168/4801/2176/1601/578/134 | 145 | 11679 | 1.88 | 0.06 | 4.29 | 3.79 | 3.38 | 1.17 | 1.32 | 1.49 |
-| K=32 | 1425/8726/6897/1873/456/435/188 | 168 | 8338 | 1.31 | 0.00 | 3.58 | 3.09 | 2.68 | 1.40 | 1.63 | 1.88 |
-| K=48 | 1356/9202/5270/1733/1267/995/177 | 166 | 10769 | 1.59 | 0.00 | 4.12 | 3.62 | 3.21 | 1.22 | 1.39 | 1.57 |
-| K=64 | 2226/10344/5105/1363/883/68/11 | 175 | 8017 | 1.30 | 0.00 | 3.44 | 2.95 | 2.53 | 1.46 | 1.70 | 1.98 |
-| stratified_word | 3337/7590/4104/2900/1124/833/112 | 182 | 9595 | 1.32 | 0.00 | 3.85 | 3.35 | 2.94 | 1.31 | 1.50 | 1.71 |
-| active_bal | 976/12470/6554/0/0/0/0 | 109 | 13224 | 1.86 | 0.76 | 4.44 | 3.94 | 3.53 | 1.13 | 1.27 | 1.42 |
+### 0.3 Block-cyclic rescan under clang + P7 (T=4)
 
-**T=2**
+20 k sampled cycles. `P7 pre` is the P7 prediction with the empty pre settle
+elided (the correct P7 baseline; lazy-pre removes the 1.9% pre). `barrier s` is
+the post-pass barrier alone (`post passes × 1.514M × 222 ns`).
 
-| partition | passes 1/2/3/4/5/6/7+ (20k) | cross/phase | work ops | max/mean | idle | wall raw c1 | pre c1 | pre c4 | speedup raw | speedup pre c1 | speedup pre c4 |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| K=8 | 2553/8625/8594/147/81/0/0 | 93 | 14398 | 1.24 | 0.00 | 4.11 | 3.79 | 3.37 | 1.22 | 1.33 | 1.49 |
-| K=16 | 3324/10419/4356/1716/111/74/0 | 116 | 12572 | 1.11 | 0.00 | 3.73 | 3.41 | 3.00 | 1.35 | 1.47 | 1.68 |
-| K=24 | 2823/11899/4880/365/10/23/0 | 95 | 13346 | 1.22 | 0.00 | 3.87 | 3.55 | 3.14 | 1.30 | 1.41 | 1.60 |
-| K=32 | 8159/4015/3438/2127/729/1302/230 | 118 | 16519 | 1.09 | 0.00 | 4.54 | 4.23 | 3.81 | 1.11 | 1.19 | 1.32 |
-| K=48 | 4966/8309/4940/1506/201/76/2 | 114 | 11877 | 1.10 | 0.00 | 3.58 | 3.26 | 2.85 | 1.40 | 1.54 | 1.76 |
-| K=64 | 5329/12132/2407/66/66/0/0 | 117 | 11194 | 1.08 | 0.00 | 3.40 | 3.08 | 2.66 | 1.48 | 1.63 | 1.89 |
-| stratified_word | 5085/9132/1649/1958/1834/243/99 | 118 | 16438 | 1.16 | 0.00 | 4.52 | 4.20 | 3.79 | 1.11 | 1.20 | 1.33 |
-| active_bal | 1121/18879/0/0/0/0/0 | 95 | 16732 | 1.22 | 0.00 | 4.52 | 4.20 | 3.78 | 1.11 | 1.20 | 1.33 |
+| partition | passes 1/2/3/4/5/6/7+ | cross/phase | work | max/mean | post passes | barrier s | P7 pre s | speedup | raw s |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| K=16 | 1197/8954/6886/2342/599/19/3 | 160 | 9,693 | 1.64 | 2.613 | 0.878 | 2.67 | 1.72x | 3.01 |
+| K=32 | 1425/8726/6897/1873/456/435/188 | 168 | 8,338 | 1.31 | 2.664 | 0.896 | 2.44 | 1.88x | 2.78 |
+| K=48 | 1356/9202/5270/1733/1267/995/177 | 166 | 10,769 | 1.59 | 2.806 | 0.943 | 2.92 | 1.57x | 3.26 |
+| **K=64** | **2226/10344/5105/1363/883/68/11** | **175** | **8,017** | **1.30** | **2.429** | **0.817** | **2.30** | **1.99x** | **2.64** |
+| K=96 | 3270/8884/3068/663/1831/1539/745 | 170 | 9,660 | 1.36 | 2.841 | 0.955 | 2.74 | 1.67x | 3.08 |
+| stratified | 3337/7590/4104/2900/1124/833/112 | 182 | 9,595 | 1.32 | 2.694 | 0.906 | 2.68 | 1.71x | 3.02 |
+| contiguous active_bal | 976/12470/6554 | 109 | 13,224 | 1.86 | 2.279 | 0.766 | 3.19 | 1.44x | 3.52 |
+| **K=64 widefix** | 1084/11696/5183/1146/817/63/11 | 178 | 8,735 | 1.35 | 2.457 | 0.826 | 2.44 | 1.88x | 2.78 |
 
-**T=8**
+**K = 64 is unchanged.** It is the best in the P7/clang scan (2.30 s pre,
+1.99x); K=32 is second (2.44 s, 1.88x); K=96 loses to the pass explosion
+(2.74 s). The widefix costs 0.14 s (2.44 s, 1.88x) because moving four groups
+perturbs the block-cyclic balance, but it removes both wide-field atomics.
 
-| partition | passes 1/2/3/4/5/6/7+ (20k) | cross/phase | work ops | max/mean | idle | wall raw c1 | pre c1 | pre c4 | speedup raw | speedup pre c1 | speedup pre c4 |
-|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| K=8 | 865/10008/4434/4349/344/0/0 | 151 | 10357 | 2.85 | 0.78 | 5.13 | 4.32 | 3.91 | 0.98 | 1.16 | 1.29 |
-| K=16 | 870/7215/7226/1270/2689/582/148 | 183 | 7790 | 2.13 | 0.74 | 4.83 | 4.02 | 3.61 | 1.04 | 1.25 | 1.39 |
-| K=24 | 1024/10857/3613/1504/2151/719/132 | 189 | 7687 | 2.48 | 0.61 | 4.66 | 3.86 | 3.44 | 1.08 | 1.30 | 1.46 |
-| K=32 | 720/9364/5886/2775/1132/94/29 | 191 | 6426 | 2.02 | 0.33 | 4.38 | 3.58 | 3.16 | 1.15 | 1.40 | 1.59 |
-| K=48 | 1211/7157/7096/1969/1226/1150/191 | 190 | 7503 | 2.47 | 0.39 | 4.74 | 3.94 | 3.52 | 1.06 | 1.28 | 1.43 |
-| K=64 | 1100/8102/7704/2120/867/91/16 | 202 | 5305 | 1.68 | 0.00 | 4.13 | 3.33 | 2.91 | 1.22 | 1.51 | 1.72 |
-| stratified_word | 1639/8600/4892/2486/1760/462/161 | 200 | 6737 | 2.15 | 0.63 | 4.49 | 3.69 | 3.27 | 1.12 | 1.36 | 1.53 |
-| active_bal | 745/7502/7755/3996/2/0/0 | 182 | 9047 | 2.33 | 0.76 | 4.92 | 4.11 | 3.70 | 1.02 | 1.22 | 1.36 |
+Barrier + pass budget: K=64 post passes 2.429/step × 1.514M × 222 ns =
+**0.817 s** (35% of the 2.30 s base). K=32 0.896 s, K=16 0.878 s, K=96 0.955 s.
+The 1.8x target (4.583/1.8 = **2.546 s**) is met by the base K=64 (2.30 s) and
+the widefix (2.44 s) before cross-slice traffic; the 1.98x point
+(4.583/1.98 = **2.315 s**) is met by the base K=64 (2.30 s) but not the
+widefix (2.44 s). A 2.10 s target is not met even before cross traffic, since
+work (1.434 s) + barrier (0.817 s) already exceed it. The barrier alone is
+0.82-0.96 s, so it consumes most of the 2.55 s 1.8x budget.
 
-Observations:
+### 0.4 Owner map: K=64 unchanged, widefix published
 
-- The g192 optimum moved from K=32 (g320) to **K=64** at T=4: raw 3.44 s
-  (1.46x), pre-elided 2.95 s (**1.70x**), commit4 pre-elided 2.53 s
-  (**1.98x**). Work is 8,017 ops/cycle, max/mean 1.30, zero idle phases,
-  174.8 cross activations/phase. Passes are 1/2/3/4/5/6/7+ =
-  2226/10344/5105/1363/883/68/11.
-- K=32 is close (pre 3.09 s / 1.63x, commit4 pre 2.68 s / 1.88x); K=48 is
-  worse (pre 3.62 s / 1.39x). The K curve is not monotonic; K=64 is the best of
-  the requested set. T=2 and T=8 also select K=64 (T=2 pre 3.08 s / 1.63x;
-  T=8 pre 3.33 s / 1.51x). T=4 is the best thread count.
-- Stratified word round-robin (K=1 word) is 3.35 s pre / 1.50x at T=4, worse
-  than K=64; the contiguous active-balanced partition is 3.94 s pre / 1.27x.
-- The g192 groups are smaller, so cross-slice traffic is higher than g320:
-  K=64 T=4 has **3,835 cross-slice fields** (3,808 <=64-bit, 25 class-1,
-  2 wide 138/1017) and 174.8 cross activations/phase, versus 1,950 fields for
-  the contiguous T=4 partition and 142/3,169 for the g320 K=32 candidate. The
-  unmodelled cache-line cost is the main reason the 1.70x/1.98x are optimistic.
+- K remains 64: 64 contiguous runs of 12-13 groups, run r -> slice r%4
+  (slice counts 199/199/199/198 on the base map). Base:
+  `bench/results/mt/owner_map_t4_k64.json`; widefix:
+  `bench/results/mt/owner_map_t4_k64_widefix.json` / `.txt`.
+- Widefix moves 4 groups: 55->2, 668->2, 144->2, 726->1. Both wide fields
+  (1017-bit field 299: writer 26, readers 29/30/33/55/136/144/668/676;
+  138-bit field 1461: writer 121, reader 726) become intra-slice. After the
+  moves: slice group counts 198/199/201/197 (max deviation 1.13%), static ops
+  31,543/31,669/31,771/31,553 (max deviation 0.43%). Cross fields: 3,835
+  (3,810 class-0 + 25 class-1); **zero wide cross fields**.
+- Cost: base K=64 pre 2.30 s vs widefix 2.44 s (+0.14 s) due to the partition
+  perturbation; this is the price of removing the two libatomic wide fields.
+  M2 should use `owner_map_t4_k64_widefix.json` (top-level `owner`) or
+  `bench/mt/partitions.json` (`--partition auto`; T=4 entry updated).
+- Class-1 warning: 25 cross class-1 fields, 13.98 M / 410.8 M (3.4%) of pair
+  activations; the top two are 66-bit fields (writer 36 -> 15 readers,
+  5.95 M; writer 35 -> 15 readers, 5.76 M). They are 16-byte atomics; if
+  libstdc++ does not use `cmpxchg16b` these hot two will serialize. They are
+  not wide enough for the 1017-bit risk but are worth checking in M2.
 
-| partition | cross fields | <=64-bit | class-1 | wide >128 | field reads |
-|---|---:|---:|---:|---:|---:|
-| K=64 T=4 | 3835 | 3808 | 25 | 2 | 9768 |
-| K=64 T=2 | 2810 | 2784 | 24 | 2 | 6397 |
-| K=64 T=8 | 4123 | 4096 | 25 | 2 | 11010 |
-| contiguous T=4 | 1950 | 1943 | 5 | 2 | 5585 |
+### 0.5 Cross-slice edge cost and corrected T=4 (clang real layout)
 
-### 0.4 Selected owner map (published for M2)
-
-- Rule: 64 contiguous runs by group id; run `r` -> slice `r % 4`. Run sizes are
-  12-13 groups (795 = 27 x 13 + 37 x 12); slice group counts 199/199/199/198.
-  Static ops per slice 31.7/31.7/31.4/31.7 k (1.1% spread).
-- Files: `bench/mt/partitions.json` (T=2/4/8 owner arrays, `n_groups=795`),
-  `bench/results/mt/owner_map_t{2,4,8}_k64.json` / `.txt` (top-level `owner`,
-  directly passable), and `bench/results/mt/partition_sim.json`
-  `final_candidates`.
-- M2 integration: either copy `bench/mt/partitions.json` into the M2 worktree
-  and use `--partition auto`, or pass an `owner_map_tN_k64.json` directly
-  (it has a top-level `owner`). Passing `bench/mt/partitions.json` itself as a
-  file to `--partition` does not work: its owner arrays are nested under
-  `default` for the `auto` path.
-- Owner SHA-256 (T=4, 795 bytes): `ddfdb34a86b0cd10421916761a383ed4ef20b77c8915c994c5861a51334590e6`.
-- M2 should pass the **owner array**, not a K number: M2's
-  `--partition blockcyclic` treats its argument as run *length*, while the M1
-  scan's K is the number of runs. Use
-  `--partition bench/mt/partitions.json` (or the owner JSON) so the two agree.
-- Prediction (commit serial): raw 3.44 s (1.46x vs 5.024 s), pre-elided 2.95 s
-  (1.70x); commit4: raw 3.03 s (1.66x), pre-elided 2.53 s (1.98x). G2
-  (T=4 <= 3.4 s) is met with the pre-elision or a parallel commit; the raw
-  serial-commit point misses by 1.3%. G3 is met against Verilator 7.01 s.
-- Risk: the cross-edge cache-line cost is not in the wall; at 174.8
-  activations/phase and 3,835 cross fields, one real cross-slice edge must be
-  prototyped before M2 commits. A 5 ns/edge marginal cost adds 0.87 us/phase
-  (~1.3 s over the image), which would erase the G2 margin.
-
-Reproduce the g192 profile and scan:
-
-```sh
-# default model (byte-identical to the Stage 4b g192 model)
-python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
-  --groups out/eir/npc.groups.g192.json --cap 192 \
-  --out out/mt/model_g192_default --dirty-regs --activation maskor
-# profile model: maskor + value-change edges
-python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
-  --groups out/eir/npc.groups.g192.json --cap 192 \
-  --out out/mt/model_g192_prof_maskor --dirty-regs --activation maskor \
-  --profile-mt full
-g++ -O3 -std=c++17 -I out/mt/model_g192_prof_maskor \
-  out/mt/model_g192_prof_maskor/model.cpp bench/npc_main.cpp \
-  -o out/mt/npc_g192_prof_maskor
-taskset -c 9 env GSIM_MT_TRACE=out/mt/g192_trace_prefix_200k.bin \
-  GSIM_MT_MODE=full ./out/mt/npc_g192_prof_maskor <image> 200000
-taskset -c 9 env GSIM_MT_TRACE=out/mt/g192_trace_full_count.bin \
-  GSIM_MT_MODE=count ./out/mt/npc_g192_prof_maskor <image> 2000000
-taskset -c 9 python3 bench/mt/dag.py --eir out/eir/npc.eir.json \
-  --groups out/eir/npc.groups.g192.json --cap 192 \
-  --out bench/results/mt/dag_g192.json
-taskset -c 9 python3 bench/mt/sim_partition.py \
-  --dag bench/results/mt/dag_g192.json \
-  --full-trace out/mt/g192_trace_full_count.bin \
-  --prefix-trace out/mt/g192_trace_prefix_200k.bin \
-  --out bench/results/mt/partition_sim.json --sample 20000 --extended \
-  --op-ns 0.1322 --pre-ns 111 --commit-ns 366
-```
-
-### 0.5 Cross-slice edge cost and corrected T=4 prediction
-
-Microbenchmark: `bench/mt/cross_edge_bench.cpp`, run on cores 3,4,5,8 under
-`bench.lock` (build lock held around the compile and the run), 3 reps median,
-N = 1/10/50/175/500 edges per iteration for the pair, E=44 (176 edges/phase)
-for the four-thread steady state. Raw data:
-`bench/results/mt/cross_edge/{raw,summary}.csv`, correction:
-`correction.json`.
-
-| mode | per-edge ns | per-phase us (174.8 edges) | note |
-|---|---:|---:|---|
-| local single thread (hot) | 11.01 | 1.92 | fetch_or + exchange + field read, no cross core |
-| pair same core (N=500) | 6.39 | 1.12 | producer fetch_or with a spinning consumer; consumer sees 1 mask |
-| pair cross core (N=500) | **6.44** | **1.13** | same; cross-core field read not reached because the consumer starves |
-| four-thread spread, E=44 | **14.66** | **2.58** | each thread produces 44 edges + drains once per phase; 4 slices |
-| four-thread hot, E=44 | 9.88 | 1.74 | all producers target one slice (fewer lines, more inbox contention) |
-
-The pair number is the producer's `fetch_or` throughput; it is a lower bound
-because the consumer drains too slowly to read the field per edge. The
-four-thread spread is the steady-state estimate that matches the K=64 owner
-map (176 edges/phase, 4 slice threads, one drain per phase). The real design's
-field footprint is 3,835 cross fields (larger than the 4x4 microbench), so
-14.66 ns/edge is if anything optimistic.
-
-Corrected T=4 (add `174.8 * edge_ns * 1.514e6` to the 2.95 s / 2.53 s
-pre-elided walls):
-
-| edge source | extra s | serial commit | speedup | 4-thread commit | speedup | G2 (3.4 s) |
-|---|---:|---:|---:|---:|---:|---|
-| pair cross 6.44 ns | +1.705 | 4.655 s | 1.08x | 4.238 s | 1.18x | no |
-| four spread 14.66 ns | +3.879 | 6.829 s | 0.74x | 6.412 s | 0.78x | no |
-| four hot 9.88 ns | +2.614 | 5.564 s | 0.90x | 5.147 s | 0.98x | no |
-
-The hot-line pair/four-thread numbers above give 1.08-1.18x (pair) and
-0.74-0.78x (four-thread) after correction; even the optimistic pair lower
-bound does not reach G2. The real-layout measurement below is decisive.
-
-**Real layout (decisive).** The 4x4/4-line run above is a hot-line worst case.
-The real design has `inbox[4][4][104]` (13 KB, cache-line aligned) and
-`fields[5201]` (41 KB), with the per-phase edge schedule taken from the g192
-K=64 trace (`cross_edge_prepare.py`, 20 k phases, 174.7 edges/phase). Trace
-statistics:
-
-| per phase | mean | p50 | p90 | p99 | max |
-|---|---:|---:|---:|---:|---:|
-| cross edges | 174.7 | 79 | 342 | 1214 | 1550 |
-| distinct field lines (one field/edge) | 44.7 | 21 | 80 | 320 | 388 |
-| distinct field lines (all fields/edge, upper bound) | 64.5 | 36 | 117 | 391 | 437 |
-| distinct target words | 32.6 | 24 | 69 | 115 | 124 |
-| distinct producer-target words | 50.2 | 37 | 101 | 199 | 219 |
-
-The 3,808 class-0 cross fields occupy 628 cache lines; only ~45 of them are
-touched per phase on average. The consumer owns 35/45/35/45 activity words, so
-draining every owned word for every producer is 4 x ~40 = 160 exchanges per
-phase; only ~33 target words are actually active.
-
-Real-layout benchmark (`cross_edge_real.cpp`, cores 3,4,5,8, 5 reps median,
-`bench/results/mt/cross_edge/real_raw.csv`):
+`cross_edge_real.cpp`, clang 23, cores 3,4,5,8, 5 reps median, 20 k-phase
+schedule from the K=64 owner map, `inbox[4][4][104]` + `fields[5201]`:
 
 | mode | us/phase |
 |---|---:|
-| barrier only | 0.392 |
-| barrier + inbox drain | 1.217 |
-| barrier + drain + edge traffic | **1.960** |
+| barrier only | 0.314 |
+| barrier + inbox drain | 1.154 |
+| barrier + drain + edge | **2.102** |
 
-- Extra over the barrier: **1.568 us/phase** (edge part 0.743, drain 0.825).
-- Full drain correction: `2.95 + 1.568*1.514 = 5.324 s` serial (0.94x) and
-  `2.53 + 2.374 = 4.907 s` commit4 (1.02x).
-- Optimized drain (only the ~33 active words instead of 160): 0.168 us;
-  extra 0.911 us/phase, T=4 4.329 s (1.16x) / 3.912 s (1.28x).
-- Edge traffic alone (zero drain): 0.743 us/phase, T=4 4.074 s (1.23x) /
-  3.658 s (1.37x).
+Extra over the barrier: **1.787 us/phase** (edge 0.948, drain 0.839); an
+optimized dirty-word drain (33 active words instead of 160) costs 0.171 us,
+so edge+opt = 1.119 us/phase. Trace line stats: 174.7 edges/phase, 44.7
+distinct field lines (p50 21, p90 80, p99 320, max 388; 628 static lines),
+32.6 distinct target words, 50.2 producer-target words.
 
-The in-situ 4-thread barrier is 0.392 us, not the 0.215 us used in the model;
-adding the difference (0.27 s) makes every case worse.
+Corrected T=4 (add the edge/drain cost to the P7 pre-elided base):
 
-**Verdict: the real layout exceeds the 1.0 us/phase failure threshold
-(1.568 us), so the K=64 T=4 design fails; even the edge-only 0.743 us/phase is
-above the 0.4 us "G2 still possible" line and gives 1.23x/1.37x, not G2. The
-cross-slice traffic, not the barrier or the pass count, is the limiter. Stop
-the current T=4 K=64 design; a viable MT design needs roughly an order of
-magnitude fewer cross-slice edges (much coarser slices) or a different
-execution model. The owner map remains published but is not viable as-is.**
+| case | extra s | K=64 base | speedup | widefix | speedup | G2 2.546 |
+|---|---:|---:|---:|---:|---:|---|
+| full drain (1.787 us) | +2.706 | 5.011 | 0.91x | 5.149 | 0.89x | no |
+| opt drain (1.119 us) | +1.694 | 3.999 | 1.15x | 4.137 | 1.11x | no |
+| edge only (0.948 us) | +1.435 | 3.740 | 1.23x | 3.878 | 1.18x | no |
 
-
-
-Consequence for M2: the current K=64 owner map is **not viable** on this host.
-The dominant cost is the cross-slice field/pending traffic, not the barrier or
-the pass count. Even the edge-only traffic (0.743 us/phase) is above the
-0.4 us G2 line; the full drain is 1.568 us/phase, above the 1.0 us failure
-line. M2 needs roughly an order of magnitude fewer cross-slice edges (much
-coarser slices) or a different execution model, or should stop.
+**The P7 flags reduce the serial part but do not change the verdict: the
+cross-slice traffic dominates.** Without it, K=64 meets the 1.8x target
+(2.30 s < 2.546 s); with the measured clang traffic it is 3.74-5.01 s, below
+the single-thread baseline. G2 is not met in any case. The barrier alone is
+0.82 s; the edge+drain is 1.79 us/phase (2.7 s), larger than the 1.43 s of
+active work. M2 needs an order of magnitude fewer cross-slice edges (much
+coarser slices) or a different execution model, or should stop. The widefix
+owner is published for reference; it does not change the verdict.
 
 ## 1. What was measured and how (g320 study, historical)
 
@@ -725,11 +613,11 @@ need.
 
 ### 8.1 Top risks and mitigations
 
-The g192 real-layout measurement in section 0.5 supersedes the estimates
-below: the full-layout extra is **1.568 us/phase** (0.743 edge + 0.825 drain),
-so 174.8 edges/phase costs 2.37 s and T=4 becomes 5.32 s serial / 4.91 s
-commit4; even the edge-only 0.743 us/phase gives 4.07/3.66 s. The 0.4-1.0 us
-thresholds are both crossed; the K=64 design fails.
+The g192/Clang+P7 real-layout measurement in section 0.5 supersedes the
+estimates below: the full-layout extra is **1.787 us/phase** (0.948 edge +
+0.839 drain), so 174.8 edges/phase costs 2.71 s and T=4 becomes 5.01 s full /
+4.00 s optimized drain / 3.74 s edge-only. The 0.4-1.0 us thresholds are both
+crossed; the K=64 design fails.
 
 1. **Cross-core cache-line traffic is not in the wall model.** Each cross-slice
    activation writes a field and a pending bit; the consumer reads them. The
@@ -840,13 +728,12 @@ for each settle phase:
   also orders the field write before the consumer's read (the consumer must
   poll the pending word before reading).
 - The dirty lists and the inbox words must not share a cache line.
-- Measured on the real g192 layout: 174.8 edges/phase costs 1.568 us/phase
-  total (0.743 edge + 0.825 drain), i.e. +2.37 s over the image; the full-drain
-  T=4 is 5.32 s (0.94x) / 4.91 s (1.02x), the optimized-drain case 4.33/3.91 s
-  (1.16/1.28x), and even the edge-only case 4.07/3.66 s (1.23/1.37x). The
-  ~45 distinct field lines/phase are cheap; the 160 inbox-word exchanges and
-  the per-edge fetch_or dominate. M2 needs ~10x fewer cross edges, not just a
-  batched inbox.
+- Measured on the real g192 layout with clang+P7: 174.8 edges/phase costs
+  **1.787 us/phase** total (0.948 edge + 0.839 drain), i.e. +2.71 s over the
+  image; T=4 is 5.01 s full (0.91x), 4.00 s optimized drain (1.15x), and
+  3.74 s edge-only (1.23x). The ~45 distinct field lines/phase are cheap; the
+  inbox-word exchanges and the per-edge fetch_or dominate. M2 needs ~10x fewer
+  cross edges, not just a batched inbox.
 
 ### 9.6 Thread pool
 

@@ -1,93 +1,77 @@
 # M1 status
 
 Branch: `m1-design`. Worktree: `/home/abc/gsim-sv-proto-m1`.
-Base `47c82eb`; merged `origin/master` `7970ffd` (Stage 4b maskor + g192).
-Branch HEAD is the last commit (see `git log --oneline -1`), pushed to
-`origin/m1-design`. Current design and measurements: `MT-DESIGN.md` section 0;
-sections 1-13 are the historical g320 study.
+Merged `origin/master` `ed41747` (P7 lazy-pre + commit-changed) on top of
+`fd66455` (P6 clang baseline). Branch HEAD is the last commit (see
+`git log --oneline -1`), pushed to `origin/m1-design`. Current design:
+`MT-DESIGN.md` section 0; sections 1-13 are the historical g320 study.
 
 ## Delivered
 
 | item | path | state |
 |---|---|---|
-| current design (maskor + g192) | `MT-DESIGN.md` section 0 | complete |
-| T=4 owner map (K=64, 795 entries) | `bench/results/mt/owner_map_t4_k64.{json,txt}`, `bench/mt/partitions.json` | **published** |
-| partition replay + wall model | `bench/mt/sim_partition.py` | g192, block-cyclic K=8..64, commit c1/c4 |
-| profile instrumentation | `gen/eir/codegen.py --profile-mt` | maskor `_t` path verified |
-| maskor vs branch semantics | `bench/mt/compare_traces.py` | PASS, identical count traces |
-| trace parser / DAG / fields | `bench/mt/{trace_active,dag,partition_fields}.py` | g192 outputs `*_g192*` |
-| Verilator MT baseline | `bench/mt/verilator_mt.sh` | T=4 7.01 s (corrected), golden |
-| barrier | `bench/mt/barrier_bench.cpp` | T=4 215.2 ns measured |
-| raw traces / models | `out/mt/*g192*` | ~1.5 GB, gitignored |
-| summaries / CSVs / logs | `bench/results/mt/` | committed |
+| current design (clang+P7, g192) | `MT-DESIGN.md` section 0 | complete |
+| **final T=4 owner map** | `bench/results/mt/owner_map_t4_k64_widefix.json` / `.txt` | **published** |
+| partition table for M2 | `bench/mt/partitions.json` (T=4 widefix) | published |
+| P7 profile instrumentation | `gen/eir/codegen.py --profile-mt` | P7 merge, maskor `_t` verified |
+| P7 activity semantics | `bench/mt/compare_traces.py` | PASS, identical counters |
+| K rescan clang+P7 | `bench/results/mt/partition_sim_p7.json` | K=64 unchanged |
+| clang real-layout cross bench | `bench/results/mt/cross_edge/real_raw_clang.csv` | complete |
+| barrier clang | `bench/results/mt/barrier_t4_clang_summary.csv` | T=4 222 ns |
+| raw traces / models | `out/mt/*g192*` | gitignored |
+| summaries / CSVs | `bench/results/mt/` | committed |
 
-## Core numbers (g192 + maskor)
+## Core numbers (clang 23 + P7, g192)
 
 | quantity | value | source |
 |---|---:|---|
-| T=1 baseline | **5.019 s** same-day (Stage 4b gate 5.024) | `t1_g192.run.csv` |
-| groups / activity words | 795 / 100 | `dag_g192.json` |
-| levels / max width / components | 91 / 26 / 2 (794+1) | same |
-| value edges / max fanout / fanin | 4,356 / 161 (g198) / 36 (g656) | same |
-| profile ops/cycle / active groups | 21,494 / 136.2 | `trace_summary_g192_full.json` |
-| cross-group activations/cycle | 271.3 | same |
-| settle passes | 1 pass 100%, 0 leftover, 0 reverse | same |
-| cross-group (field, consumer) pairs | 14,593 | `dag_g192.json` |
-| maskor vs branch count trace | identical | `compare_traces.py` |
-| barrier T=4 dedicated | 215.2 ns (spin+yield) | `barrier_t4_summary.csv` |
-| Verilator T=4 | 7.01 s (1.80x vs 12.60) | `verilator/t4.run.csv` |
-| **block-cyclic K=64 T=4** | **raw 3.44 s, 1.46x; pre 2.95 s, 1.70x** | `partition_sim.json` |
-| commit4 pre-elided T=4 | 2.53 s, 1.98x | same |
-| K=64 T=2 / T=8 (pre) | 3.08 s (1.63x) / 3.33 s (1.51x) | same |
-| cross fields K=64 T=4 | 3,835 (3,808 <=64, 25 class-1, 2 wide) | `partition_fields_g192.json` |
-| cross-edge hot-line pair (lower bound) | 6.44 ns/edge, +1.71 s at 174.8/phase | `cross_edge/summary.csv` |
-| **cross-edge real layout** | **1.960 us/phase total; 0.743 edge + 0.825 drain + 0.392 barrier** | `cross_edge/real_raw.csv`, `line_stats.json` |
-| real extra over barrier | **1.568 us/phase** (174.7 edges, 45 field lines, 33 active words) | `correction.json` |
-| corrected T=4 full drain | 5.324 s (0.94x) / 4.907 s (1.02x) | `correction_real.json` |
-| corrected T=4 opt. drain / edge only | 4.329/3.912 s (1.16/1.28x) / 4.074/3.658 s (1.23/1.37x) | same |
+| T=1 clang+P7 (clean, core 3) | **3.902 s** (3.899/3.902/3.913) | `g192_p7_clang_t1.*` |
+| T=1 user / wall-user | 3.848 s / 1.014 | same |
+| model source sha | `da14bec0...` (P7 gate model) | `model_g192_p7` |
+| `.text` | 1,071,733 B | `size` |
+| GCC 16 / clang non-P7 | 5.063 / 4.583 s | P6/P7 reports |
+| P7 vs pre-P7 trace | identical (all counters) | `compare_traces.py` |
+| calibration | OP 0.1181 ns, PRE 2 ns, COMMIT 36 ns | fit 3.902 (<0.1%) |
+| K selected | **64 unchanged** | `partition_sim_p7.json` |
+| K=64 base pre-elided | 2.305 s, **1.99x**; raw 2.644 s, 1.73x | same |
+| K=64 post passes / barrier | 2.429/step; **0.817 s** | same |
+| K=64 work / serial | 1.434 s / 0.058 s | same |
+| widefix K=64 | 2.443 s, 1.88x (+0.14 s); wide cross fields 0 | `owner_map_t4_k64_widefix.json` |
+| barrier T=4 clang | 222 ns (0), 624 ns (250 ops) | `barrier_t4_clang_summary.csv` |
+| cross clang real layout | 2.102 us/phase; extra **1.787** (edge 0.948 + drain 0.839) | `real_raw_clang.csv` |
+| corrected T=4 (full/opt/edge) | 5.011 / 3.999 / 3.740 s | `correction_p7.json` |
 
 ## Verdict
 
-The g192 scan selects **block-cyclic K=64, run r -> slice r%4** (64 runs of
-12-13 groups, slice counts 199/199/199/198, owner SHA `ddfdb34a...`). The
-barrier/pass model alone predicts 2.95 s pre-elided (1.70x) or 2.53 s with a
-4-thread commit (1.98x). **The measured cross-slice edge cost invalidates that prediction.** The
-hot-line pair gives 6.44 ns/edge (a lower bound); the **real layout**
-(13 KB `inbox[4][4][104]`, 41 KB `fields[5201]`, 20 k-phase trace schedule)
-gives **1.960 us/phase** total: 0.392 barrier + 0.743 edge + 0.825 drain. The
-extra over the barrier is **1.568 us/phase**, above the 1.0 us failure
-threshold; 174.8 edges/phase costs 2.37 s. Corrected T=4 is 5.324 s (0.94x)
-serial / 4.907 s (1.02x) commit4 for the full drain, 4.329/3.912 s
-(1.16/1.28x) with an optimized dirty-word drain, and 4.074/3.658 s
-(1.23/1.37x) with zero drain. **G2 is not met in any case.**
+K remains **64** under clang+P7: 2.305 s pre-elided (1.99x), the best of
+K=16/32/48/64/96. The barrier is 0.817 s (35% of the base); the 1.8x target
+(2.546 s) and the 1.98x point (2.315 s) are met **before** cross-slice
+traffic; a 2.10 s target is not met even then. The measured clang real-layout
+cross cost (1.787 us/phase = 2.71 s) raises T=4 to 5.01 s full / 4.00 s
+optimized drain / 3.74 s edge-only, so **G2 is not met and the design is
+communication-bound**. The K=64 widefix owner is the final file for M2
+(0.14 s slower than the base, but both wide fields are intra-slice). Class-1
+warning: 25 cross 16-byte fields, 3.4% of pair activations; the top two 66-bit
+fields are hot. Stop the current T=4 design or reduce cross-slice edges by
+~10x.
 
-**Recommendation: stop the current T=4 K=64 design.** The ~45 field lines per
-phase are cheap; the 160 inbox-word exchanges and the per-edge fetch_or
-dominate. Batching the inbox alone is not enough; M2 needs ~10x fewer
-cross-slice edges (much coarser slices) or a different execution model. The
-owner array remains published for reference, but do not start a full M2 build
-expecting 1.7x.
+## Caveats / unfinished
 
-## Caveats
-
-- `OP_NS=0.1322`, `PRE_NS=111`, `COMMIT_NS=366` are calibrated to the 5.024 s
-  target; the same-day core-3 T=1 run is **5.019 s** (wall/user 1.013), so the
-  fit is exact within 0.1%.
-- The cross-edge microbench measures 6.44 ns/edge (pair fetch_or) to
-  14.66 ns/edge (four-thread spread). The pair's consumer starves (one mask),
-  so 6.44 ns is a lower bound on the end-to-end cost; the four-thread spread
-  is the steady-state estimate. The real design has 3,835 cross fields (larger
-  footprint than the 4x4 microbench), so the cost is likely at the high end.
-- The corrected T=4 predictions are 4.65/4.24 s (pair) and 6.83/6.41 s
-  (four-thread) for serial/commit4; G2 is not met. See `MT-DESIGN.md` section
-  0.5 and `bench/results/mt/cross_edge/correction.json`.
-- T=8 needs eight dedicated cores and is extrapolated; T=4 is the best thread
-  count. T=2/T=8 also select K=64 but are slower.
-- The g320 sections in `MT-DESIGN.md` are historical; do not use their
-  numbers for M2.
+- P7 flags are opt-in; the profile model forces the pre settle on (2 records
+  per cycle). Lazy-pre only skips an empty pre, and the P7 prefix counters are
+  identical to the pre-P7 trace.
+- The K scan uses the 200 k trace extrapolated to 1.514 M cycles; the full
+  count trace validates the per-cycle means.
+- The cross cost is measured on the K=64 base owner; the widefix has 178 vs
+  175 cross edges, so its correction is ~2% larger (5.149/4.137/3.878 s).
+- The 1.8x/2.10 numbers in the request are inconsistent (4.583/1.8 = 2.546 s,
+  not 2.10 s); both targets are reported above.
+- The ysyx NPC generated config is restored to `CONFIG_SIM_THREADS=1`; the
+  original binary is unchanged and golden.
 
 ## Commands
 
-See `MT-DESIGN.md` section 13 and section 0. Builds under
-`flock /home/abc/gsim-probe/build.lock`, timing under
-`flock /home/abc/gsim-probe/bench.lock`; analysis on core 9.
+Builds under `flock /home/abc/gsim-probe/build.lock`, timing under
+`flock /home/abc/gsim-probe/bench.lock`; analysis on core 9. Current T=1:
+`clang++ -O3 -std=c++17` on `out/mt/model_g192_p7` with
+`--dirty-regs --activation=maskor --lazy-pre --commit-changed`.

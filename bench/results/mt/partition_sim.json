@@ -829,12 +829,12 @@
     "barriers_per_cycle": 3.45745,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 2.9272637402997588,
-    "predicted_wall_s": 3.4168142992997588,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.5656259246154192,
-    "speedup_vs_t1": 1.341307896346383,
-    "work_s": 1.595113992302759
+    "predicted_wall_pre_elided_s": 2.4426541438457217,
+    "predicted_wall_s": 2.7818416638457215,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.8762377848484566,
+    "speedup_vs_t1": 1.647469753423813,
+    "work_s": 1.5620477818487217
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -842,12 +842,12 @@
     "barriers_per_cycle": 3.45745,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 2.5477219907997593,
-    "predicted_wall_s": 3.0372725497997592,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.798861891740921,
-    "speedup_vs_t1": 1.5089195733527923,
-    "work_s": 1.595113992302759
+    "predicted_wall_pre_elided_s": 2.401769933845722,
+    "predicted_wall_s": 2.7409574538457218,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.908176106052625,
+    "speedup_vs_t1": 1.6720434655305525,
+    "work_s": 1.5620477818487217
    },
    "rule": "blockcyclic K=64 + widefield colocation",
    "slice_active_ops": [
@@ -865,21 +865,27 @@
    "t": 4,
    "work_slowest_slice_ops_per_cycle": 8734.79206039698,
    "widefix": true,
-   "base_k64_wall_s": 3.276177043348134,
-   "widefix_cost_s": 0.141,
+   "base_k64_pre_elided_s": 2.304734349308849,
+   "widefix_cost_s": 0.138,
    "wide_field_cross": 0,
-   "moves": {
-    "55": 2,
-    "668": 2,
-    "144": 2,
-    "726": 1
-   },
-   "slice_counts": [
-    198,
-    199,
-    201,
-    197
-   ]
+   "barrier_budget_s": 0.8260940819970001,
+   "cross_correction": {
+    "name": "extra_owner_map_t4_k64_widefix:optimistic",
+    "pre_elided_s": 2.4426541438457217,
+    "raw_s": 2.7818416638457215,
+    "speedup_raw": 1.647469753423813,
+    "speedup_pre": 1.8762377848484566,
+    "post_passes": 2.45745,
+    "barrier_s": 0.8260940819970001,
+    "work_s": 1.5620477818487217,
+    "serial_s": 0.05754074,
+    "cross": 178.0893955302235,
+    "cross_full_s_c1": 5.148928398285722,
+    "cross_opt_s_c1": 4.136861497579497,
+    "cross_edge_s_c1": 3.877886764745722,
+    "g2_2546": false,
+    "g2_210": false
+   }
   }
  },
  "n_groups": 795,
@@ -890,9 +896,9 @@
    "8": 420.0
   },
   "baseline_wall_s": 4.583,
-  "commit_ns": 334.2,
-  "op_ns": 0.1206,
-  "pre_ns": 101.3
+  "commit_ns": 36.0,
+  "op_ns": 0.1181,
+  "pre_ns": 2.0
  },
  "partitions": {
   "active_bal_t4": {
@@ -1026,12 +1032,12 @@
     "barriers_per_cycle": 3.4644,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 4.065928895994132,
-    "predicted_wall_s": 4.555479454994131,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.127171703498136,
-    "speedup_vs_t1": 1.0060411961633804,
-    "work_s": 2.7314428425301314
+    "predicted_wall_pre_elided_s": 3.5577635605221136,
+    "predicted_wall_s": 3.8969510805221135,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.2881687953786984,
+    "speedup_vs_t1": 1.1760476088362828,
+    "work_s": 2.6748208930581137
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -1039,12 +1045,12 @@
     "barriers_per_cycle": 3.4644,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.6863871464941322,
-    "predicted_wall_s": 4.175937705494132,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.2432226507621627,
-    "speedup_vs_t1": 1.0974780571966654,
-    "work_s": 2.7314428425301314
+    "predicted_wall_pre_elided_s": 3.516879350522114,
+    "predicted_wall_s": 3.8560668705221137,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.3031439362057191,
+    "speedup_vs_t1": 1.1885167332120097,
+    "work_s": 2.6748208930581137
    },
    "ranges": [
     [
@@ -1113,12 +1119,12 @@
     "barriers_per_cycle": 3.2789,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.6869537380184543,
-    "predicted_wall_s": 4.176504297018454,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.2430315988893108,
-    "speedup_vs_t1": 1.0973291714967797,
-    "work_s": 2.414825190184454
+    "predicted_wall_pre_elided_s": 3.1853517867161227,
+    "predicted_wall_s": 3.5245393067161226,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.4387735819674585,
+    "speedup_vs_t1": 1.3003117857891233,
+    "work_s": 2.3647666248821224
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -1126,12 +1132,12 @@
     "barriers_per_cycle": 3.2789,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.3074119885184543,
-    "predicted_wall_s": 3.7969625475184543,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.3856755722932907,
-    "speedup_vs_t1": 1.2070174363440243,
-    "work_s": 2.414825190184454
+    "predicted_wall_pre_elided_s": 3.144467576716123,
+    "predicted_wall_s": 3.483655096716123,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.4574804440458524,
+    "speedup_vs_t1": 1.315572257517737,
+    "work_s": 2.3647666248821224
    },
    "ranges": [
     [
@@ -1997,12 +2003,12 @@
     "barriers_per_cycle": 4.11215,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.691023030321171,
-    "predicted_wall_s": 4.18057358932117,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.2416611769559225,
-    "speedup_vs_t1": 1.0962610517625584,
-    "work_s": 2.13878994574217
+    "predicted_wall_pre_elided_s": 3.1951432026598483,
+    "predicted_wall_s": 3.534330722659848,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.43436450553603,
+    "speedup_vs_t1": 1.2967094365608631,
+    "work_s": 2.0944535040808483
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -2010,12 +2016,12 @@
     "barriers_per_cycle": 4.11215,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.3114812808211704,
-    "predicted_wall_s": 3.8010318398211704,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.3839727938499844,
-    "speedup_vs_t1": 1.2057252328135246,
-    "work_s": 2.13878994574217
+    "predicted_wall_pre_elided_s": 3.1542589926598485,
+    "predicted_wall_s": 3.4934465126598484,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.45295614934123,
+    "speedup_vs_t1": 1.311884977597835,
+    "work_s": 2.0944535040808483
    },
    "rule": "16 contiguous runs, run r -> slice r%4",
    "slice_active_ops": [
@@ -2862,12 +2868,12 @@
     "barriers_per_cycle": 3.61305,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.154504517305663,
-    "predicted_wall_s": 3.644055076305663,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.4528430613611703,
-    "speedup_vs_t1": 1.2576648552321656,
-    "work_s": 1.7700484195726636
+    "predicted_wall_pre_elided_s": 2.6662685852946213,
+    "predicted_wall_s": 3.005456105294621,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.7188815955289745,
+    "speedup_vs_t1": 1.5248933404571332,
+    "work_s": 1.7333558735616215
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -2875,12 +2881,12 @@
     "barriers_per_cycle": 3.61305,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 2.7749627678056634,
-    "predicted_wall_s": 3.2645133268056634,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.6515536904389045,
-    "speedup_vs_t1": 1.4038846042893873,
-    "work_s": 1.7700484195726636
+    "predicted_wall_pre_elided_s": 2.625384375294621,
+    "predicted_wall_s": 2.964571895294621,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.7456491487977623,
+    "speedup_vs_t1": 1.545923041122448,
+    "work_s": 1.7333558735616215
    },
    "rule": "16 contiguous runs, run r -> slice r%4",
    "slice_active_ops": [
@@ -3728,12 +3734,12 @@
     "barriers_per_cycle": 4.1886,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.533382964361571,
-    "predicted_wall_s": 4.022933523361571,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.2970572525608128,
-    "speedup_vs_t1": 1.1392184268981995,
-    "work_s": 1.9554505196455707
+    "predicted_wall_pre_elided_s": 3.04130370523459,
+    "predicted_wall_s": 3.38049122523459,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.5069195464142218,
+    "speedup_vs_t1": 1.3557201290123042,
+    "work_s": 1.9149146465185898
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -3741,12 +3747,12 @@
     "barriers_per_cycle": 4.1886,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.153841214861571,
-    "predicted_wall_s": 3.643391773861571,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.453148617122488,
-    "speedup_vs_t1": 1.2578938210486637,
-    "work_s": 1.9554505196455707
+    "predicted_wall_pre_elided_s": 3.0004194952345897,
+    "predicted_wall_s": 3.3396070152345896,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.5274530802372603,
+    "speedup_vs_t1": 1.372317155609421,
+    "work_s": 1.9149146465185898
    },
    "rule": "32 contiguous runs, run r -> slice r%4",
    "slice_active_ops": [
@@ -4594,12 +4600,12 @@
     "barriers_per_cycle": 3.66435,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 2.9243797437469614,
-    "predicted_wall_s": 3.4139303027469614,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.5671699305808606,
-    "speedup_vs_t1": 1.3424409972026572,
-    "work_s": 1.5226786862359607
+    "predicted_wall_pre_elided_s": 2.4412717083639603,
+    "predicted_wall_s": 2.78045922836396,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.8773002547395012,
+    "speedup_vs_t1": 1.6482888701434641,
+    "work_s": 1.4911140368529598
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -4607,12 +4613,12 @@
     "barriers_per_cycle": 3.66435,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 2.544837994246961,
-    "predicted_wall_s": 3.034388553246961,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.800900493611244,
-    "speedup_vs_t1": 1.5103537070412227,
-    "work_s": 1.5226786862359607
+    "predicted_wall_pre_elided_s": 2.4003874983639606,
+    "predicted_wall_s": 2.7395750183639604,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.90927506626478,
+    "speedup_vs_t1": 1.6728872066941645,
+    "work_s": 1.4911140368529598
    },
    "rule": "32 contiguous runs, run r -> slice r%4",
    "slice_active_ops": [
@@ -5460,12 +5466,12 @@
     "barriers_per_cycle": 4.37635,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.692866717476867,
-    "predicted_wall_s": 4.182417276476866,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.241041269729689,
-    "speedup_vs_t1": 1.0957777995457623,
-    "work_s": 2.051820409245866
+    "predicted_wall_pre_elided_s": 3.1987897409037758,
+    "predicted_wall_s": 3.5379772609037756,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.4327293667964354,
+    "speedup_vs_t1": 1.2953729382730046,
+    "work_s": 2.0092868186727757
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -5473,12 +5479,12 @@
     "barriers_per_cycle": 4.37635,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.313324967976866,
-    "predicted_wall_s": 3.802875526976866,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.3832026874195815,
-    "speedup_vs_t1": 1.2051406803849039,
-    "work_s": 2.051820409245866
+    "predicted_wall_pre_elided_s": 3.157905530903776,
+    "predicted_wall_s": 3.497093050903776,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.4512783726903855,
+    "speedup_vs_t1": 1.3105170303705778,
+    "work_s": 2.0092868186727757
    },
    "rule": "48 contiguous runs, run r -> slice r%4",
    "slice_active_ops": [
@@ -6326,12 +6332,12 @@
     "barriers_per_cycle": 3.8063,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.4159647309850185,
-    "predicted_wall_s": 3.9055152899850185,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.3416414866433526,
-    "speedup_vs_t1": 1.173468712759176,
-    "work_s": 1.9665458949070187
+    "predicted_wall_pre_elided_s": 2.9236554682249225,
+    "predicted_wall_s": 3.2628429882249224,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.5675581647048642,
+    "speedup_vs_t1": 1.404603291221586,
+    "work_s": 1.925780018146923
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -6339,12 +6345,12 @@
     "barriers_per_cycle": 3.8063,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.0364229814850185,
-    "predicted_wall_s": 3.5259735404850185,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.509341757701557,
-    "speedup_vs_t1": 1.2997828677323486,
-    "work_s": 1.9665458949070187
+    "predicted_wall_pre_elided_s": 2.8827712582249228,
+    "predicted_wall_s": 3.2219587782249226,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.5897896813436387,
+    "speedup_vs_t1": 1.422426640270338,
+    "work_s": 1.925780018146923
    },
    "rule": "48 contiguous runs, run r -> slice r%4",
    "slice_active_ops": [
@@ -7192,12 +7198,12 @@
     "barriers_per_cycle": 4.09165,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.5020214621327104,
-    "predicted_wall_s": 3.9915720211327104,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.3086727336071151,
-    "speedup_vs_t1": 1.1481691864097838,
-    "work_s": 1.95667963828371
+    "predicted_wall_pre_elided_s": 3.0099167237636446,
+    "predicted_wall_s": 3.3491042437636445,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.5226334881017403,
+    "speedup_vs_t1": 1.3684256047072851,
+    "work_s": 1.9161182859146446
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -7205,12 +7211,12 @@
     "barriers_per_cycle": 4.09165,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.12247971263271,
-    "predicted_wall_s": 3.61203027163271,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.4677437235087292,
-    "speedup_vs_t1": 1.2688155013519287,
-    "work_s": 1.95667963828371
+    "predicted_wall_pre_elided_s": 2.969032513763645,
+    "predicted_wall_s": 3.3082200337636447,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.5436004754930879,
+    "speedup_vs_t1": 1.3853371157982148,
+    "work_s": 1.9161182859146446
    },
    "rule": "64 contiguous runs, run r -> slice r%4",
    "slice_active_ops": [
@@ -8057,12 +8063,12 @@
     "barriers_per_cycle": 3.42905,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 2.786626484348134,
-    "predicted_wall_s": 3.276177043348134,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.6446409397677442,
-    "speedup_vs_t1": 1.3988865495853486,
-    "work_s": 1.464023653655134
+    "predicted_wall_pre_elided_s": 2.304734349308849,
+    "predicted_wall_s": 2.6439218693088486,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.9885155099868084,
+    "speedup_vs_t1": 1.733409770235778,
+    "work_s": 1.4336749046158488
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -8070,12 +8076,12 @@
     "barriers_per_cycle": 3.42905,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 2.407084734848134,
-    "predicted_wall_s": 2.896635293848134,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.9039628865782938,
-    "speedup_vs_t1": 1.5821805422772286,
-    "work_s": 1.464023653655134
+    "predicted_wall_pre_elided_s": 2.263850139308849,
+    "predicted_wall_s": 2.603037659308849,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 2.0244272889013692,
+    "speedup_vs_t1": 1.760635303761554,
+    "work_s": 1.4336749046158488
    },
    "rule": "64 contiguous runs, run r -> slice r%4",
    "slice_active_ops": [
@@ -8924,12 +8930,12 @@
     "barriers_per_cycle": 4.4583,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.627872953111076,
-    "predicted_wall_s": 4.117423512111076,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.263274667893168,
-    "speedup_vs_t1": 1.113074714446903,
-    "work_s": 1.9592784099130751
+    "predicted_wall_pre_elided_s": 3.135714343024983,
+    "predicted_wall_s": 3.474901863024983,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.4615489482306732,
+    "speedup_vs_t1": 1.3188861673377998,
+    "work_s": 1.9186631858269831
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -8937,12 +8943,12 @@
     "barriers_per_cycle": 4.4583,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.2483312036110754,
-    "predicted_wall_s": 3.7378817626110754,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.4108782980335295,
-    "speedup_vs_t1": 1.2260954976806362,
-    "work_s": 1.9592784099130751
+    "predicted_wall_pre_elided_s": 3.0948301330249834,
+    "predicted_wall_s": 3.4340176530249833,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.4808567200812515,
+    "speedup_vs_t1": 1.3345883635638542,
+    "work_s": 1.9186631858269831
    },
    "rule": "96 contiguous runs, run r -> slice r%4",
    "slice_active_ops": [
@@ -9791,12 +9797,12 @@
     "barriers_per_cycle": 3.8414,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.2252417769567834,
-    "predicted_wall_s": 3.7147923359567834,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.4209787411114172,
-    "speedup_vs_t1": 1.2337163387679921,
-    "work_s": 1.7640237578727833
+    "predicted_wall_pre_elided_s": 2.7371307342844626,
+    "predicted_wall_s": 3.0763182542844625,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.6743811110644966,
+    "speedup_vs_t1": 1.4897678397276177,
+    "work_s": 1.7274561012004621
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -9804,12 +9810,12 @@
     "barriers_per_cycle": 3.8414,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 2.845700027456784,
-    "predicted_wall_s": 3.335250586456784,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.6105000371721716,
-    "speedup_vs_t1": 1.3741096451972348,
-    "work_s": 1.7640237578727833
+    "predicted_wall_pre_elided_s": 2.696246524284462,
+    "predicted_wall_s": 3.035434044284462,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.6997703877304953,
+    "speedup_vs_t1": 1.5098334976605772,
+    "work_s": 1.7274561012004621
    },
    "rule": "96 contiguous runs, run r -> slice r%4",
    "slice_active_ops": [
@@ -10657,12 +10663,12 @@
     "barriers_per_cycle": 4.1128,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.555806316965333,
-    "predicted_wall_s": 4.045356875965333,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.288877849767508,
-    "speedup_vs_t1": 1.1329037562122057,
-    "work_s": 2.003354728997333
+    "predicted_wall_pre_elided_s": 3.0627340186726855,
+    "predicted_wall_s": 3.4019215386726853,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.496375451494858,
+    "speedup_vs_t1": 1.347179806442018,
+    "work_s": 1.9618258167046851
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -10670,12 +10676,12 @@
     "barriers_per_cycle": 4.1128,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.176264567465333,
-    "predicted_wall_s": 3.665815126465333,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.442889879811632,
-    "speedup_vs_t1": 1.2501994350214378,
-    "work_s": 2.003354728997333
+    "predicted_wall_pre_elided_s": 3.0218498086726853,
+    "predicted_wall_s": 3.361037328672685,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.516620709224802,
+    "speedup_vs_t1": 1.363567122835224,
+    "work_s": 1.9618258167046851
    },
    "rule": "blockcyclic K=64 + widefield colocation",
    "slice_active_ops": [
@@ -11522,12 +11528,12 @@
     "barriers_per_cycle": 3.45745,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 2.9272637402997588,
-    "predicted_wall_s": 3.4168142992997588,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.5656259246154192,
-    "speedup_vs_t1": 1.341307896346383,
-    "work_s": 1.595113992302759
+    "predicted_wall_pre_elided_s": 2.4426541438457217,
+    "predicted_wall_s": 2.7818416638457215,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.8762377848484566,
+    "speedup_vs_t1": 1.647469753423813,
+    "work_s": 1.5620477818487217
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -11535,12 +11541,12 @@
     "barriers_per_cycle": 3.45745,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 2.5477219907997593,
-    "predicted_wall_s": 3.0372725497997592,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.798861891740921,
-    "speedup_vs_t1": 1.5089195733527923,
-    "work_s": 1.595113992302759
+    "predicted_wall_pre_elided_s": 2.401769933845722,
+    "predicted_wall_s": 2.7409574538457218,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.908176106052625,
+    "speedup_vs_t1": 1.6720434655305525,
+    "work_s": 1.5620477818487217
    },
    "rule": "blockcyclic K=64 + widefield colocation",
    "slice_active_ops": [
@@ -11558,21 +11564,27 @@
    "t": 4,
    "work_slowest_slice_ops_per_cycle": 8734.79206039698,
    "widefix": true,
-   "base_k64_wall_s": 3.276177043348134,
-   "widefix_cost_s": 0.141,
+   "base_k64_pre_elided_s": 2.304734349308849,
+   "widefix_cost_s": 0.138,
    "wide_field_cross": 0,
-   "moves": {
-    "55": 2,
-    "668": 2,
-    "144": 2,
-    "726": 1
-   },
-   "slice_counts": [
-    198,
-    199,
-    201,
-    197
-   ]
+   "barrier_budget_s": 0.8260940819970001,
+   "cross_correction": {
+    "name": "extra_owner_map_t4_k64_widefix:optimistic",
+    "pre_elided_s": 2.4426541438457217,
+    "raw_s": 2.7818416638457215,
+    "speedup_raw": 1.647469753423813,
+    "speedup_pre": 1.8762377848484566,
+    "post_passes": 2.45745,
+    "barrier_s": 0.8260940819970001,
+    "work_s": 1.5620477818487217,
+    "serial_s": 0.05754074,
+    "cross": 178.0893955302235,
+    "cross_full_s_c1": 5.148928398285722,
+    "cross_opt_s_c1": 4.136861497579497,
+    "cross_edge_s_c1": 3.877886764745722,
+    "g2_2546": false,
+    "g2_210": false
+   }
   },
   "group_count_t4:defer": {
    "barrier_passes": 69528,
@@ -11603,12 +11615,12 @@
     "barriers_per_cycle": 3.4764,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 4.550494642721564,
-    "predicted_wall_s": 5.040045201721563,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.0071432580039246,
-    "speedup_vs_t1": 0.9093172415268326,
-    "work_s": 3.211974680537563
+    "predicted_wall_pre_elided_s": 4.03236803365901,
+    "predicted_wall_s": 4.37155555365901,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.13655300353161,
+    "speedup_vs_t1": 1.0483682395764158,
+    "work_s": 3.14539145747501
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -11616,12 +11628,12 @@
     "barriers_per_cycle": 3.4764,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 4.170952893221563,
-    "predicted_wall_s": 4.660503452221563,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.098789681237608,
-    "speedup_vs_t1": 0.9833701545302754,
-    "work_s": 3.211974680537563
+    "predicted_wall_pre_elided_s": 3.99148382365901,
+    "predicted_wall_s": 4.33067134365901,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.148194556829932,
+    "speedup_vs_t1": 1.0582654827202371,
+    "work_s": 3.14539145747501
    },
    "ranges": [
     [
@@ -11691,12 +11703,12 @@
     "barriers_per_cycle": 3.41385,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 4.105429705897666,
-    "predicted_wall_s": 4.594980264897665,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.1163265061916126,
-    "speedup_vs_t1": 0.9973927494337276,
-    "work_s": 2.7879364929166655
+    "predicted_wall_pre_elided_s": 3.596093274853788,
+    "predicted_wall_s": 3.935280794853788,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.2744385781223482,
+    "speedup_vs_t1": 1.1645928814007993,
+    "work_s": 2.7301434478727877
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -11704,12 +11716,12 @@
     "barriers_per_cycle": 3.41385,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.725887956397666,
-    "predicted_wall_s": 4.215438515397666,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.2300423559786868,
-    "speedup_vs_t1": 1.0871941277899675,
-    "work_s": 2.7879364929166655
+    "predicted_wall_pre_elided_s": 3.555209064853788,
+    "predicted_wall_s": 3.894396584853788,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.2890943729039128,
+    "speedup_vs_t1": 1.1768190270668248,
+    "work_s": 2.7301434478727877
    },
    "ranges": [
     [
@@ -11774,12 +11786,12 @@
     "barriers_per_cycle": 3.47195,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 4.521133608574211,
-    "predicted_wall_s": 5.010684167574211,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.0136838228599263,
-    "speedup_vs_t1": 0.9146455547244634,
-    "work_s": 3.1841095542072106
+    "predicted_wall_pre_elided_s": 4.003584634800428,
+    "predicted_wall_s": 4.3427721548004286,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.1447241454977897,
+    "speedup_vs_t1": 1.0553167047767007,
+    "work_s": 3.118103966433429
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -11787,12 +11799,12 @@
     "barriers_per_cycle": 3.47195,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 4.141591859074211,
-    "predicted_wall_s": 4.6311424180742105,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.1065793433891042,
-    "speedup_vs_t1": 0.9896046345095495,
-    "work_s": 3.1841095542072106
+    "predicted_wall_pre_elided_s": 3.9627004248004285,
+    "predicted_wall_s": 4.301887944800429,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.1565345619662408,
+    "speedup_vs_t1": 1.065346205853489,
+    "work_s": 3.118103966433429
    },
    "ranges": [
     [
@@ -11862,12 +11874,12 @@
     "barriers_per_cycle": 3.40425,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 4.069509177223452,
-    "predicted_wall_s": 4.5590597362234515,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.1261800380376321,
-    "speedup_vs_t1": 1.0052511406214606,
-    "work_s": 2.755243091218451
+    "predicted_wall_pre_elided_s": 3.560850470095374,
+    "predicted_wall_s": 3.900037990095374,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.2870520788471214,
+    "speedup_vs_t1": 1.1751167582569946,
+    "work_s": 2.6981277700903736
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -11875,12 +11887,12 @@
     "barriers_per_cycle": 3.40425,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.6899674277234515,
-    "predicted_wall_s": 4.179517986723451,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.2420163835504399,
-    "speedup_vs_t1": 1.0965379296268707,
-    "work_s": 2.755243091218451
+    "predicted_wall_pre_elided_s": 3.5199662600953734,
+    "predicted_wall_s": 3.8591537800953732,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.3020011163049683,
+    "speedup_vs_t1": 1.1875660471572962,
+    "work_s": 2.6981277700903736
    },
    "ranges": [
     [
@@ -12747,12 +12759,12 @@
     "barriers_per_cycle": 4.45485,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.722850361323122,
-    "predicted_wall_s": 4.212400920323121,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.2310459876692912,
-    "speedup_vs_t1": 1.0879781119334793,
-    "work_s": 2.0554155668821212
+    "predicted_wall_pre_elided_s": 3.2286988582650347,
+    "predicted_wall_s": 3.5678863782650345,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.4194572492470572,
+    "speedup_vs_t1": 1.2845139990776802,
+    "work_s": 2.012807449824034
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -12760,12 +12772,12 @@
     "barriers_per_cycle": 4.45485,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 3.3433086118231214,
-    "predicted_wall_s": 3.8328591708231214,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.3707977731379304,
-    "speedup_vs_t1": 1.1957131206090683,
-    "work_s": 2.0554155668821212
+    "predicted_wall_pre_elided_s": 3.1878146482650345,
+    "predicted_wall_s": 3.5270021682650343,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.4376620053786044,
+    "speedup_vs_t1": 1.2994037943147683,
+    "work_s": 2.012807449824034
    },
    "rule": "activity word w -> slice w%T",
    "slice_active_ops": [
@@ -13614,12 +13626,12 @@
     "barriers_per_cycle": 3.69375,
     "baseline_wall_s": 4.583,
     "commit_threads": 1,
-    "predicted_wall_pre_elided_s": 3.163707256104002,
-    "predicted_wall_s": 3.653257815104002,
-    "serial_s": 0.659447165,
-    "speedup_pre_elided": 1.4486169638981734,
-    "speedup_vs_t1": 1.2544967346821456,
-    "work_s": 1.7521231222290021
+    "predicted_wall_pre_elided_s": 2.675842909858791,
+    "predicted_wall_s": 3.0150304298587907,
+    "serial_s": 0.05754074,
+    "speedup_pre_elided": 1.7127313352792648,
+    "speedup_vs_t1": 1.5200509933873687,
+    "work_s": 1.7158021619837909
    },
    "prediction_commit4": {
     "barrier_ns": 222.0,
@@ -13627,12 +13639,12 @@
     "barriers_per_cycle": 3.69375,
     "baseline_wall_s": 4.583,
     "commit_threads": 4,
-    "predicted_wall_pre_elided_s": 2.784165506604002,
-    "predicted_wall_s": 3.273716065604002,
-    "serial_s": 0.2799054155,
-    "speedup_pre_elided": 1.646094669705945,
-    "speedup_vs_t1": 1.3999381461795877,
-    "work_s": 1.7521231222290021
+    "predicted_wall_pre_elided_s": 2.634958699858791,
+    "predicted_wall_s": 2.974146219858791,
+    "serial_s": 0.01665653,
+    "speedup_pre_elided": 1.7393061987064942,
+    "speedup_vs_t1": 1.5409464300708107,
+    "work_s": 1.7158021619837909
    },
    "rule": "activity word w -> slice w%T",
    "slice_active_ops": [
@@ -13654,8 +13666,9 @@
  "sample_first": 3827,
  "sampled_cycles": 20000,
  "baseline": {
-  "clang_wall_s": 4.583,
-  "gcc_wall_s": 5.063,
-  "same_day_clang_s": 4.503
+  "clang_p7_s": 3.902,
+  "clang_nonp7_s": 4.583,
+  "gcc16_s": 5.063,
+  "model_sha": "da14bec0"
  }
 }

@@ -1,0 +1,9 @@
+cycles: identical
+phase: identical
+n_edges: identical
+n_eval: identical
+n_left: identical
+ops_eval: identical
+eval_count: identical (a sum 25092991, b sum 25092991)
+pair_count: identical (a sum 48650238, b sum 48650238)
+RESULT PASS
