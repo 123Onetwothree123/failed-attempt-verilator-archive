@@ -167,6 +167,12 @@ next step, and whether it is done. Do not ask the user or the lead mid-flight.
     baseline / A-B runner.
   - G4 `ses_dbaec4bceffe3tYB3i11916nee` -- `g4-semantics` @ `a7faaac`,
     NPC checker.
+- 2026-12-05 M1 integration. Merged `g2-exec` @ `e34b165` into master
+  (`59da0b2`). Ran `python3 tests/run_all.py` on the integration tree:
+  `RESULT PASS failures=0 fixtures=8`, including off/on cap 1 vs 35,
+  dormant cap 1/8/35 hold 20/80, side effects, and the unsupported abort test.
+  G2 still rejects widths >64; NPC has ~571 wide ops, so this is the M2
+  blocker until G2 adds a wide path. G3/G4 are already integrated and green.
 
 ## 10. Flat spawn (2026-12-05)
 

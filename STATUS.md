@@ -16,8 +16,16 @@ Updated: 2026-12-05.
 ## Pending
 
 - G1: NPC IR with zero unsupported ops.
-- G2: synthetic M1, then NPC codegen.
-- Lead: integrated synthetic off/on, then NPC A/B.
+- G2: NPC codegen with a wide-value path (>64 bits).
+- Lead: integrated NPC prototype, then A/B.
+
+## M1 (integrated)
+
+- `g2-exec` @ `e34b165` merged into master @ `59da0b2`.
+- `python3 tests/run_all.py` on main: `RESULT PASS failures=0 fixtures=8`,
+  including off/on cap 1 vs 35 and the dormant activity cases.
+- G4 fixture-mode difftest: 8/8 pass; G4 NPC checker matches the
+  Verilator-vs-GSIM baseline logs.
 
 ## Integration risks / current blockers
 
