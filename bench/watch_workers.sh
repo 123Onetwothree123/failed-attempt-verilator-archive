@@ -8,7 +8,7 @@ deadline=$((SECONDS + ${1:-1800}))
 while [ $SECONDS -lt $deadline ]; do
   g1_head=$(git -C "$G1" rev-parse --short HEAD)
   g2_head=$(git -C "$G2" rev-parse --short HEAD)
-  if [ "$g1_head" != "$G1_BASE" ] || [ "$g2_head" != "$G2_BASE" ] || [ -f "$G1/STATUS.md" ]; then
+  if [ "$g1_head" != "$G1_BASE" ] || [ "$g2_head" != "$G2_BASE" ]; then
     echo "worker change: g1=$g1_head g2=$g2_head"
     ls -l "$G1/out/npc.ir.json" 2>/dev/null || true
     exit 0
