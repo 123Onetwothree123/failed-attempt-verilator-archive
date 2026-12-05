@@ -9,14 +9,16 @@ model code. Inputs are the frozen Stage 2 code point
 
 **Headline.** Option A is dead by construction (90 dependency levels, 90-115
 barriers per settle phase even after wave merging). Option C has no
-parallelism (one weakly connected component). Option B is implementable but
-its measured best is **1.20x at T=4** (predicted wall 5.07 s) with a
-220 ns barrier and the optimistic same-pass absorption model; the one-pass
-fine-grained wavefront bound is **1.27x** (4.81 s). Both are **below the
-program's 1.3x stop rule**. The barrier-free ceiling of the barrier schedule is
-1.54x; the ideal single-pass, perfectly balanced ceiling is 2.06x. The
-synchronisation and re-evaluation cost exceeds the benefit at group
-granularity on this image.
+parallelism (one weakly connected component). Option B is implementable: its
+measured best is **1.20x at T=4** (5.07 s) with a 220 ns barrier and the
+optimistic same-pass absorption model; **eliding the empty pre settle raises it
+to 1.32x** (4.63 s), the stop-rule boundary. The one-pass fine-grained
+wavefront bound is 1.27x, or **1.40x with the pre settle elided**. The
+barrier-free ceiling of the barrier schedule is 1.54x and the ideal single-pass,
+perfectly balanced ceiling is 2.06x, so **G2 (1.8x) is out of reach by a wide
+margin**; the stop rule is only avoided by the pre-phase elision. The
+synchronisation and re-evaluation cost exceeds the benefit at group granularity
+on this image.
 
 The frozen T=1 model is exactly one settle pass: every recorded activation
 targets a later group and no active bit is ever left over (0/203,827 pre and
@@ -243,6 +245,12 @@ wall 5.34 s, **1.15x** with a 420 ns barrier extrapolation; at 500 ns it falls
 to 1.06x, so T=8 is barrier-dominated and needs the dedicated-core
 measurement.
 
+Pre-phase elision: the timed loop sets no inputs, so the pre settle is a no-op
+after RAM init (3,807 cycles). Removing one barrier and the 72 ns scan per
+cycle gives B 4.63 s (**1.32x**) and gates 4.37 s (**1.40x**); at T=8 gates is
+3.50 s (1.75x). This is a required M2 optimisation, not part of the 1.20x
+table above.
+
 Barrier sensitivity at T=4 (active balanced, optimistic; everything else
 fixed): 0 ns -> 3.96 s (1.54x), 100 ns -> 4.47 s (1.37x), 220 ns -> 5.07 s
 (1.20x), 250 ns -> 5.22 s (1.17x). The stop-rule verdict holds for the measured
@@ -319,11 +327,11 @@ mtasks; more threads cannot help.
 
 **Selection: B with the activation-balanced partition**, because it is the only
 scheme with real (if modest) parallelism and a bounded implementation. The
-measured expectation is ~1.2x at T=4 (1.27x for the D upper bound). Under the
-program's stop rule ("<1.3x at T=4 → stop") the recommended action is to
-**report the negative result and not build a full MT product**, unless the lead
-wants to fund D as a research prototype. Section 9 specifies B precisely so M2 can implement it if
-the lead overrides the stop rule; section 10 lists what D would need.
+measured expectation is 1.20x at T=4 as specified and 1.32x with the empty-pre
+elision; D's one-pass upper bound is 1.27x/1.40x. This is at the 1.3x stop
+boundary but far below G2 (1.8x). The honest forecast is **no G2**; whether a
+~1.3x prototype is still worth M2 belongs to the lead. Section 9 specifies B
+precisely so M2 can implement it; section 10 lists what D would need.
 
 ### 8.1 Top risks and mitigations
 
@@ -394,7 +402,10 @@ for each settle phase:
   while total_cross != 0
 ```
 
-- The first pass is seeded from input setters (pre) or commit (post).
+- The first pass is seeded from input setters (pre) or commit (post). Skip the
+  pre phase entirely when no input setter ran since the previous step (a
+  single `inputs_dirty_` flag): the harness sets inputs only during RAM
+  init/reset, so 1.51 M program cycles avoid one barrier and the 65-word scan.
 - Termination is the OR of all slices' cross counts; zero means every
   activation was intra-slice and the phase is a fixed point.
 - Passes are 2-3 per cycle in the replay. Worst case is bounded by the number

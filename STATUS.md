@@ -37,18 +37,21 @@ measurements in `MT-DESIGN.md`.
 | Verilator MT T=1/2/4/8 (same cores 3/4/5) | 12.60 / 9.64 / 7.40 / 7.47 s | `verilator/*.run.csv` |
 | predicted GSIM T=2/4/8 (B) | 5.42 / 5.07 / 5.34 s | `partition_sim.json` |
 | predicted speedup T=2/4/8 (B) | 1.13x / 1.20x / 1.15x | same |
+| B T=4 with the empty pre settle elided | 4.63 s, 1.32x | same model, minus one barrier/cycle |
 | best one-pass bound (gates, T=4 / T=8) | 4.81 s (1.27x) / 4.24 s (1.44x) | `partition_sim.json` |
+| gates with pre elided (T=4 / T=8) | 4.37 s (1.40x) / 3.50 s (1.75x) | same |
 
 ## Verdict
 
 Option A is dead (90 levels, 115 waves at T=4). Option C is dead (one
-component). Option B is implementable but its measured best is 1.20x at T=4
-(5.07 s) with the optimistic same-pass absorption and a 220 ns barrier; the
-one-pass fine-grained gate bound is 1.27x (4.81 s). Both are below the
-program's 1.3x stop rule. Recommendation: report the negative result; do not
-build the full MT product unless the lead overrides the stop rule or funds
-option D (fine-grained wavefront), whose optimistic bound is also only 1.27x
-at T=4 (1.44x at T=8, but T=8 needs 8 dedicated cores).
+component). Option B is implementable: 1.20x at T=4 (5.07 s) with the
+optimistic same-pass absorption and a 220 ns barrier, or 1.32x (4.63 s) if the
+empty pre settle is elided. The one-pass fine-grained gate bound is 1.27x
+(1.40x pre-elided). This sits at the program's 1.3x stop boundary, but G2
+(1.8x) is out of reach by a wide margin. Recommendation: report the measured
+negative result and let the lead decide whether a ~1.3x prototype is worth M2;
+do not promise G2. Option D is only marginally better (1.40x at T=4, 1.75x at T=8 with 8
+dedicated cores).
 
 ## Caveats / unfinished
 
