@@ -107,21 +107,22 @@ is why T=4/T=8 timings stay deferred to the final isolated window.
 ## Final Gate table (to fill when M2 publishes T=4)
 
 The Gate rows are clang for T=1 and both compilers for the M2 T=4 build.
-`vs clang T=1` is relative to 4.583 s (published) or the measured clang T=1;
-`vs Verilator T=4` is relative to 7.01 s; `vs GSIM` is relative to 2.870 s.
+Every ratio is a **speedup**: `base wall / this build wall`, base = 4.583 s
+(clang T=1), 7.01 s (Verilator T=4), 2.870 s (GSIM).  A value below 1 means
+this build is slower than the base.
 
-| build | compiler | T | wall s | vs clang T=1 | vs Verilator T=4 | vs GSIM |
+| build | compiler | T | wall s | speedup vs clang T=1 | speedup vs Verilator T=4 | speedup vs GSIM |
 |---|---|---:|---:|---:|---:|---:|
-| frozen T=1 (published) | clang 23 `-O3` | 1 | **4.583** | 1.000x | 0.653x | 0.626x |
-| frozen T=1 (M3 self-check) | clang 23 `-O3` | 1 | 4.60-4.63 | 1.000x | 0.653x | 0.626x |
-| frozen T=1 (cross-check) | GCC 16 `-O3` | 1 | 5.06-5.10 | 1.105x | 0.723x | 0.567x |
+| frozen T=1 (published Gate) | clang 23 `-O3` | 1 | **4.583** | 1.000x | 1.530x | 0.626x |
+| frozen T=1 (M3 self-check) | clang 23 `-O3` | 1 | 4.60-4.63 | 1.000x | 1.530x | 0.626x |
+| frozen T=1 (cross-check) | GCC 16 `-O3` | 1 | 5.06-5.10 | 0.899-0.906x | 1.375-1.385x | 0.563-0.567x |
 | **M2 T=4** | **clang** | 4 | _pending_ | _pending_ | _pending_ | _pending_ |
 | M2 T=4 | gcc | 4 | _pending_ | _pending_ | _pending_ | _pending_ |
-| Verilator | Verilator 5 | 4 | 7.01 | 1.530x | 1.000x | 0.409x |
-| GSIM | GSIM | 1 | 2.870 | 0.626x | 0.409x | 1.000x |
+| Verilator | Verilator | 4 | 7.01 | 0.654x | 1.000x | 0.409x |
+| GSIM | GSIM | 1 | 2.870 | 0.626x | 2.443x | 1.000x |
 
-At the previous 2.3 s T=4 target, clang T=4 would be 1.99x vs clang T=1,
-3.05x vs Verilator T=4 and 1.25x vs GSIM (faster than both).
+At the previous 2.3 s T=4 target, clang T=4 would be **1.99x** vs clang T=1,
+**3.05x** vs Verilator T=4 and **1.25x** vs GSIM (faster than both).
 
 ## Design status at the time of this self-check
 
