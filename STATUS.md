@@ -9,7 +9,8 @@ Reviewed snapshots (all live worktrees, read-only from G4):
 | Side | Revision | File hash |
 |---|---|---|
 | G1 | committed HEAD `504d9c5` (authoritative integration target) | `extract.py` `8560780d...` |
-| G1 | uncommitted WIP at 15:45 | `extract.py` `86273044...` |
+| G1 | uncommitted WIP at integration run 15:45 | `extract.py` `86273044...` |
+| G1 | later uncommitted WIP, final recheck | `extract.py` `b691892d...` |
 | G2 | committed HEAD `e34b165` | `codegen.py` `1bc10dff...` |
 | Lead | `docs/IR.md` now describes the three-phase post-edge step | S1 closed |
 
@@ -77,6 +78,10 @@ FAILED 1/13 cases
   PASS the other 12
   ERROR blocking_nba (G1 ir has "unresolved varref t"; G2 codegen crashes)
 
+# G1 uncommitted WIP b691892d (later snapshot), red items only
+--case blocking_nba -> still ERROR (same KeyError)
+check_unsupported.py -> still FAILED 5/5
+
 # unsupported constructs (both G1 snapshots)
 python3 tests/diff/check_unsupported.py
 FAILED 5/5 unsupported cases
@@ -135,7 +140,8 @@ time of writing.
 
 1. `python3 tests/diff/run_diff.py` with G1 WIP `86273044` + G2 `e34b165`:
    `ERROR case=blocking_nba: G2 failed` -> G1 emits `unresolved varref t`
-   (G1-2), G2 raises `KeyError` instead of aborting (G2-1).
+   (G1-2), G2 raises `KeyError` instead of aborting (G2-1). Rechecked on the
+   later G1 WIP `b691892d`: same failure.
 2. `python3 tests/diff/run_diff.py` with G1 HEAD `504d9c5` + G2 `e34b165`:
    `FAILED 9/13`, with the exact first mismatches:
    - `casez_priority` cycle 23 `q expected=17 actual=34` (G1-5)
