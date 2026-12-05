@@ -94,6 +94,24 @@ Stop conditions:
 - `free -g` available `<6 GB` or disk pressure -> stop the current build and
   report.
 
+## 5.1 Spawning future workers (lead sessions)
+
+Nested sessions do not expose the `subagent` tool. When this lead must create
+a worker, use the OpenCode HTTP API; this creates a real child session whose
+`parentID` is this session (not an independent `opencode run` process):
+
+```sh
+opencode api post /api/session \
+  --data '{"parentID":"<lead-session>","agent":"general","title":"W1 ..."}'
+opencode api post /api/session/<child>/move \
+  --data '{"directory":"<worktree>"}'
+opencode api post /api/session/<child>/prompt \
+  --data '{"text":"<task>"}'
+```
+
+Do not use `opencode run` for workers. Do not create duplicate workers when a
+sibling session already owns the worktree.
+
 ## 6. Resource discipline
 
 - All builds `-j2`; serialize Verilator/GSIM/NPC/RTLMeter builds with
