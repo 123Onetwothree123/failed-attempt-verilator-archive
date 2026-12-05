@@ -1,0 +1,239 @@
+/home/abc/npc-gsim-bench/npc/tools/build/NPCConfigGenerator \
+	--config-json /home/abc/npc-gsim-bench/npc/include/generated/NPCConfigFlat.json \
+	--effective-json /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigEffective.json \
+	--typed-json /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigTyped.json \
+	--scala-defaults /home/abc/npc-gsim-bench/npc/src/generated/ConfigDefaults.scala \
+	--perf-build-metadata /home/abc/npc-gsim-bench/npc/build/perf_build_metadata.txt \
+	--perf-synth /home/abc/npc-gsim-bench/npc/build/synth.txt \
+	--savable n \
+	 \
+	--output /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigModule.ixx \
+	--image-layout-output /home/abc/npc-gsim-bench/npc/build/generated/BoardImageLayout.ixx
+[npc-config] wrote effective config /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigEffective.json
+[npc-config] wrote typed config /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigTyped.json
+[npc-config] wrote Scala defaults /home/abc/npc-gsim-bench/npc/src/generated/ConfigDefaults.scala
+[npc-config] generated /home/abc/npc-gsim-bench/npc/build/generated/BoardImageLayout.ixx
+[npc-config] generated /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigModule.ixx (xlen=64, soc_xlen=64)
+canonical: /home/abc/npc-gsim-bench/npc/build/generated/.npc-effective.226215.json
+env NPC_CONFIG_JSON='/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/config/NPCConfigTyped.json' \
+	mill -i runMain Elaborate --target-dir ./build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85 --emit-chirrtl
+mill runMain Elaborate --target-dir ./build/0650...afcef5b0e85eea5dd67c04dd426a0b85 --emit-chirrtl
+build.mill-66] compile compiling 3 Scala sources to out/mill-build/compile.dest/classes ...
+build.mill-66] done compiling
+104] mill.javalib.JvmWorkerModule/internalWorker Compiling compiler interface...
+114] vendorHardFloat.compile
+114] compiling 20 Scala sources to out/vendorHardFloat/compile.dest/classes ...
+114] done compiling
+120] compile compiling 251 Scala sources to out/compile.dest/classes ...
+120] [warn] src/EXU/ALU/ElauAdder.scala:16:11
+120] ) extends BlackBox(Map(
+120]           ^^^^^^^^
+120] class BlackBox in package chisel3 is deprecated (since 7.5.0): use `chisel3.ExtModule` instead. To migrate replace `val io = { ... }` with `val io = FlatIO { ... }`, `object io { ... }; locally { io }`, or manually flatten your IO as `ExtModule` allows calling `IO` more than once.
+120] 
+120] [warn] src/EXU/ALU/ElauAdder.scala:19:9
+120] )) with HasBlackBoxPath {
+120]         ^^^^^^^^^^^^^^^
+120] trait HasBlackBoxPath in package util is deprecated (since 7.5.0): this trait will be removed in Chisel 8, please switch from `BlackBox` to `ExtModule` which has the methods of this trait already available
+120] 
+120] [warn] src/Elaborate/ElaborateEmitter.scala:8:43
+120]   private val yosysFirtoolOptions: firrtl.AnnotationSeq = Seq(
+120]                                           ^^^^^^^^^^^^^
+120] class AnnotationSeq in package firrtl is deprecated (since Chisel 7.0.0): All APIs in package firrtl are deprecated.
+120] 
+120] [warn] src/Elaborate/ElaborateEmitter.scala:8:62
+120]   private val yosysFirtoolOptions: firrtl.AnnotationSeq = Seq(
+120]                                                              ^
+120] method seqToAnnoSeq in package firrtl is deprecated (since Chisel 7.0.0): All APIs in package firrtl are deprecated.
+120] 
+120] [warn] vendor/fudian/src/main/scala/fudian/FADD.scala:127:50
+120]   val int_bit_mask = Cat((0 until precision + 1).reverseMap {
+120]                                                  ^
+120] method reverseMap in trait SeqOps is deprecated (since 2.13.0): Use .reverseIterator.map(f).to(...) instead of .reverseMap(f)
+120] 
+120] [warn] vendor/fudian/src/main/scala/fudian/FADD.scala:137:53
+120]   val exceed_lim_mask = Cat((0 until precision + 1).reverseMap {
+120]                                                     ^
+120] method reverseMap in trait SeqOps is deprecated (since 2.13.0): Use .reverseIterator.map(f).to(...) instead of .reverseMap(f)
+120] 
+120] [warn] vendor/fudian/src/main/scala/fudian/FPToInt.scala:55:12
+120]   io.to_s2.sel_lpath
+120]            ^^^^^^^^^
+120] a pure expression does nothing in statement position; multiline expressions may require enclosing parentheses
+120] 
+120] [warn] vendor/fudian/src/main/scala/fudian/IntToFP.scala:47:35
+120]   val one_mask = Cat((0 until 64).reverseMap {
+120]                                   ^
+120] method reverseMap in trait SeqOps is deprecated (since 2.13.0): Use .reverseIterator.map(f).to(...) instead of .reverseMap(f)
+120] 
+120] [warn] vendor/fudian/src/main/scala/fudian/utils/Multiplier.scala:106:36
+120]       val sum = Cat(cols.map(_(0)).reverse)
+120]                                    ^
+120] method copyArrayToImmutableIndexedSeq in class LowPriorityImplicits2 is deprecated (since 2.13.0): implicit conversions from Array to immutable.IndexedSeq are implemented by copying; use `toIndexedSeq` explicitly if you want to copy, or use the more efficient non-copying ArraySeq.unsafeWrapArray
+120] 
+120] [warn] vendor/fudian/src/main/scala/fudian/utils/Multiplier.scala:109:46
+120]       val carry = Cat(cols.drop(k).map(_(1)).reverse)
+120]                                              ^
+120] method copyArrayToImmutableIndexedSeq in class LowPriorityImplicits2 is deprecated (since 2.13.0): implicit conversions from Array to immutable.IndexedSeq are implemented by copying; use `toIndexedSeq` explicitly if you want to copy, or use the more efficient non-copying ArraySeq.unsafeWrapArray
+120] 
+120] [warn] src/Cache/ICache/ICacheCore.scala:253:20
+120]   final case class HitEval(hit: Bool, partialRefillHit: Bool) {
+120]                    ^
+120] The outer reference in this type test cannot be checked at run time.
+120] 
+120] [warn] 11 warnings found
+120] done compiling
+126] runMain
+[NPC config] direct-NPC RAM: 0x8000000 (134217728 bytes)
+[NPC config] source: /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/config/NPCConfigTyped.json
+[NPC config] ISA=RV64IMACFD, M=on, A=on, C=on, F=on, D=on, fpu=hardfloat/flen=64, fpu_params=pipeline=0,fma=fused,divsqrt=on,rounding=on,flags=on,recode=on,tininess=after, alu=standard, alu_params=backend=parallel,adder=native, idu_decode=qmc, addr_w=64, internal_bus_w=64(follow), soc_xlen=64, apb_xlen=64(follow), MDU=standard, mul=wallace/plain, mul_width=32, mul_gpc=3:2@[0,1], mul_radix=4, div=restoring, div_radix=2, div_iter=1, iter=1, pipeline=0, split=1, mul_early_out=off, div_early_out=off, ICache=16B/32sets, DCache=16B/32sets, icache_coherence=fence_i, dma_coherence=software_flush(legacy-b-invalidate), icache_storage=reg, dcache_storage=reg, WBuf=4, BTB=16x1, JalBTB=16x1, RAS=16, simulation_abi=on, observe=off, gpr_debug=off, dic_arch_counter=off, riscv_arch_pmu=on, riscv_arch_pmu_zihpm=on, riscv_arch_pmu_sscofpmf=on, dic_arch_counter_events=off, mmu=MMU(enabled=true xlen=64 geometry=standard va=39 satpMode=8 profile=riscv64 page=4096 levels=3 PTE=8 table=4096 cache=pipt vipt_alias_safe=false vipt_alias_scan=all_sets vipt_alias_queue=4 PTW=dedicated/independent/2/bus1/pmpq8) TLB(enabled=true org=split storage=reg repl=plru ASID=16), reset=0x20000000
+[NPC config] ICache ???: fence_i??????store ???? fence.i?
+[NPC config] DMA ???: software_flush??? DMA ? B ????? DCache????? DMA ?????
+[NPC config] EffectiveSocXLEN=64: ?? master/slave AXI ?? 64 ???/???? SoC ????????? fabric ?? 64 ??? beat?
+126/126, SUCCESS] mill runMain Elaborate --target-dir ....eea5dd67c04dd426a0b85 --emit-chirrtl 50s
+gsim --dir /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_model --threads=1  /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/riscv32e_npc_SimTop.fir
+[1;35m{strbuf = readFile(InputFileName, size, mapSize)} = 0 ms
+[0m[Parser] using 1 threads to parse 4049 modules with 810 tasks
+[Parser] waiting for thread 0/0...
+[Parser] merging lists...
+[1;35mTimer.parseFIR().MergeList = 0 ms
+[0m[1;35m{globalRoot= parseFIR(strbuf)} = 202 ms
+[0m[1;35mInit = 721 ms
+[0m[splitArray] split 0 arrays
+[splitOptionalArray] split 8030 arrays
+[1;35m{g->splitArray()} = 156 ms
+[0mNO Loop!
+[1;35m{g->detectLoop()} = 59 ms
+[0m[1;35mTopoSort = 72 ms
+[0m[1;35m{g->inferAllWidth()} = 215 ms
+[0m[removeDeadNodes] remove 24839 deadNodes (144178 -> 119339)
+[removeDeadNodes] remove 24839 superNodes (144178 -> 119339)
+[1;35mRemoveDeadNodes = 288 ms
+[0m[1;35mExprOpt = 202 ms
+[0m[usedBits] update 7450 nodes, total 119339 nodes
+[1;35m{g->usedBits()} = 129 ms
+[0m[splitNode] update 0 nodes (total 119447)
+[splitNode] split 71 nodes (total 119447)
+[1;35m{g->splitNodes()} = 962 ms
+[0m[removeDeadNodes] remove 63 deadNodes (119447 -> 119384)
+[removeDeadNodes] remove 63 superNodes (119447 -> 119384)
+[1;35mRemoveDeadNodes1 = 325 ms
+[0m[constantNode] find 0 constant memories
+[constantNode] find 5144 constantNodes (total 114240)
+[1;35mConstantAnalysis = 667 ms
+[0m[removeDeadNodes] remove 1090 deadNodes (114240 -> 113150)
+[removeDeadNodes] remove 1090 superNodes (114240 -> 113150)
+[1;35mRemoveDeadNodes = 262 ms
+[0m[aliasAnalysis] remove 39618 alias (113150 -> 73532)
+[aliasAnalysis] remove 39618 superNodes (113150 -> 73532)
+[1;35mAliasAnalysis = 181 ms
+[0m[patternDetect] find 3 pattern1
+[patternDetect] find 0 pattern2
+[1;35mPatternDetect = 121 ms
+[0m[commonExpr] remove 24326 nodes (-> 49203)
+[1;35mCommonExpr = 290 ms
+[0m[removeDeadNodes] remove 1140 deadNodes (49203 -> 48063)
+[removeDeadNodes] remove 1140 superNodes (49203 -> 48063)
+[1;35mRemoveDeadNodes = 156 ms
+[0mNO Loop!
+[mergeNodes-when] remove 287 superNodes (48063 -> 47776)
+[graphCoarsen] remove 40963 superNodes (48063 -> 7100)
+[graphPartition] Setting the maximum size of a superNode to 35
+[InitPartition] remove 6067 superNodes (7100 -> 1033)
+[graphPartition] remove 47030 superNodes (48063 -> 1033)
+[1;35mgraphPartition = 225 ms
+[0m[replication] remove 0 nodes (48063 -> 48063)
+[replication] remove 0 superNodes (1033 -> 1033)
+[1;35mReplication = 81 ms
+[0m[1;35m{g->generateStmtTree()} = 111 ms
+[0m[instGenerator] remove 0 constantNodes (48063 -> 48063)
+[instGenerator] remove 0 superNodes (1033 -> 1033)
+[1;35m{g->instsGenerator()} = 122 ms
+[0m[cppEmitter] define 10246 nodes 1033 superNodes
+[cppEmitter] finish writing 1 cpp files to /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_model/
+[1;35mFinal = 112 ms
+[0m[1;35mTimer.main().total = 5670 ms
+[0m  GSIM MODULE ImageWords.ixx
+clang++ -std=c++26 -O3   -DNPC_GSIM_CACHE_PADDING=0 -DNPC_GSIM_RAM_BYTES=0x08000000 -isystem /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_model -fprebuilt-module-path=/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules -Wno-reserved-module-identifier -x c++-module --precompile /home/abc/npc-gsim-bench/npc/csrc/sim/ImageWords.ixx -o /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules/npc.ImageWords.pcm
+  GSIM MODULE OBJECT ImageWords.ixx
+clang++ -std=c++26 -O3   -DNPC_GSIM_CACHE_PADDING=0 -DNPC_GSIM_RAM_BYTES=0x08000000 -isystem /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_model -fprebuilt-module-path=/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules -Wno-reserved-module-identifier -c /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules/npc.ImageWords.pcm -o /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules/npc.ImageWords.o
+clang++: warning: argument unused during compilation: '-isystem /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_model' [-Wunused-command-line-argument]
+  GSIM MODULE ResetSequencer.ixx
+clang++ -std=c++26 -O3   -DNPC_GSIM_CACHE_PADDING=0 -DNPC_GSIM_RAM_BYTES=0x08000000 -isystem /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_model -fprebuilt-module-path=/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules -Wno-reserved-module-identifier -x c++-module --precompile /home/abc/npc-gsim-bench/npc/csrc/sim/ResetSequencer.ixx -o /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules/npc.ResetSequencer.pcm
+  GSIM MODULE OBJECT ResetSequencer.ixx
+clang++ -std=c++26 -O3   -DNPC_GSIM_CACHE_PADDING=0 -DNPC_GSIM_RAM_BYTES=0x08000000 -isystem /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_model -fprebuilt-module-path=/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules -Wno-reserved-module-identifier -c /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules/npc.ResetSequencer.pcm -o /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules/npc.ResetSequencer.o
+clang++: warning: argument unused during compilation: '-isystem /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_model' [-Wunused-command-line-argument]
+GSIM: 使用 clang++ 编译（CONFIG_CC=g++ 不适用于 GSIM）
+GSIM: harness CXXFLAGS=-std=c++26 -O3   -DNPC_GSIM_CACHE_PADDING=0 -DNPC_GSIM_RAM_BYTES=0x08000000 -isystem /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_model  -fprebuilt-module-path=/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_obj/modules -Wno-reserved-module-identifier
+GSIM: model CXXFLAGS=-std=c++26 -O3   -DNPC_GSIM_CACHE_PADDING=0 -DNPC_GSIM_RAM_BYTES=0x08000000 -isystem /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim_model
+GSIM: 逐文件并行编译，线程数=2
+-- The CXX compiler identification is GNU 16.2.1
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/sbin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.5s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/abc/npc-gsim-bench/npc/tools/build/KconfigContract
+[1/21] Scanning /usr/include/c++/16/bits/std.compat.cc for CXX dependencies
+[2/21] Scanning /usr/include/c++/16/bits/std.cc for CXX dependencies
+[3/21] Generating CXX dyndep file 'CMakeFiles/@cmake_cxx_std@synth_0.dir/CXX.dd'
+[4/21] Scanning /home/abc/npc-gsim-bench/npc/tools/KconfigContract/main.cpp for CXX dependencies
+[5/21] Scanning /home/abc/npc-gsim-bench/npc/tools/KconfigContract/config.cpp for CXX dependencies
+[6/21] Scanning /home/abc/npc-gsim-bench/npc/tools/KconfigContract/effective.cpp for CXX dependencies
+[7/21] Scanning /home/abc/npc-gsim-bench/npc/tools/KconfigContract/validation.cpp for CXX dependencies
+[8/21] Scanning /home/abc/npc-gsim-bench/npc/tools/KconfigContract/npc.kconfig_contract.ixx for CXX dependencies
+[9/21] Scanning /home/abc/npc-gsim-bench/npc/tools/KconfigContract/self_test.cpp for CXX dependencies
+[10/21] Scanning /home/abc/npc-gsim-bench/npc/tools/common/MMUGeometry.ixx for CXX dependencies
+[11/21] Scanning /home/abc/npc-gsim-bench/npc/tools/build/KconfigContract/std.cc for CXX dependencies
+[12/21] Generating CXX dyndep file CMakeFiles/kconfig_contract.dir/CXX.dd
+CMake Error: Disagreement of the location of the 'std' module. Location A: 'CMakeFiles/@cmake_cxx_std@synth_0.dir/70b2301d7307.bmi' via by-name; Location B: 'CMakeFiles/kconfig_contract.dir/std.gcm' via by-name.
+CMake Error: Disagreement of the location of the 'std' module. Location A: 'CMakeFiles/@cmake_cxx_std@synth_0.dir/70b2301d7307.bmi' via by-name; Location B: 'CMakeFiles/kconfig_contract.dir/std.gcm' via by-name.
+CMake Error: Disagreement of the location of the 'std' module. Location A: 'CMakeFiles/@cmake_cxx_std@synth_0.dir/70b2301d7307.bmi' via by-name; Location B: 'CMakeFiles/kconfig_contract.dir/std.gcm' via by-name.
+CMake Error: Disagreement of the location of the 'std' module. Location A: 'CMakeFiles/@cmake_cxx_std@synth_0.dir/70b2301d7307.bmi' via by-name; Location B: 'CMakeFiles/kconfig_contract.dir/std.gcm' via by-name.
+CMake Error: Disagreement of the location of the 'std' module. Location A: 'CMakeFiles/@cmake_cxx_std@synth_0.dir/70b2301d7307.bmi' via by-name; Location B: 'CMakeFiles/kconfig_contract.dir/std.gcm' via by-name.
+CMake Error: Disagreement of the location of the 'std' module. Location A: 'CMakeFiles/@cmake_cxx_std@synth_0.dir/70b2301d7307.bmi' via by-name; Location B: 'CMakeFiles/kconfig_contract.dir/std.gcm' via by-name.
+CMake Error: Disagreement of the location of the 'std' module. Location A: 'CMakeFiles/@cmake_cxx_std@synth_0.dir/70b2301d7307.bmi' via by-name; Location B: 'CMakeFiles/kconfig_contract.dir/std.gcm' via by-name.
+CMake Error: Disagreement of the location of the 'std' module. Location A: 'CMakeFiles/@cmake_cxx_std@synth_0.dir/70b2301d7307.bmi' via by-name; Location B: 'CMakeFiles/kconfig_contract.dir/std.gcm' via by-name.
+[13/21] Building CXX object CMakeFiles/kconfig_contract.dir/std.cc.o
+[14/21] Building CXX object CMakeFiles/kconfig_contract.dir/npc.kconfig_contract.ixx.o
+[15/21] Building CXX object CMakeFiles/kconfig_contract.dir/home/abc/npc-gsim-bench/npc/tools/common/MMUGeometry.ixx.o
+[16/21] Building CXX object CMakeFiles/kconfig_contract.dir/config.cpp.o
+[17/21] Building CXX object CMakeFiles/kconfig_contract.dir/main.cpp.o
+[18/21] Building CXX object CMakeFiles/kconfig_contract.dir/effective.cpp.o
+[19/21] Building CXX object CMakeFiles/kconfig_contract.dir/validation.cpp.o
+[20/21] Building CXX object CMakeFiles/kconfig_contract.dir/self_test.cpp.o
+[21/21] Linking CXX executable kconfig_contract
+[OK] 默认值一致性检查通过: 16 项
+/home/abc/npc-gsim-bench/npc/tools/build/kconfig_contract --defconfigs
+[OK] mmu_default_defconfig
+[OK] nanos_defconfig
+[OK] rv32_c_defconfig
+[OK] rv32_f_defconfig
+[OK] rv32_fd_defconfig
+[OK] rv32_noc_defconfig
+[OK] rv32gc_linux_defconfig
+[OK] rv32i_defconfig
+[OK] rv32imac_linux_defconfig
+[OK] rv64_c_defconfig
+[OK] rv64_custom_deep_defconfig
+[OK] rv64_custom_large_defconfig
+[OK] rv64_custom_page_defconfig
+[OK] rv64_fd_defconfig
+[OK] rv64_linux_defconfig
+[OK] rv64_linux_uboot_128m_defconfig
+[OK] rv64_linux_uboot_128m_gsim_defconfig
+[OK] rv64_mmu_defconfig
+[OK] rv64_nanos_gc_defconfig
+[OK] rv64_sbi_defconfig
+[OK] rv64_sbi_fdt_defconfig
+[OK] rv64_soft_defconfig
+[OK] rv64_sv48_defconfig
+[OK] rv64_xv6_defconfig
+[OK] rv64gc_linux_defconfig
+[OK] 25 个 defconfig 全部通过配置契约校验
+/home/abc/npc-gsim-bench/npc/tools/build/kconfig_contract --self-test
+[OK] Kconfig 配置契约自检通过: 130 项
+[OK] Kconfig 配置契约校验通过: .config + NPCConfigTyped.json flat
+GSIM 仿真器已生成: /home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim
+运行: make gsim file=<image.bin>
