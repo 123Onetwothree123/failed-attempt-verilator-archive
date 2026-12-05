@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, HERE)
 
-from eir_ref import EirRef, run_trace  # noqa: E402
+from eir_ref import EirRef, run_trace, run_trace_streams  # noqa: E402
 
 LOCK = "/home/abc/gsim-probe/build.lock"
 
@@ -88,23 +88,20 @@ def test_fixture(path, cycles=40, seed=1, cap=4, inline=True, groups="auto",
         write_trace(trace_path, names, rows)
         compare = [v["name"] for v in obj["vars"]
                    if v["kind"] in ("output", "reg")]
-        expected_lines, expected_text, _m = run_trace(obj, rows, compare)
+        expected_lines, expected_out, expected_err, _m = \
+            run_trace_streams(obj, rows, compare)
         run = compile_run(model_dir, trace_path, compare, work)
         if run.returncode != 0:
             return False, "run failed rc=%d\n%s" % (
                 run.returncode, run.stderr.decode("utf-8", "replace")[-4000:])
-        got_lines = run.stdout.decode().splitlines()
-        if got_lines != expected_lines:
-            for i, (a, b) in enumerate(zip(got_lines, expected_lines)):
-                if a != b:
-                    return False, ("trace mismatch line %d\n got: %s\n exp: %s"
-                                   % (i, a, b))
-            return False, ("trace length mismatch got=%d exp=%d"
-                           % (len(got_lines), len(expected_lines)))
-        got_text = run.stderr.decode("utf-8", "replace")
-        if got_text != expected_text:
-            return False, "side-effect mismatch\n got: %r\n exp: %r" % (
-                got_text, expected_text)
+        got_out = run.stdout.decode("utf-8", "replace")
+        if got_out != expected_out:
+            return False, "stdout mismatch\n got: %r\n exp: %r" % (
+                got_out[-2000:], expected_out[-2000:])
+        got_err = run.stderr.decode("utf-8", "replace")
+        if got_err != expected_err:
+            return False, "stderr mismatch\n got: %r\n exp: %r" % (
+                got_err[-2000:], expected_err[-2000:])
         return True, "cycles=%d" % cycles
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -118,11 +115,15 @@ def main(argv=None):
     p.add_argument("--cap", type=int, default=4)
     p.add_argument("--no-inline", action="store_true")
     p.add_argument("--groups", default="auto")
+    p.add_argument("--e1-fixtures", action="store_true")
     p.add_argument("--dirty-regs", action="store_true")
     p.add_argument("--cse-max-ops", type=int, default=8)
     a = p.parse_args(argv)
-    paths = a.eir or sorted(glob.glob(os.path.join(
+    paths = list(a.eir) if a.eir else sorted(glob.glob(os.path.join(
         HERE, "fixtures", "*.eir.json")))
+    e1 = "/home/abc/gsim-sv-proto-s2e1/out/eir/fixtures"
+    if a.e1_fixtures and os.path.isdir(e1):
+        paths.extend(sorted(glob.glob(os.path.join(e1, "*.eir.json"))))
     failures = 0
     for path in paths:
         ok, detail = test_fixture(path, cycles=a.cycles, seed=a.seed,
