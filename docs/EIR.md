@@ -153,11 +153,12 @@ id order defines evaluation order within the group). A group's active bit is
 set when a producer in an earlier group changes; same-group consumers need no
 activation.
 
-`input` nodes are always-available leaves and need not be group members; input
-changes activate the groups of their direct consumers. `reg` nodes are group
-members because their next-state trees must be evaluated. A `mem_read` node is
-a group member; memory-write commit activates all `mem_read` groups of that
-memory.
+`input` nodes are always-available leaves and MUST NOT be group members; input
+changes activate the groups of their direct consumers. `node_group` may still
+assign them a group id for convenience, but group member lists exclude them.
+`reg` nodes are group members because their next-state trees must be
+evaluated. A `mem_read` node is a group member; memory-write commit activates
+all `mem_read` groups of that memory.
 
 ## 7. Execution semantics (normative)
 
