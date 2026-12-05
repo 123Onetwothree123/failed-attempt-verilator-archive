@@ -13,14 +13,17 @@ bit-identical; performance is compared at the same thread count.
 | Verilator `--threads 4` | 7.01 | 1.82x | 1,510,403 | golden |
 | GSIM (single-thread, no MT) | 2.870 | 4.45x | 1,510,403 | golden |
 | T=1 prototype, GCC `-O3` | 5.063 | 2.52x | 1,510,403 | golden |
-| **T=1 prototype, clang `-O3` (gate)** | **4.583** | **2.79x** | 1,510,403 | golden |
+| T=1 prototype, clang `-O3` (P6) | 4.583 | 2.79x | 1,510,403 | golden |
+| T=1 prototype, GCC + P7 (lazy-pre+commit-changed) | 4.1616 | 3.03x | 1,510,403 | golden |
+| **T=1 prototype, clang + P7 (gate)** | **~3.8-3.9** | **~3.2x** | 1,510,403 | golden |
 
 The MT target is to beat the same-thread-count Verilator (G3) and reach
-T=4 <= 4.583/1.8 = **2.546 s** (G2, relative to the clang T=1) or better.
-The 1.98x design target is **2.31 s**, which would also beat GSIM 2.870 s.
-Note: a 1.2x MT result is 3.82 s -- it beats Verilator T=4 but not GSIM.
-Lead independently measured clang T=1 at 4.569/4.612/4.615 s (median 4.612)
-with `.text` 1,094,789 B.
+T=4 <= T1/1.8 (**~2.10 s** at 3.8 s; **~1.91 s** for 1.98x). GSIM is
+2.870 s. A 1.5x MT result is ~2.53 s -- it beats Verilator T=4 but not
+GSIM. P7 changes the commit candidate table (24 candidates/step instead of
+583), so MT adopts the producer-side candidate list; parallel commit is
+deprioritized. Lead independently measured clang+P7 user time at
+3.83-3.90 s; the clean wall baseline is pending.
 
 ## 2. Measurements that drove the design
 
@@ -53,13 +56,15 @@ with `.text` 1,094,789 B.
 - **Fields**: cross-slice fields are `std::atomic<T>` with relaxed load/store;
   same-slice fields stay plain. maskor's branchless form is preserved except
   for the guarded cross-slice `fetch_or`.
-- **Commit**: per-slice dirty lists; commit runs on all threads (each reg
-  belongs to one slice), reg-change activations go to plain per-thread
-  `cseed` rows, one barrier (the post-phase gate), then post settle drains.
-  Memory writes and side effects stay serial.
-- **Pre-edge**: skipped when `inputs_dirty_` is clear (T>1 only).
-- **T=1**: the original generated code path, byte-identical
-  (`model.cpp` sha `3fb68096a45b45fe087ef2925be3d3e8607437e5fda6b0c6315d7b113c82a113`).
+- **Commit (P7)**: MT adopts P7's producer-side candidate list
+  (`--commit-changed`): a reg is appended to its slice's `dr` list only when
+  `_n != reg`, so g192 commits ~24 candidates/step instead of 583. Commit
+  stays serial; parallel commit is deprioritized because P7 already removed
+  the scan. `--lazy-pre` is the same `in_dirty_` mechanism MT uses; `step()`
+  runs pre settle only when an input setter changed a value.
+- **Pre-edge**: skipped when `in_dirty_` is clear (T>1 uses the P7 flag).
+- **T=1**: the original generated code path, byte-identical to the P7 g192
+  source (`model.cpp` sha `da14bec0...` with lazy-pre+commit-changed).
 
 ## 4. Gate (to fill)
 

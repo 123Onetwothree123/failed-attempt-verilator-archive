@@ -19,14 +19,16 @@ Baseline (2026-12-06, master `7970ffd`, Stage 4b maskor default + g192):
 | Verilator `--threads 4` | 7.01 | 1.82x | 1,510,403 | golden |
 | GSIM (no MT) | 2.870 | 4.45x | 1,510,403 | golden |
 | T=1 GCC `-O3` (cross-check) | 5.063 | 2.52x | 1,510,403 | golden |
-| **T=1 clang `-O3` (gate)** | **4.583** | **2.79x** | 1,510,403 | golden |
+| **T=1 clang `-O3` (P6, historical)** | **4.583** | **2.79x** | 1,510,403 | golden |
+| T=1 GCC `-O3` + P7 (lazy-pre+commit-changed) | 4.1616 | 3.028x | 1,510,403 | golden |
+| **T=1 clang `-O3` + P7 (gate, clean pending)** | **~3.8-3.9** | **~3.2x** | 1,510,403 | golden |
 | Stage 4b GCC maskor+g192 (historical) | 5.024 | 2.540x | 1,510,403 | golden |
 
-Gate arithmetic on the clang baseline: **G2** (>=1.8x vs T=1) is
-T=4 <= 4.583/1.8 = **2.546 s**; the 1.98x design target is **2.31 s**
-(also beats GSIM 2.870 s); **G3** is T=4 <= 7.01 s. A 1.2x MT result is
-3.82 s: G3 passes, G2 and GSIM do not. Final Gate builds and reports both
-clang (primary) and GCC (cross-check).
+Gate arithmetic on the clang+P7 baseline (~3.8 s): **G2** (>=1.8x vs T=1)
+is T=4 <= **~2.10 s**; the 1.98x design target is **~1.91 s**; **G3** is
+T=4 <= 7.01 s; GSIM is 2.870 s. A 1.5x MT result is ~2.53 s: G3 passes,
+G2 and GSIM do not. Lead's preliminary clang+P7 run gave user 3.83-3.90 s
+(wall contaminated); M3 is producing the clean baseline.
 
 The MT work targets **maskor + g192** (795 groups, C 24,553, A 21,549.8,
 G 266.0/136.5). K is re-scanned on g192 with clang-calibrated costs. Verilator
