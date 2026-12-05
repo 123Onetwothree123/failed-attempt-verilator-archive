@@ -4033,3 +4033,360 @@ for t,(node,path) in seen.items():
  "loc": "e,102155:11,102155:17"
 }
 > general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+from collections import Counter
+# collect DISPLAY key sets and displayTypes
+keysets = Counter(); dtypes = Counter()
+filep_examples = []
+def rec(node):
+    if isinstance(node, dict):
+        t = node.get('type')
+        if t == 'DISPLAY':
+            keysets[tuple(sorted(node.keys()))]+=1
+            dtypes[node.get('displayType')]+=1
+            if 'filep' in node:
+                filep_examples.append(node)
+        for k,v in node.items():
+            if k in ('dtypep','varp','modp','modVarp','typep','refDTypep','childDTypep'): continue
+            rec(v)
+    elif isinstance(node, list):
+        for x in node: rec(x)
+for m in d['modulesp']: rec(m)
+print('DISPLAY key sets:')
+for k,v in keysets.items(): print('  ', v, k)
+print('displayTypes:', dict(dtypes))
+print('filep examples:', len(filep_examples))
+for n in filep_examples[:5]:
+    print(json.dumps(n, indent=1)[:2500])
+"
+DISPLAY key sets:
+   226 ('addr', 'displayType', 'fmtp', 'loc', 'type')
+   1 ('addr', 'displayType', 'filep', 'fmtp', 'loc', 'type')
+displayTypes: {'write': 227}
+filep examples: 1
+{
+ "type": "DISPLAY",
+ "addr": "(CBVJ)",
+ "loc": "e,102239:9,102239:16",
+ "displayType": "write",
+ "fmtp": [
+  {
+   "type": "SFORMATF",
+   "name": "%c",
+   "addr": "(DBVJ)",
+   "loc": "e,102239:9,102239:16",
+   "dtypep": "(MSZD)",
+   "hidden": true,
+   "exprsp": [
+    {
+     "type": "VARXREF",
+     "name": "io_wrData",
+     "addr": "(EBVJ)",
+     "loc": "e,102239:47,102239:56",
+     "dtypep": "(Q)",
+     "dotted": "UART16550",
+     "access": "RD",
+     "varp": "(WJM)"
+    }
+   ]
+  }
+ ],
+ "filep": [
+  {
+   "type": "CONST",
+   "name": "32'h80000002",
+   "addr": "(FBVJ)",
+   "loc": "e,102239:17,102239:29",
+   "dtypep": "(MB)"
+  }
+ ]
+}
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+from collections import Counter
+kw = Counter()
+for m in d['modulesp']:
+    for s in m.get('stmtsp', []):
+        if s.get('type')=='ALWAYS':
+            kw[s.get('keyword')]+=1
+print('ALWAYS keywords:', dict(kw))
+# find the fwrite context: locate the DISPLAY with filep and print its ancestors
+"
+ALWAYS keywords: {'cont_assign': 5357, 'always': 82, 'always_comb': 258}
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+# locate the module and statement containing the fwrite (DISPLAY with filep)
+def find_fwrite(node, path):
+    if isinstance(node, dict):
+        t = node.get('type')
+        if t == 'DISPLAY' and 'filep' in node:
+            return node, path
+        for k,v in node.items():
+            if k in ('dtypep','varp','modp','modVarp','typep','refDTypep','childDTypep'): continue
+            r = find_fwrite(v, path+'/'+k)
+            if r: return r
+    elif isinstance(node, list):
+        for i,x in enumerate(node):
+            r = find_fwrite(x, path+f'[{i}]')
+            if r: return r
+    return None
+for m in d['modulesp']:
+    r = find_fwrite(m, m['name'])
+    if r: 
+        print('found in', r[1])
+        break
+# Instead, print the top module's last ~30 statements structure (the fwrite is at line 102239 in top module)
+m = d['modulesp'][0]
+for s in m['stmtsp']:
+    if s.get('type')=='ALWAYS' and s.get('keyword') in ('always_comb','always'):
+        txt = json.dumps(s)
+        if '80000002' in txt or 'fwrite' in txt or 'io_wrData' in txt:
+            print(json.dumps(s, indent=1)[:6000])
+"
+found in UART16550_Verification/stmtsp[0]/stmtsp[0]/stmtsp[0]/thensp[0]
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+m = d['modulesp'][69]
+print('MODULE', m['name'])
+txt = json.dumps(m, indent=1)
+i = txt.find('80000002')
+print(txt[max(0,i-4000):i+1500])
+"
+MODULE UART16550_Verification
+            "loc": "e,102237:54,102237:65",
+                     "dtypep": "(L)",
+                     "lhsp": [
+                      {
+                       "type": "VARXREF",
+                       "name": "_thrWrite_T",
+                       "addr": "(TAVJ)",
+                       "loc": "e,102237:54,102237:65",
+                       "dtypep": "(H)",
+                       "dotted": "UART16550",
+                       "access": "RD",
+                       "varp": "(LWVD)"
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ],
+                 "rhsp": [
+                  {
+                   "type": "NOT",
+                   "addr": "(UAVJ)",
+                   "loc": "e,102238:13,102238:14",
+                   "dtypep": "(L)",
+                   "lhsp": [
+                    {
+                     "type": "EXTEND",
+                     "addr": "(VAVJ)",
+                     "loc": "e,102238:24,102238:37",
+                     "dtypep": "(L)",
+                     "lhsp": [
+                      {
+                       "type": "VARXREF",
+                       "name": "_thrWrite_T_2",
+                       "addr": "(WAVJ)",
+                       "loc": "e,102238:24,102238:37",
+                       "dtypep": "(H)",
+                       "dotted": "UART16550",
+                       "access": "RD",
+                       "varp": "(UWVD)"
+                      }
+                     ]
+                    }
+                   ]
+                  }
+                 ]
+                }
+               ],
+               "rhsp": [
+                {
+                 "type": "EXTEND",
+                 "addr": "(XAVJ)",
+                 "loc": "e,102238:50,102238:64",
+                 "dtypep": "(L)",
+                 "lhsp": [
+                  {
+                   "type": "VARXREF",
+                   "name": "io_printEnable",
+                   "addr": "(YAVJ)",
+                   "loc": "e,102238:50,102238:64",
+                   "dtypep": "(H)",
+                   "dotted": "UART16550",
+                   "access": "RD",
+                   "varp": "(BKM)"
+                  }
+                 ]
+                }
+               ]
+              }
+             ],
+             "rhsp": [
+              {
+               "type": "NOT",
+               "addr": "(ZAVJ)",
+               "loc": "e,102238:67,102238:68",
+               "dtypep": "(L)",
+               "lhsp": [
+                {
+                 "type": "EXTEND",
+                 "addr": "(ABVJ)",
+                 "loc": "e,102238:78,102238:83",
+                 "dtypep": "(L)",
+                 "lhsp": [
+                  {
+                   "type": "VARXREF",
+                   "name": "reset",
+                   "addr": "(BBVJ)",
+                   "loc": "e,102238:78,102238:83",
+                   "dtypep": "(H)",
+                   "dotted": "UART16550",
+                   "access": "RD",
+                   "varp": "(HIM)"
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "thensp": [
+        {
+         "type": "DISPLAY",
+         "addr": "(CBVJ)",
+         "loc": "e,102239:9,102239:16",
+         "displayType": "write",
+         "fmtp": [
+          {
+           "type": "SFORMATF",
+           "name": "%c",
+           "addr": "(DBVJ)",
+           "loc": "e,102239:9,102239:16",
+           "dtypep": "(MSZD)",
+           "hidden": true,
+           "exprsp": [
+            {
+             "type": "VARXREF",
+             "name": "io_wrData",
+             "addr": "(EBVJ)",
+             "loc": "e,102239:47,102239:56",
+             "dtypep": "(Q)",
+             "dotted": "UART16550",
+             "access": "RD",
+             "varp": "(WJM)"
+            }
+           ]
+          }
+         ],
+         "filep": [
+          {
+           "type": "CONST",
+           "name": "32'h80000002",
+           "addr": "(FBVJ)",
+           "loc": "e,102239:17,102239:29",
+           "dtypep": "(MB)"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+m = d['modulesp'][69]
+# Print structural skeleton: statement types and conditions, no deep expression
+def skel(node, depth=0, maxdepth=6):
+    ind = '  '*depth
+    if isinstance(node, dict):
+        t = node.get('type')
+        extra = ''
+        if t in ('ALWAYS','IF','ASSIGN','ASSIGNDLY','DISPLAY','STOP','BEGIN','CASE','CASEITEM'):
+            extra = ' kw='+str(node.get('keyword'))
+        if t in ('IF','CASE'):
+            extra += ' cond='+ (json.dumps(node.get('condp'))[:80] if node.get('condp') else json.dumps(node.get('exprp'))[:80])
+        if t=='DISPLAY':
+            extra += ' dt='+str(node.get('displayType'))+' fmt='+str([f.get('name') for f in node.get('fmtp',[])])+' hasfile='+str('filep' in node)
+        print(ind + t + extra)
+        if depth>=maxdepth: return
+        for k,v in node.items():
+            if k in ('dtypep','varp','modp','modVarp','typep','refDTypep','childDTypep','lhsp','rhsp','condp','thenp','elsep','exprp','fmtp','fromp','lsbp','bitp','srcp','countp','condsp','sentreep','sensesp','sensp','pinsp','stmtsp','itemsp','exprsp','filep'): 
+                continue
+            skel(v, depth+1, maxdepth)
+    elif isinstance(node, list):
+        for x in node: skel(x, depth, maxdepth)
+for s in m['stmtsp']:
+    skel(s, 0, 3)
+"
+ALWAYS kw=always
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+m = d['modulesp'][69]
+def strip(node, depth=0):
+    ind='  '*depth
+    if isinstance(node, dict):
+        t=node.get('type')
+        keep = {k:v for k,v in node.items() if k in ('type','name','keyword','caseType','access','displayType','dotted','edgeType')}
+        # summarize expression children by type only
+        out = [ind+json.dumps(keep)]
+        if depth>=8: return out
+        for k in ('stmtsp','itemsp','condsp'):
+            if k in node:
+                out.append(ind+k+':')
+                for x in node[k]: out += strip(x, depth+1)
+        for k in ('condp','thensp','elsesp','exprp'):
+            if k in node:
+                out.append(ind+k+' (expr): '+', '.join(expr_types(node[k])))
+        return out
+    return []
+def expr_types(n):
+    res=[]
+    if isinstance(n, dict):
+        res.append(n.get('type'))
+        for k in ('lhsp','rhsp','condp','thenp','elsep','fromp','lsbp','bitp','srcp','countp'):
+            if k in n: res += expr_types(n[k])
+    elif isinstance(n,list):
+        for x in n: res += expr_types(x)
+    return res
+for s in m['stmtsp']:
+    print('\n'.join(strip(s)))
+"
+{"type": "ALWAYS", "keyword": "always"}
+stmtsp:
+  {"type": "BEGIN"}
+  stmtsp:
+    {"type": "IF"}
+    condp (expr): REDOR, AND, CONST, AND, AND, AND, AND, EXTEND, VARXREF, EXTEND, VARXREF, NOT, EXTEND, VARXREF, EXTEND, VARXREF, NOT, EXTEND, VARXREF
+    thensp (expr): DISPLAY
+> general · deepseek-v4-pro
+[0m→ [0mRead /home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp 
+> general · deepseek-v4-pro

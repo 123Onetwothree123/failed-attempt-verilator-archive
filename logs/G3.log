@@ -3716,3 +3716,45 @@ Created file successfully: bench/run_one.py
 [0m← [0mWrite bench/run_ab.py
 Created file successfully: bench/run_ab.py
 > general · deepseek-v4.1-flash
+[0m$ [0mcd /home/abc/gsim-sv-proto-g3 && chmod +x bench/run_one.py bench/run_ab.py && python3 bench/run_one.py --name verilator --image /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --repeat 1 --cpus 2 --out-dir bench/results/smoke --json bench/results/smoke/run.json -- /home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc
+simulator: verilator
+image:     /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin  sha256=36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9
+.text:     21882 bytes (/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.elf)
+  run 1: wall=13.220s user=13.138s cycles=1510403 good pc=0x0000000080003aa6 uart=0a299bbfbc1b5533 exit=0
+  wall median=13.220s min=13.220s max=13.220s
+json: bench/results/smoke/run.json
+> general · deepseek-v4.1-flash
+[0m$ [0mcd /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build && readelf -S -W microbench-riscv64gc-npc.elf | grep -E '\.text|\.rodata|\.init|\.fini'; echo '--- size -A'; size -A microbench-riscv64gc-npc.elf | head -20; echo '--- .text json'; python3 - <<'PY'
+import json
+r=json.load(open('/home/abc/gsim-sv-proto-g3/bench/results/smoke/run.json'))
+print(r['text'])
+PY
+[ 1] .text             PROGBITS        0000000080000000 001000 00557a 00  AX  0   0  2
+  [ 2] .rodata           PROGBITS        0000000080005580 006580 000d49 00   A  0   0  8
+--- size -A
+microbench-riscv64gc-npc.elf  :
+section              size         addr
+.text               21882   2147483648
+.rodata              3401   2147505536
+.data                3296   2147508944
+.sdata.seed             4   2147512240
+.sdata.stderr           8   2147512248
+.sdata.stdout           8   2147512256
+.bss                 1840   2147512264
+.comment               25            0
+.riscv.attributes     116            0
+Total               30580
+
+
+--- .text json
+{'elf': '/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.elf', 'text_bytes': 21882, 'source': 'readelf -S .text Size'}
+> general · deepseek-v4.1-flash
+[0m$ [0mcd /home/abc/gsim-sv-proto-g3 && python3 bench/run_ab.py --image /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --baseline /home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc --prototype /home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc --runs 1 --cpus 2 --out-dir bench/results/ab-smoke
+| Simulator | Runs | Wall median s | Wall min/max s | User median s | Cycles | Halt PC | UART sha256 | .text B | Check |
+|---|---:|---:|---:|---:|---:|---|---:|---:|---|
+| baseline | 1 | 13.216 | 13.216/13.216 | 13.142 | 1510403 | 0x0000000080003aa6 | 0a299bbfbc1b5533 | 21882 | ok (1.00x) |
+| prototype | 1 | 13.350 | 13.350/13.350 | 13.280 | 1510403 | 0x0000000080003aa6 | 0a299bbfbc1b5533 | 21882 | ok (0.99x) |
+
+json:   /home/abc/gsim-sv-proto-g3/bench/results/ab-smoke/results.json
+report: /home/abc/gsim-sv-proto-g3/bench/results/ab-smoke/report.md
+> general · deepseek-v4.1-flash

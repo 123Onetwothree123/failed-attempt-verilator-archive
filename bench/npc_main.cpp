@@ -118,13 +118,22 @@ int main(int argc, char** argv) {
           static_cast<uint64_t>(model.get_trap_pc());
       const uint32_t code = static_cast<uint32_t>(model.get_debug_gpr_rdata());
       if (uart != nullptr) std::fflush(uart);
-      std::fprintf(stderr,
-                   "GSIM_PROTO halt pc=0x%llx code=%u cycles=%llu "
-                   "instructions=%llu\n",
-                   static_cast<unsigned long long>(pc),
-                   static_cast<unsigned>(code),
-                   static_cast<unsigned long long>(cycles),
-                   static_cast<unsigned long long>(instructions));
+      if (code == 0) {
+        std::fprintf(stderr,
+                     "HIT GOOD TRAP at pc = 0x%016llx, cycles = %llu, "
+                     "instructions = %llu\n",
+                     static_cast<unsigned long long>(pc),
+                     static_cast<unsigned long long>(cycles),
+                     static_cast<unsigned long long>(instructions));
+      } else {
+        std::fprintf(stderr,
+                     "HIT BAD TRAP at pc = 0x%016llx, code = %u, cycles = %llu, "
+                     "instructions = %llu\n",
+                     static_cast<unsigned long long>(pc),
+                     static_cast<unsigned>(code),
+                     static_cast<unsigned long long>(cycles),
+                     static_cast<unsigned long long>(instructions));
+      }
 #ifdef GSIM_PROFILE
       std::fprintf(stderr,
                    "GSIM_PROFILE groups_checked=%llu groups_active=%llu "
