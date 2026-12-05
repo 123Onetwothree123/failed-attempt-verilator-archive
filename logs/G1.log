@@ -1,0 +1,729 @@
+[0m
+> general · deepseek-v4-pro
+I'll start by reading the mandatory materials in order.
+[0m→ [0mRead /home/abc/gsim-sv-proto/PROGRAM.md 
+[0m→ [0mRead /home/abc/gsim-sv-proto/docs/IR.md 
+[0m→ [0mRead /tmp/opencode/gsim.txt 
+[0m→ [0mRead /home/abc/gsim-probe/PAPER-NOTES.md 
+> general · deepseek-v4-pro
+[0m→ [0mRead /home/abc/xiangshan-gsim-bench/gsim/src/main.cpp 
+[0m→ [0mRead /home/abc/xiangshan-gsim-bench/gsim/include/Node.h 
+[0m→ [0mRead /home/abc/xiangshan-gsim-bench/gsim/src/GraphDumper.cpp 
+[0m→ [0mRead /home/abc/xiangshan-gsim-bench/gsim/src/inferWidth.cpp 
+[0m→ [0mRead /home/abc/xiangshan-gsim-bench/gsim/src/AST2Graph.cpp 
+> general · deepseek-v4-pro
+[0m$ [0mls -la /home/abc/gsim-sv-proto-g1/ && echo "---" && ls -la /home/abc/verilator/bin/ 2>/dev/null && echo "---VERILATOR---" && cat /home/abc/verilator/bin/verilator 2>/dev/null | head -20
+total 40
+drwxr-xr-x  5 abc abc  4096 Dec  5 14:39 .
+drwxrwxrwx 85 abc abc 12288 Dec  5 14:39 ..
+-rw-r--r--  1 abc abc    64 Dec  5 14:39 .git
+-rw-r--r--  1 abc abc  6420 Dec  5 14:39 PROGRAM.md
+drwxr-xr-x  2 abc abc  4096 Dec  5 14:39 docs
+drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 ir
+drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 tests
+---
+total 292932
+drwxr-xr-x  2 abc abc      4096 Nov  8 16:36 .
+drwxr-xr-x 17 abc abc      4096 Dec  4 16:52 ..
+-rwxr-xr-x  1 abc abc     32948 Nov  8 12:14 verilator
+-rwxr-xr-x  1 abc abc  21516744 Nov  8 16:36 verilator_bin
+-rwxr-xr-x  1 abc abc 271289624 Nov  8 16:36 verilator_bin_dbg
+-rwxr-xr-x  1 abc abc      3306 Oct 26 11:47 verilator_ccache_report
+-rwxr-xr-x  1 abc abc      8550 Nov  8 12:14 verilator_coverage
+-rwxr-xr-x  1 abc abc   1272256 Nov  8 16:34 verilator_coverage_bin
+-rwxr-xr-x  1 abc abc   5759368 Nov  8 16:34 verilator_coverage_bin_dbg
+-rwxr-xr-x  1 abc abc      4456 Oct 26 11:47 verilator_difftree
+-rwxr-xr-x  1 abc abc     25787 Oct 26 11:47 verilator_gantt
+-rwxr-xr-x  1 abc abc      1000 Oct 26 11:47 verilator_includer
+-rwxr-xr-x  1 abc abc      7899 Oct 26 11:47 verilator_profcfunc
+-rw-r--r--  1 abc abc       728 Nov  8 12:14 verilator_redirect
+---VERILATOR---
+#!/usr/bin/env perl
+######################################################################
+#
+# This program is free software; you can redistribute it and/or modify it
+# under the terms of either the GNU Lesser General Public License Version 3
+# or the Perl Artistic License Version 2.0.
+# SPDX-FileCopyrightText: 2025-2026 Wilson Snyder
+# SPDX-License-Identifier: LGPL-3.0-only OR Artistic-2.0
+#
+######################################################################
+
+require 5.006_001;
+use warnings;
+use Getopt::Long;
+use File::Basename qw(dirname);
+use Cwd qw(realpath);
+
+use strict;
+use vars qw($Debug @Opt_Verilator_Sw);
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && git branch --show-current && git status --short && echo "---BRANCHES---" && git branch -a && echo "---FREE---" && free -g && echo "---DISK---" && df -h /home | tail -1
+g1-graph
+---BRANCHES---
+* g1-graph
++ g2-exec
++ g3-bench
++ g4-semantics
++ master
+  remotes/origin/master
+---FREE---
+               total        used        free      shared  buff/cache   available
+Mem:              23           7          15           5           6          16
+Swap:              6           0           5
+---DISK---
+/dev/sdd       1007G  158G  799G  17% /
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && find ir tests docs -type f | head -100 && echo "---IR TREE---" && ls -laR ir tests
+ir/tmp/obj/Vriscv32e_npc_SimTop.tree.meta.json
+ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json
+ir/tmp/objflat/Vriscv32e_npc_SimTop.tree.meta.json
+ir/tmp/objflat/Vriscv32e_npc_SimTop.tree.json
+ir/tmp/json.log
+ir/tmp/jsonflat.log
+tests/fixtures/simple.ir.json
+docs/IR.md
+---IR TREE---
+ir:
+total 12
+drwxr-xr-x 3 abc abc 4096 Dec  5 14:39 .
+drwxr-xr-x 5 abc abc 4096 Dec  5 14:39 ..
+drwxr-xr-x 4 abc abc 4096 Dec  5 14:39 tmp
+
+ir/tmp:
+total 24
+drwxr-xr-x 4 abc abc 4096 Dec  5 14:39 .
+drwxr-xr-x 3 abc abc 4096 Dec  5 14:39 ..
+-rw-r--r-- 1 abc abc  307 Dec  5 14:39 json.log
+-rw-r--r-- 1 abc abc  307 Dec  5 14:39 jsonflat.log
+drwxr-xr-x 2 abc abc 4096 Dec  5 14:39 obj
+drwxr-xr-x 2 abc abc 4096 Dec  5 14:39 objflat
+
+ir/tmp/obj:
+total 55620
+drwxr-xr-x 2 abc abc     4096 Dec  5 14:39 .
+drwxr-xr-x 4 abc abc     4096 Dec  5 14:39 ..
+-rw-r--r-- 1 abc abc 49271361 Dec  5 14:39 Vriscv32e_npc_SimTop.tree.json
+-rw-r--r-- 1 abc abc  7669011 Dec  5 14:39 Vriscv32e_npc_SimTop.tree.meta.json
+
+ir/tmp/objflat:
+total 143028
+drwxr-xr-x 2 abc abc      4096 Dec  5 14:39 .
+drwxr-xr-x 4 abc abc      4096 Dec  5 14:39 ..
+-rw-r--r-- 1 abc abc 128395582 Dec  5 14:39 Vriscv32e_npc_SimTop.tree.json
+-rw-r--r-- 1 abc abc  18051772 Dec  5 14:39 Vriscv32e_npc_SimTop.tree.meta.json
+
+tests:
+total 12
+drwxr-xr-x 3 abc abc 4096 Dec  5 14:39 .
+drwxr-xr-x 5 abc abc 4096 Dec  5 14:39 ..
+drwxr-xr-x 2 abc abc 4096 Dec  5 14:39 fixtures
+
+tests/fixtures:
+total 12
+drwxr-xr-x 2 abc abc 4096 Dec  5 14:39 .
+drwxr-xr-x 3 abc abc 4096 Dec  5 14:39 ..
+-rw-r--r-- 1 abc abc 2243 Dec  5 14:39 simple.ir.json
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && cat ir/tmp/json.log && echo "===FLAT===" && cat ir/tmp/jsonflat.log && echo "===FIXTURE===" && cat tests/fixtures/simple.ir.json
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+- Verilator: Built from 5.458 MB sources in 147 modules, into 0.000 MB in 0 C++ files needing 0.000 MB
+- Verilator: Walltime 0.967 s (elab=0.338, cvt=0.089, bld=0.000); cpu 0.967 s on 1 threads; allocated 201.320 MB
+===FLAT===
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+- Verilator: Built from 5.458 MB sources in 147 modules, into 0.000 MB in 0 C++ files needing 0.000 MB
+- Verilator: Walltime 1.856 s (elab=0.312, cvt=0.502, bld=0.000); cpu 1.856 s on 1 threads; allocated 262.113 MB
+===FIXTURE===
+{
+  "format": "gsim-sv-ir",
+  "version": 1,
+  "design": "top",
+  "clock": "clock",
+  "reset": "reset",
+  "reset_active_high": true,
+  "vars": [
+    {"id": 0, "name": "clock", "width": 1, "signed": false, "kind": "input", "top": true, "direction": "input"},
+    {"id": 1, "name": "reset", "width": 1, "signed": false, "kind": "input", "top": true, "direction": "input"},
+    {"id": 2, "name": "a", "width": 8, "signed": false, "kind": "input", "top": true, "direction": "input"},
+    {"id": 3, "name": "b", "width": 8, "signed": false, "kind": "input", "top": true, "direction": "input"},
+    {"id": 4, "name": "y", "width": 8, "signed": false, "kind": "output", "top": true, "direction": "output"},
+    {"id": 5, "name": "q", "width": 8, "signed": false, "kind": "reg", "top": true, "direction": "output", "init": "0", "reset": {"signal": 1, "value": "0", "active_high": true}},
+    {"id": 6, "name": "s", "width": 8, "signed": false, "kind": "wire", "top": false}
+  ],
+  "ops": [
+    {"id": 0, "op": "var", "width": 8, "signed": false, "args": [], "var": 2, "loc": "simple.sv:2"},
+    {"id": 1, "op": "var", "width": 8, "signed": false, "args": [], "var": 3, "loc": "simple.sv:2"},
+    {"id": 2, "op": "var", "width": 1, "signed": false, "args": [], "var": 1, "loc": "simple.sv:6"},
+    {"id": 3, "op": "slice", "width": 1, "signed": false, "args": [0], "lsb": 0, "loc": "simple.sv:4"},
+    {"id": 4, "op": "add", "width": 8, "signed": false, "args": [0, 1], "dst": 6, "loc": "simple.sv:3"},
+    {"id": 5, "op": "xor", "width": 8, "signed": false, "args": [0, 1], "loc": "simple.sv:4"},
+    {"id": 6, "op": "mux", "width": 8, "signed": false, "args": [3, 4, 5], "dst": 4, "loc": "simple.sv:4"},
+    {"id": 7, "op": "const", "width": 8, "signed": false, "args": [], "value": "0", "loc": "simple.sv:6"},
+    {"id": 8, "op": "mux", "width": 8, "signed": false, "args": [2, 7, 6], "loc": "simple.sv:6"},
+    {"id": 9, "op": "reg_next", "width": 8, "signed": false, "args": [8], "reg": 5, "loc": "simple.sv:6"}
+  ],
+  "drivers": [
+    {"var": 4, "op": 6},
+    {"var": 6, "op": 4}
+  ],
+  "outputs": [0, 1, 2, 3, 4, 5],
+  "stats": {
+    "n_vars": 7,
+    "n_ops": 10,
+    "n_regs": 1,
+    "n_mems": 0,
+    "max_width": 8,
+    "unsupported": []
+  }
+}
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+print('TOP KEYS:', list(d.keys()))
+for k in d:
+    v = d[k]
+    if isinstance(v, list):
+        print(f'{k}: list len={len(v)}')
+        if v:
+            e = v[0]
+            print(f'  [0] type={type(e).__name__}', end='')
+            if isinstance(e, dict):
+                print(' keys=', list(e.keys())[:40])
+            elif isinstance(e, list):
+                print(' list len=', len(e))
+            else:
+                print(' =', repr(e)[:120])
+    elif isinstance(v, dict):
+        print(f'{k}: dict keys={list(v.keys())[:40]}')
+    else:
+        print(f'{k}: {repr(v)[:120]}')
+"
+TOP KEYS: ['type', 'name', 'addr', 'loc', 'timeunit', 'timeprecision', 'typeTablep', 'constPoolPkgp', 'dollarUnitPkgp', 'modulesp', 'miscsp']
+type: 'NETLIST'
+name: '$root'
+addr: '(B)'
+loc: 'a,0:0,0:0'
+timeunit: '1ps'
+timeprecision: '1ps'
+typeTablep: '(C)'
+constPoolPkgp: '(D)'
+dollarUnitPkgp: '(E)'
+modulesp: list len=147
+  [0] type=dict keys= ['type', 'name', 'addr', 'loc', 'origName', 'verilogName', 'level', 'depth', 'unconnectedDrive', 'lifetime', 'timeunit', 'stmtsp']
+miscsp: list len=1
+  [0] type=dict keys= ['type', 'addr', 'loc', 'voidp', 'typesp']
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+mods = d['modulesp']
+for i,m in enumerate(mods):
+    print(i, m.get('name'), '| origName=', m.get('origName'), '| level=', m.get('level'), '| depth=', m.get('depth'))
+"
+0 riscv32e_npc_SimTop | origName= riscv32e_npc_SimTop | level= 1 | depth= 2
+1 $unit | origName= __024unit | level= 2 | depth= 3
+2 __Vconstpool | origName= __Vconstpool | level= 2 | depth= 3
+3 RISCV | origName= RISCV | level= 2 | depth= 2
+4 riscv32e_npc_AXIRAM | origName= riscv32e_npc_AXIRAM | level= 2 | depth= 2
+5 IFU | origName= IFU | level= 3 | depth= 3
+6 IDU | origName= IDU | level= 3 | depth= 3
+7 EXU | origName= EXU | level= 3 | depth= 3
+8 WBU | origName= WBU | level= 3 | depth= 3
+9 LSU | origName= LSU | level= 3 | depth= 3
+10 GPR | origName= GPR | level= 3 | depth= 3
+11 FPR | origName= FPR | level= 3 | depth= 3
+12 ICacheReg | origName= ICacheReg | level= 3 | depth= 3
+13 AXI5Arbiter | origName= AXI5Arbiter | level= 3 | depth= 3
+14 AXI5Xbar | origName= AXI5Xbar | level= 3 | depth= 3
+15 AXI5CLINTSlave | origName= AXI5CLINTSlave | level= 3 | depth= 3
+16 PLIC | origName= PLIC | level= 3 | depth= 3
+17 AXI5DMAErrorSlave | origName= AXI5DMAErrorSlave | level= 3 | depth= 3
+18 BTB | origName= BTB | level= 3 | depth= 3
+19 BTB_1 | origName= BTB_1 | level= 3 | depth= 3
+20 RAS | origName= RAS | level= 3 | depth= 3
+21 PredictorSelect | origName= PredictorSelect | level= 3 | depth= 3
+22 MMU | origName= MMU | level= 3 | depth= 3
+23 IFUMMU | origName= IFUMMU | level= 3 | depth= 3
+24 LSUMMU | origName= LSUMMU | level= 3 | depth= 3
+25 MMURequestArbiter | origName= MMURequestArbiter | level= 3 | depth= 3
+26 PTWToAXI | origName= PTWToAXI | level= 3 | depth= 3
+27 PTWPMPFilter | origName= PTWPMPFilter | level= 3 | depth= 3
+28 AXIReadMux | origName= AXIReadMux | level= 3 | depth= 3
+29 AXI5WidthBridge | origName= AXI5WidthBridge | level= 3 | depth= 3
+30 AXI5WidthBridge_1 | origName= AXI5WidthBridge_1 | level= 3 | depth= 3
+31 UART16550 | origName= UART16550 | level= 3 | depth= 3
+32 mem_16777216x64 | origName= mem_16777216x64 | level= 3 | depth= 3
+33 RISCV_Verification_Assert | origName= RISCV_Verification_Assert | level= 3 | depth= 3
+34 RVCDecoder | origName= RVCDecoder | level= 4 | depth= 4
+35 FPDecoder | origName= FPDecoder | level= 4 | depth= 4
+36 ImmediateGenerator | origName= ImmediateGenerator | level= 4 | depth= 4
+37 ALUDecoder | origName= ALUDecoder | level= 4 | depth= 4
+38 StandardALU | origName= StandardALU | level= 4 | depth= 4
+39 CSR | origName= CSR | level= 4 | depth= 4
+40 BranchComparator | origName= BranchComparator | level= 4 | depth= 4
+41 HardFloatFPU | origName= HardFloatFPU | level= 4 | depth= 4
+42 StandardMDU | origName= StandardMDU | level= 4 | depth= 4
+43 RingBuffer_2 | origName= RingBuffer_2 | level= 4 | depth= 4
+44 DCacheReg | origName= DCacheReg | level= 4 | depth= 4
+45 RegisterFile | origName= RegisterFile | level= 4 | depth= 4
+46 RegisterFile_1 | origName= RegisterFile_1 | level= 4 | depth= 4
+47 Queue16_AXI5RPayload | origName= Queue16_AXI5RPayload | level= 4 | depth= 4
+48 Queue256_AXI5RPayload | origName= Queue256_AXI5RPayload | level= 4 | depth= 4
+49 Queue4_AXI5RPayload | origName= Queue4_AXI5RPayload | level= 4 | depth= 4
+50 mtime | origName= mtime | level= 4 | depth= 4
+51 PMP | origName= PMP | level= 4 | depth= 4
+52 TLBMissQueue | origName= TLBMissQueue | level= 4 | depth= 4
+53 Queue10_MMURequest | origName= Queue10_MMURequest | level= 4 | depth= 4
+54 TLB | origName= TLB | level= 4 | depth= 4
+55 TLB_1 | origName= TLB_1 | level= 4 | depth= 4
+56 PTWCluster | origName= PTWCluster | level= 4 | depth= 4
+57 Queue1_PTEBusRequest | origName= Queue1_PTEBusRequest | level= 4 | depth= 4
+58 Queue8_PTEBusResponse | origName= Queue8_PTEBusResponse | level= 4 | depth= 4
+59 EXU_Verification_Assert | origName= EXU_Verification_Assert | level= 4 | depth= 4
+60 LSU_Verification_Assert | origName= LSU_Verification_Assert | level= 4 | depth= 4
+61 AXI5Arbiter_Verification_Assert | origName= AXI5Arbiter_Verification_Assert | level= 4 | depth= 4
+62 AXI5Xbar_Verification_Assert | origName= AXI5Xbar_Verification_Assert | level= 4 | depth= 4
+63 AXI5CLINTSlave_Verification_Assert | origName= AXI5CLINTSlave_Verification_Assert | level= 4 | depth= 4
+64 AXI5DMAErrorSlave_Verification_Assert | origName= AXI5DMAErrorSlave_Verification_Assert | level= 4 | depth= 4
+65 PTWToAXI_Verification_Assert | origName= PTWToAXI_Verification_Assert | level= 4 | depth= 4
+66 AXIReadMux_Verification_Assert | origName= AXIReadMux_Verification_Assert | level= 4 | depth= 4
+67 AXI5WidthBridge_Verification_Assert | origName= AXI5WidthBridge_Verification_Assert | level= 4 | depth= 4
+68 AXI5WidthBridge_1_Verification_Assert | origName= AXI5WidthBridge_1_Verification_Assert | level= 4 | depth= 4
+69 UART16550_Verification | origName= UART16550_Verification | level= 4 | depth= 4
+70 CSRAddressDecoder | origName= CSRAddressDecoder | level= 5 | depth= 5
+71 ALUShifter | origName= ALUShifter | level= 5 | depth= 5
+72 ALUBitLogic | origName= ALUBitLogic | level= 5 | depth= 5
+73 ALUResultSelect | origName= ALUResultSelect | level= 5 | depth= 5
+74 ALUSubtractor | origName= ALUSubtractor | level= 5 | depth= 5
+75 MStatus | origName= MStatus | level= 5 | depth= 5
+76 mtvec | origName= mtvec | level= 5 | depth= 5
+77 mepc | origName= mepc | level= 5 | depth= 5
+78 mcause | origName= mcause | level= 5 | depth= 5
+79 mcycle | origName= mcycle | level= 5 | depth= 5
+80 PMU | origName= PMU | level= 5 | depth= 5
+81 FPUResponsePipeline | origName= FPUResponsePipeline | level= 5 | depth= 5
+82 AddRecFN | origName= AddRecFN | level= 5 | depth= 5
+83 AddRecFN_1 | origName= AddRecFN_1 | level= 5 | depth= 5
+84 MulRecFN | origName= MulRecFN | level= 5 | depth= 5
+85 MulRecFN_1 | origName= MulRecFN_1 | level= 5 | depth= 5
+86 MulAddRecFN_e8_s24 | origName= MulAddRecFN_e8_s24 | level= 5 | depth= 5
+87 MulAddRecFN_e11_s53 | origName= MulAddRecFN_e11_s53 | level= 5 | depth= 5
+88 CompareRecFN | origName= CompareRecFN | level= 5 | depth= 5
+89 CompareRecFN_1 | origName= CompareRecFN_1 | level= 5 | depth= 5
+90 RecFNToIN_e8_s24_i32 | origName= RecFNToIN_e8_s24_i32 | level= 5 | depth= 5
+91 RecFNToIN_e8_s24_i64 | origName= RecFNToIN_e8_s24_i64 | level= 5 | depth= 5
+92 RecFNToIN_e11_s53_i32 | origName= RecFNToIN_e11_s53_i32 | level= 5 | depth= 5
+93 RecFNToIN_e11_s53_i64 | origName= RecFNToIN_e11_s53_i64 | level= 5 | depth= 5
+94 INToRecFN_i32_e8_s24 | origName= INToRecFN_i32_e8_s24 | level= 5 | depth= 5
+95 INToRecFN_i64_e8_s24 | origName= INToRecFN_i64_e8_s24 | level= 5 | depth= 5
+96 INToRecFN_i32_e11_s53 | origName= INToRecFN_i32_e11_s53 | level= 5 | depth= 5
+97 INToRecFN_i64_e11_s53 | origName= INToRecFN_i64_e11_s53 | level= 5 | depth= 5
+98 RecFNToRecFN | origName= RecFNToRecFN | level= 5 | depth= 5
+99 RecFNToRecFN_1 | origName= RecFNToRecFN_1 | level= 5 | depth= 5
+100 DivSqrtRecFM_small_e8_s24 | origName= DivSqrtRecFM_small_e8_s24 | level= 5 | depth= 5
+101 DivSqrtRecFM_small_e11_s53 | origName= DivSqrtRecFM_small_e11_s53 | level= 5 | depth= 5
+102 MULUnit | origName= MULUnit | level= 5 | depth= 5
+103 DIVUnit | origName= DIVUnit | level= 5 | depth= 5
+104 RingBuffer_1 | origName= RingBuffer_1 | level= 5 | depth= 5
+105 ram_16x71 | origName= ram_16x71 | level= 5 | depth= 5
+106 ram_4x71 | origName= ram_4x71 | level= 5 | depth= 5
+107 RingBuffer_3 | origName= RingBuffer_3 | level= 5 | depth= 5
+108 ram_10x138 | origName= ram_10x138 | level= 5 | depth= 5
+109 PTW | origName= PTW | level= 5 | depth= 5
+110 PTW_1 | origName= PTW_1 | level= 5 | depth= 5
+111 ram_8x37 | origName= ram_8x37 | level= 5 | depth= 5
+112 StandardMDU_Verification_Assert | origName= StandardMDU_Verification_Assert | level= 5 | depth= 5
+113 RingBuffer_2_Verification_Assert | origName= RingBuffer_2_Verification_Assert | level= 5 | depth= 5
+114 PTWCluster_Verification_Assert | origName= PTWCluster_Verification_Assert | level= 5 | depth= 5
+115 ALUAdder | origName= ALUAdder | level= 6 | depth= 6
+116 AddRawFN | origName= AddRawFN | level= 6 | depth= 6
+117 RoundRawFNToRecFN_e8_s24 | origName= RoundRawFNToRecFN_e8_s24 | level= 6 | depth= 6
+118 AddRawFN_1 | origName= AddRawFN_1 | level= 6 | depth= 6
+119 RoundRawFNToRecFN_e11_s53 | origName= RoundRawFNToRecFN_e11_s53 | level= 6 | depth= 6
+120 MulRawFN | origName= MulRawFN | level= 6 | depth= 6
+121 MulRawFN_1 | origName= MulRawFN_1 | level= 6 | depth= 6
+122 MulAddRecFNToRaw_preMul_e8_s24 | origName= MulAddRecFNToRaw_preMul_e8_s24 | level= 6 | depth= 6
+123 MulAddRecFNToRaw_postMul_e8_s24 | origName= MulAddRecFNToRaw_postMul_e8_s24 | level= 6 | depth= 6
+124 MulAddRecFNToRaw_preMul_e11_s53 | origName= MulAddRecFNToRaw_preMul_e11_s53 | level= 6 | depth= 6
+125 MulAddRecFNToRaw_postMul_e11_s53 | origName= MulAddRecFNToRaw_postMul_e11_s53 | level= 6 | depth= 6
+126 RoundAnyRawFNToRecFN_ie6_is32_oe8_os24 | origName= RoundAnyRawFNToRecFN_ie6_is32_oe8_os24 | level= 6 | depth= 6
+127 RoundAnyRawFNToRecFN_ie7_is64_oe8_os24 | origName= RoundAnyRawFNToRecFN_ie7_is64_oe8_os24 | level= 6 | depth= 6
+128 RoundAnyRawFNToRecFN_ie6_is32_oe11_os53 | origName= RoundAnyRawFNToRecFN_ie6_is32_oe11_os53 | level= 6 | depth= 6
+129 RoundAnyRawFNToRecFN_ie7_is64_oe11_os53 | origName= RoundAnyRawFNToRecFN_ie7_is64_oe11_os53 | level= 6 | depth= 6
+130 RoundAnyRawFNToRecFN_ie8_is24_oe11_os53 | origName= RoundAnyRawFNToRecFN_ie8_is24_oe11_os53 | level= 6 | depth= 6
+131 RoundAnyRawFNToRecFN_ie11_is53_oe8_os24 | origName= RoundAnyRawFNToRecFN_ie11_is53_oe8_os24 | level= 6 | depth= 6
+132 DivSqrtRecFMToRaw_small_e8_s24 | origName= DivSqrtRecFMToRaw_small_e8_s24 | level= 6 | depth= 6
+133 DivSqrtRecFMToRaw_small_e11_s53 | origName= DivSqrtRecFMToRaw_small_e11_s53 | level= 6 | depth= 6
+134 MULWallaceCore | origName= MULWallaceCore | level= 6 | depth= 6
+135 RingBuffer | origName= RingBuffer | level= 6 | depth= 6
+136 DIVRestoringCore | origName= DIVRestoringCore | level= 6 | depth= 6
+137 MULUnit_Verification_Assert | origName= MULUnit_Verification_Assert | level= 6 | depth= 6
+138 RingBuffer_1_Verification_Assert | origName= RingBuffer_1_Verification_Assert | level= 6 | depth= 6
+139 RingBuffer_3_Verification_Assert | origName= RingBuffer_3_Verification_Assert | level= 6 | depth= 6
+140 RoundAnyRawFNToRecFN_ie8_is26_oe8_os24 | origName= RoundAnyRawFNToRecFN_ie8_is26_oe8_os24 | level= 7 | depth= 7
+141 RoundAnyRawFNToRecFN_ie11_is55_oe11_os53 | origName= RoundAnyRawFNToRecFN_ie11_is55_oe11_os53 | level= 7 | depth= 7
+142 MulFullRawFN | origName= MulFullRawFN | level= 7 | depth= 7
+143 MulFullRawFN_1 | origName= MulFullRawFN_1 | level= 7 | depth= 7
+144 DivSqrtRawFN_small_e8_s24 | origName= DivSqrtRawFN_small_e8_s24 | level= 7 | depth= 7
+145 DivSqrtRawFN_small_e11_s53 | origName= DivSqrtRawFN_small_e11_s53 | level= 7 | depth= 7
+146 MULGPC | origName= MULGPC | level= 7 | depth= 7
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+m = d['modulesp'][0]
+print(json.dumps(m, indent=1)[:8000])
+"
+{
+ "type": "MODULE",
+ "name": "riscv32e_npc_SimTop",
+ "addr": "(F)",
+ "loc": "e,99776:8,99776:27",
+ "origName": "riscv32e_npc_SimTop",
+ "verilogName": "riscv32e_npc_SimTop",
+ "level": 1,
+ "depth": 2,
+ "unconnectedDrive": "DEFAULT_FALSE",
+ "lifetime": "NONE",
+ "timeunit": "1ps",
+ "stmtsp": [
+  {
+   "type": "VAR",
+   "name": "clock",
+   "addr": "(G)",
+   "loc": "e,99777:17,99777:22",
+   "dtypep": "(H)",
+   "origName": "clock",
+   "verilogName": "clock",
+   "isPrimaryIO": true,
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "isSigPublic": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "reset",
+   "addr": "(I)",
+   "loc": "e,99778:17,99778:22",
+   "dtypep": "(H)",
+   "origName": "reset",
+   "verilogName": "reset",
+   "isPrimaryIO": true,
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "isSigPublic": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "ram_init_valid",
+   "addr": "(J)",
+   "loc": "e,99779:17,99779:31",
+   "dtypep": "(H)",
+   "origName": "ram_init_valid",
+   "verilogName": "ram_init_valid",
+   "isPrimaryIO": true,
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "isSigPublic": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "ram_init_index",
+   "addr": "(K)",
+   "loc": "e,99780:17,99780:31",
+   "dtypep": "(L)",
+   "origName": "ram_init_index",
+   "verilogName": "ram_init_index",
+   "isPrimaryIO": true,
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "isSigPublic": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "ram_init_data",
+   "addr": "(M)",
+   "loc": "e,99781:17,99781:30",
+   "dtypep": "(N)",
+   "origName": "ram_init_data",
+   "verilogName": "ram_init_data",
+   "isPrimaryIO": true,
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "isSigPublic": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "uart_rx_valid",
+   "addr": "(O)",
+   "loc": "e,99782:17,99782:30",
+   "dtypep": "(H)",
+   "origName": "uart_rx_valid",
+   "verilogName": "uart_rx_valid",
+   "isPrimaryIO": true,
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "isSigPublic": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "uart_rx_data",
+   "addr": "(P)",
+   "loc": "e,99783:17,99783:29",
+   "dtypep": "(Q)",
+   "origName": "uart_rx_data",
+   "verilogName": "uart_rx_data",
+   "isPrimaryIO": true,
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "isSigPublic": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "uart_rx_ready",
+   "addr": "(R)",
+   "loc": "e,99784:17,99784:30",
+   "dtypep": "(H)",
+   "origName": "uart_rx_ready",
+   "verilogName": "uart_rx_ready",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isSigPublic": true,
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "uart_tx_valid",
+   "addr": "(S)",
+   "loc": "e,99785:17,99785:30",
+   "dtypep": "(H)",
+   "origName": "uart_tx_valid",
+   "verilogName": "uart_tx_valid",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isSigPublic": true,
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "uart_tx_data",
+   "addr": "(T)",
+   "loc": "e,99786:17,99786:29",
+   "dtypep": "(Q)",
+   "origName": "uart_tx_data",
+   "verilogName": "uart_tx_data",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isSigPublic": true,
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "uart_print_enable",
+   "addr": "(U)",
+   "loc": "e,99787:17,99787:34",
+   "dtypep": "(H)",
+   "origName": "uart_print_enable",
+   "verilogName": "uart_print_enable",
+   "isPrimaryIO": true,
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "isSigPublic": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "uart_irq",
+   "addr": "(V)",
+   "loc": "e,99788:17,99788:25",
+   "dtypep": "(H)",
+   "origName": "uart_irq",
+   "verilogName": "uart_irq",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isSigPublic": true,
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "trap_valid",
+   "addr": "(W)",
+   "loc": "e,99789:17,99789:27",
+   "dtypep": "(H)",
+   "origName": "trap_valid",
+   "verilogName": "trap_valid",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isSigPublic": true,
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "trap_pc",
+   "addr": "(X)",
+   "loc": "e,99790:17,99790:24",
+   "dtypep": "(L)",
+   "origName": "trap_pc",
+   "verilogName": "trap_pc",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isSigPublic": true,
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "trap_pc_hi",
+   "addr": "(Y)",
+   "loc": "e,99791:17,99791:27",
+   "dtypep": "(L)",
+   "origName": "trap_pc_hi",
+   "verilogName": "trap_pc_hi",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isSigPublic": true,
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "debug_gpr_raddr",
+   "addr": "(Z)",
+   "loc": "e,99792:17,99792:32",
+   "dtypep": "(AB)",
+   "origName": "debug_gpr_raddr",
+   "verilogName": "debug_gpr_raddr",
+   "isPrimaryIO": true,
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "isSigPublic": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "debug_gpr_rdata",
+   "addr": "(BB)",
+   "loc": "e,99793:17,99793:32",
+   "dtypep": "(L)",
+   "origName": "debug_gpr_rdata",
+   "verilogName": "debug_gpr_rdata",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isSigPublic": true,
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "debug_gpr_rdata_hi",
+   "addr": "(CB)",
+   "loc": "e,99794:17,99794:35",
+   "dtypep": "(L)",
+   "origName": "debug_gpr_rdata_hi",
+   "verilogName": "debug_gpr_rdata_hi",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isSigPublic": true,
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "debug_gpr_wen",
+   "addr": "(DB)",
+   "loc": "e,99795:17,99795:30",
+   "dtypep": "(H)",
+   "origName": "debug_gpr_wen",
+   "verilogName": "debug_gpr_wen",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isConst": true,
+   "isSigPublic": true,
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic",
+   "valuep": [
+    {
+     "type": "CONST",
+     "name": "1'h0",
+     "addr": "(EB)",
+     "loc": "e,100217:26,100217:30",
+     "dtypep": "(FB)"
+    }
+   ]
+  },
+  {
+   "type": "VAR",
+   "name": "debug_gpr_waddr",
+   "addr": "(GB)",
+   "loc": "e,99796:17,99796:32",
+   "dtypep": "(AB)",
+   "origName": "debug_gpr_waddr",
+   "verilogName": "debug_gpr_waddr",
+   "isPrimaryIO": true,
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "isConst": true,
+> general · deepseek-v4-pro

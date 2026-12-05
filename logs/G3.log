@@ -1,0 +1,506 @@
+[0m
+> general · deepseek-v4.1-flash
+I'll start by reading the mandatory documents in order.
+[0m→ [0mRead /home/abc/gsim-sv-proto/PROGRAM.md 
+[0m→ [0mRead /home/abc/gsim-probe/PAPER-NOTES.md 
+> general · deepseek-v4.1-flash
+[0m→ [0mRead /home/abc/gsim-probe/GSIM-PERF-MERGE-EVIDENCE.md 
+[0m→ [0mRead /home/abc/gsim-probe/GSIM-PERF-FINAL.md 
+[0m$ [0msed -n '1,80p' /tmp/opencode/gsim.txt; echo '...'; grep -n 'IV\|Table IV' /tmp/opencode/gsim.txt | head -50
+===== PAGE 1 =====
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+               GSIM:     Accelerating      RTL    Simulation      for               
+                                                                                    
+                            Large-Scale      Designs                                
+                                                                                    
+                                                                                    
+                    Lu Chen∗†, Dingyi Zhao‡, Zihao Yu∗, Ninghui Sun∗† and Yungang Bao∗†
+             ∗State Key Lab of Processors, Institute of Computing Technology, Chinese Academy of Sciences, China
+                           †University of Chinese Academy of Sciences, China        
+                             ‡Beijing Institute of Open Source Chip, China          
+                                                                                    
+                                                                                    
+                                           TABLEI:Verilator(singlethread)simulationspeedofbooting
+        Abstract—Register Transfer Level (RTL) simulation is widely                 
+       used in design space exploration, verification, debugging, and Linuxondifferentprocessors.ThehostCPUisInteli9-9900K.
+       preliminaryperformanceevaluationforhardwaredesign.Among stuCore is designed by undergraduate student.
+       various RTL simulation approaches, software simulation is the                
+       most commonly used due to its flexibility, low cost, and ease of             
+                                              Name   Configuration IRnode IRedge Speed
+       debugging. However, the slow simulation of complex designs has In-Order      
+       becomethebottleneckindesignflow.Inthiswork,weexplorethe stuCore Single-Issue 9933 17369 ∼900KHz
+       sourcesofcomputationoverheadofRTLsimulationandconclude In-Order Rocket[6] 234807 293164 ∼30KHz
+       them into four factors. To optimize these factors, we propose Single-Issue   
+       severaltechniquesatthesupernodelevel,nodelevel,andbitlevel. Out-of-Order     
+                                             BOOM[7]         571038 827619 ∼9KHz    
+       Finally,weimplementthesetechniquesinanovelRTLsimulator Triple-Issue          
+       GSIM. GSIM succeeds in simulating XiangShan, the state-of- XiangShan[8] Out-of-Order 6218427 9007005 ∼0.9KHz
+       the-art open-source RISC-V processor. Besides, compared to Six-Issue         
+       Verilator, GSIM can achieve speedup of 7.34x for booting Linux               
+       on XiangShan, and 19.94x for running CoreMark on Rocket.                     
+        Index Terms—RTL simulation, optimization, large-scale                       
+                                           thesignalpropagationacrossallnodesinthecircuitbycompu-
+                   I. INTRODUCTION                                                  
+                                           tation.Theheavycomputationistheprimarycauseoftheslow
+        Register Transfer Level (RTL) simulation is essential in speed of RTL simulation. ESSENT [3] proposes an essential
+       hardwaredesign.Itiswidelyusedinvariousaspects,including signal simulation approach that significantly accelerates RTL
+       design space exploration, verification, debugging, and prelim- simulation. We aim to further explore opportunities to reduce
+       inary performance evaluation [1] [2] [3]. It has become an computation demands.
+       indispensable step in the chip development workflow.                         
+                                            To identify the sources of computation, we further analyze
+        There are currently three main approaches to RTL simu-                      
+                                           the essential signal simulation approach. Listing 2 shows the
+       lation: software simulation, FPGA prototyping, and hardware                  
+                                           behavior of simulating a single cycle. Each node is associ-
+       emulation. Among them, FPGA prototyping is the fastest, but                  
+                                           ated with an active bit. During each cycle, the simulator
+       debugging tools are limited. Hardware emulation offers high                  
+                                           traverses all nodes in the graph. If the active bit of a node
+       speed along with good debugging ability, but it is extremely                 
+                                           is not set (Line 7), its value can be reused and the evaluation
+       expensive. Software simulation provides 100% signal visibil-                 
+                                           is skipped to reduce computation. Otherwise, the value of this
+       ity, low cost and ease of debugging, but is the least efficient.             
+                                           nodeneedstobeevaluated(Line3).Ifthevaluechangesafter
+       Despite this drawback, software simulation remains the most                  
+                                           evaluation, its successors will be activated (Line 4-5).
+       commonly used method for RTL simulation [2].                                 
+        With the increasing scale of modern digital circuits, the 1 eval1():        
+                                                            2  save old value       
+       simulation speed of the software approach decreases dramat-                  
+                                                            3  update new value     
+       ically, and becomes the bottleneck in verification [4]. Table I eval1(): 4 if (old != new)
+                                              update new value 5 active[succ] = true
+       presents the simulation speed of processors at different scales              
+                                            cycle():        6 cycle():              
+       using Verilator [5], a widely used open-source simulator. eval1() 7 if (active[1]) eval1()
+                                              eval2()       8  if (active[2]) eval2()
+       In this table, “IR node” refers to nodes in the RTL graph                    
+       (including registers and logic units), and “IR edge” represents              
+                                            Listing 1: Simulation Listing 2: Simulation
+       the number of connections between nodes, together indicating                 
+                                            framework in Verilator. framework in ESSENT.
+       the complexity of each processor. As shown, the simulation                   
+       speed for large-scale designs is typically limited to only Fromtheanalysisabove,thesourcesofcomputationcanbe
+       a few kHz. Therefore, accelerating RTL simulation would concluded to four factors: ❶ the accessing of active bits,
+...
+310:       Listing 5: Before reset opti- Listing 6: After reset opti- IV. EVALUATION    
+484:                                           TABLE IV: Comparison of resources across various designs.
+522:       simulation files. As shown in Table IV, although GSIM out- introducing redundant computation. [13] proposes a coarse-
+532:       of the binary reported by readelf. As shown in Table IV, on the essential signal simulation approach. GSIM employs a
+544:       simulate the main memory (128MB). As shown in Table IV,
+> general · deepseek-v4.1-flash
+[0m→ [0mRead /home/abc/ysyx-workbench/npc/scripts/sim.mk 
+[0m→ [0mRead /home/abc/ysyx-workbench/npc/scripts/rtl.mk 
+[0m$ [0msed -n '300,580p' /tmp/opencode/gsim.txt
+reg1 = new_val    GSIM includes a Firrtl parser that converts the input design
+                          ...              intoanabstractsyntaxtree(AST)andfurthertransformsitinto
+       eval1():         check_reset():                                              
+                                           agraph.Mostoptimizationsareperformedonthisgraph.After
+        reg1 = reset ? 0 : new_val if (reset)                                       
+        ...                reg1 = 0        optimization, GSIM emits C++ simulation code. Additionally,
+       cycle():            reg2 = init_val2                                         
+                                           GSIMallowsuserstoadjustthemaximumsizeofasupernode
+        if (active[1]) ... ...                                                      
+        ...                activate_all_succ() from the command line.               
+       Listing 5: Before reset opti- Listing 6: After reset opti- IV. EVALUATION    
+       mization.        mization.                                                   
+                                           A. Evaluation Setup                      
+        Expression simplification. GSIM employs various tech-                       
+                                            WecompareGSIMwiththefollowingsimulators.❶Verila-
+       niques to optimize expressions during evaluation, such as tor[5]isthemostwidelyusedopen-sourceVerilogsimulator.
+       constantpropagationandrecognitionofcomplexpatterns.For Weuse versionv5.026with -O3 flagto generateC++files.It
+       example, it is common to generate a one-hot signal and check also supports multi-threaded simulation. ❷ Arcilator [10] is
+       each bit of it in RTL design. This may result in two nodes: an MLIR [16] simulator developed as part of the CIRCT [17]
+       one to evaluate B = 1 << A, and the other to evaluate C = project. ❸ ESSENT is a single-threaded Firrtl [15] simulator,
+       bits(B, k, k), where k is a constant. GSIM detects this with -O3 flag to generate C++ files.
+       pattern and optimizes it to C = (A == k). WeevaluatethesimulatorsonprocessorsinTableI.TableII
+                                           shows their versions. All processors are mainly developed in
+       C. Bit Level Optimization                                                    
+                                           Chisel [18]. For a few Verilog modules, we replace them with
+        Anactivationisunnecessaryifthevalueofthenoderemains                         
+                                           Chisel implementations. As shown in Figure 5, each design is
+       the same after evaluation. We find that in many long signals,                
+                                           first converted into Chirrtl IR, and then translated into Firrtl,
+       onlycertainbitschangeeachcycle.Ifasuccessoronlyusesthe                       
+                                           Verilog, and MLIR files using the FIRRTL [15] compiler or
+       unchangedbits,activatingitwillbeunnecessary.Asshownin                        
+                                           CIRCT [17] compiler. ESSENT and GSIM accept Firrtl as
+       theleftpartofFigure4,ifnodeAchangeswhileBandCare                             
+                                           input, Verilator accepts Verilog, and Arcilator accepts MLIR.
+       inactive,bothDandEwillchange,leadingtotheactivationof                        
+       F and G. However, the value of G remains unchanged, since TABLE II: The version of the processors.
+       it does not depend on A. Therefore, the activation of G is                   
+       unnecessary. According to our statistics, among nodes with commithash(truncated) commitdate
+       multiple bits in XiangShan, 23.7% of them are composed of Rocket e3773366a5c473b6b45107f037e3130f4 Sep26,2023
+                                             BOOM  9459af0c1f6847f8411622dac770ac78f Oct17,2023
+       concatenations from other nodes, and 23.2% of the references                 
+                                            XiangShan a42a7ffe5e4be903c75d53cf243761ce7 Mar1,2024
+       to these nodes only access a subset of their bits.                           
+
+===== PAGE 5 =====
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                       MLIR          Arcilator                                      
+                 CIRCT                                                              
+        Chisel Chirrtl Firrtl Verilog Verilator                                     
+          Chisel Builder FIRRTL FIRRTL                                              
+                                     ESSENT                                         
+                                                                                    
+                                      GSIM                                          
+             Fig. 5: The input of different simulators.                             
+                                                                                    
+                                                                                    
+        We choose CoreMark [9] and Linux as the software work-                      
+       loads. The former exhibits hot spots, while the latter does                  
+       not. The host configuration is Intel 8-core i9-9900K CPU at                  
+       3.60GHz with 64GB of RAM. The host OS is Debian 12.                          
+       B. Overall Performance                                                       
+        Figure 6 shows the performance of different simulators on                   
+       various processors and software workloads. Since Verilator                   
+       is the most widely used open-source RTL simulator and                        
+       successfullysimulatesallselectedprocessors,weuseVerilator                    
+       as the baseline and normalize the other results to it.                       
+        In terms of correctness, aside from Verilator, GSIM is                      
+       the only simulator that can successfully simulate XiangShan.                 
+       ESSENTandArcilatorfailtosimulatesomeofthedesignsdue                          
+       toerrorsduringemittingC++filesorwrongsimulationresults.                      
+       Forperformance,GSIMachievesspeedupof7.34xforbooting                          
+       Linux on XiangShan, and 19.94x for running CoreMark on                       
+       Rocket.WealsoevaluateVerilatorwithmulti-threading.GSIM                       
+       significantly outperforms multi-threading Verilator on most of               
+       the designs.                                                                 
+                                                                                    
+        20                                                                          
+        16                                                                          
+        12                                                                          
+         8                                                                          
+         4                                                                          
+         1                                                                          
+           stuCore Rocket BOOM XiangShan stuCore Rocket BOOM XiangShan              
+        pudeepS                                                                     
+                                           across all checkpoints on average, and achieves an average
+                                           1.18x of 8-threaded Verilator.           
+                                              5                                     
+                                              4                                     
+                                              3                                     
+                                              2                                     
+                                              1                                     
+                                              0                                     
+                                            perlbench_d b i z ff ip m 2 a _ i c l hicken gob m m c k f _1 h 3 m x m 13 er_r l e ib t q ro uan h t 2 u 6 m 4ref_s o ss mne x t a p l p ancbmk bw G a e v m e sFD g TD eome lb t m ric mean
+            Verilator-2T                                                            
+            Verilator-4T Verilator-8T                                               
+            Verilator-16T ESSENT                                                    
+            Arcilator                                                               
+            GSIM                                                                    
+            ××× ×   ×   ×× ××× ×   ×  ××                                            
+                 Linux         CoreMark                                             
+       Fig.6:Overallperformance.Thespeedupisnormalizedtothe                         
+       single thread version of Verilator. ‘2T’ means simulating with               
+       2 threads. ‘×’ means failing to perform the simulation.                      
+       C. Running SPEC CPU2006                                                      
+        In CPU simulation, checkpoints have long been used                          
+       to accelerate performance evaluation [8] [19]. We sam-                       
+       ple SPEC CPU2006 [20] using SimPoint [21] and extract                        
+       40M-instruction segments to create checkpoints. The se-                      
+       lected benchmarks cover various types of workloads, in-                      
+       cluding streaming and irregular memory access, integer and                   
+       floating-point computation, branch-intensive operations, and                 
+       instruction-cache-intensive [22]. We run these checkpoints on                
+       XiangShan using both Verilator and GSIM. As shown in                         
+       Figure 7, GSIM is 3.72x faster than single-threaded Verilator                
+                                             pudeepS                                
+                                                             Verilator-4T Verilator-8T GSIM
+                                           Fig. 7: SPEC CPU2006 performance on XiangShan. The
+                                           speedupisnormalizedtothesinglethreadversionofVerilator.
+                                           D. Performance Breakdown                 
+                                            To evaluate the contribution of each optimization technique
+                                           adopted in GSIM, we apply all techniques incrementally,
+                                           startingwithabaselinewithnooptimizations.Inthisway,we
+                                           get a series of performance data P ,P ,...,P . In Figure 8,
+                                                               0 1   n              
+                                           the height of the bar for the ith technique is calculated
+                                           as log (P /P ). As shown in the figure, introducing su- 10 i i−1
+                                           pernode significantly improves performance for all designs.
+                                           Splitting nodes at bit level delivers substantial improvement
+                                           for BOOM and notable gains for XiangShan, but has little
+                                           impact on stuCore and Rocket.            
+                                            2                                       
+                                            1                                       
+                                            0 stuCore Rocket BOOMXiangShan          
+                                           pudeepS                                  
+                                           fo                                       
+                                           mhtiragoL                                
+                                           ehT                                      
+                                                                expression simplification
+                                                                redundant node elimination
+                                                                node inline         
+                                                                supernode           
+                                                                node extraction     
+                                                                reset handling optimization
+                                                                checking multiple active bits
+                                                                activation overhead optimization
+                                                                node splitting at bit level
+                                              Fig. 8: Performance breakdown for each technique.
+                                           E. Selecting the Maximum Size of Supernode
+                                            Wealsoinvestigatedtherelationshipbetweenthemaximum
+                                           size of supernode and the simulation performance. As men-
+                                           tioned above, a larger size of supernode reduces A but
+                                                                         exam       
+                                           increases af. The optimal size depends on the circuit design.
+                                           To find the optimal size, we try different sizes with all other
+                                           optimization techniques enabled. For the designs we select,
+                                           the optimal size ranges from 20 to 50, as shown in Figure 9.
+                                           F. Different Algorithms to Build Supernode
+                                            We compare the enhanced partitioning algorithm used in
+                                           GSIM against the original Kernighan’s Algorithm and ES-
+                                           SENT’s partitioning algorithm (noted as MFFC-based). These
+                                           algorithmsareimplementedonGSIMwithallotheroptimiza-
+                                           tion techniques disabled to show their effectiveness. They are
+                                           evaluated by running CoreMark on BOOM under their own
+                                           optimal parameters. We measure the number of supernodes,
+                                           the number of times to active a successor, and the number
+
+===== PAGE 6 =====
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+        1.2                                                                         
+        1.0                                                                         
+                                                                                    
+        0.8                                                                         
+        0.6                                                                         
+           0 10 20 30 40 50 100 150 200 250 300 350 400                             
+                        max size                                                    
+       pudeeps                                                                      
+                                           TABLE IV: Comparison of resources across various designs.
+                                           Instances labeled with ‘*’ mean failing to run.
+                                                            Emission Code Data      
+                                                Design Simulator                    
+                                                            Time(s) Size(B) Size(B) 
+             stuCore BOOM                             Verilator 1.1 394K 15K        
+             Rocket  XiangShan                       *ESSENT 7.7  659K 21K          
+                                                stuCore Arcilator 0.4 131K 13K      
+                                                      GSIM   0.4  133K 16K          
+                                                      Verilator 5.8 2.9M 62K        
+       Fig.9:Performancewithrespecttomaximumsupernodesize. ESSENT 37.8 1.6M 107K    
+                                                Rocket                              
+                                                      Arcilator 2.9 305K 49K        
+                                                      GSIM   9.8  1.4M 72K          
+                                                      Verilator 22.9 7.7M 954K      
+       of active node. These metrics can reflect A exam , A succ and *ESSENT - - -  
+                                                BOOM                                
+       E respectively.AsshowninTableIII,ouralgorithmperforms Arcilator 4194.6 2.8M 799K
+                                                      GSIM   31.3 4.4M 976K         
+       thebestintermsofthesimulationspeed,byachievingabetter                        
+                                                      Verilator 374.6 40.7M 22.2M   
+       balance among the three factors above.        *ESSENT  -    -    -           
+                                               XiangShan                            
+                                                     *Arcilator -  -    -           
+       TABLE III: Comparison of different partitioning algorithms GSIM 389.1 25.4M 22.3M
+       by running CoreMark on BOOM.                                                 
+               partition supernode activation active speed well in circuits with many pipeline registers. However, GSIM
+               time(s)      times node (Hz)                                         
+                                           targets more general designs. ESSENT [3] leverages the low
+         None    –   536721 64044 42398 913                                         
+        Kernighan 1.3 21769 13104 93327 4522 activity factor in circuits, partitioning the design and filtering
+        MFFC-based 88.9 36478 7310 124202 6802 out inactive regions to efficiently reduce the computation
+         GSIM   1.6   14261 8169 114255 8184                                        
+                                           overhead. GSIM further explores the potential of accelerating
+                                           RTL simulation. It reduces the computation overhead from
+                                           four factors with optimization techniques across three levels.
+       G. Resource Usage                    RepCut [1] is a multi-threaded RTL simulator based on
+        Fortheemissiontime,wemeasurethetimerequiredtoemit ESSENT. It reduces inter-thread synchronization overhead by
+       simulation files. As shown in Table IV, although GSIM out- introducing redundant computation. [13] proposes a coarse-
+       performs Verilator, GSIM still delivers comparable emission grained circuit deduplication method to improve throughput
+       timetoVerilator.ESSENTrequiresmoretimetogenerateC++ for a batch of simulation tasks. GSIM focuses on improving
+       files.OnereasonmaybetheslowexecutionofScalaprograms. the performance of single-threaded simulation under a single
+       Arcilator requires more than 100GB memory to emit code task. These works are orthogonal to GSIM and provide direc-
+       for BOOM, which leads to accessing swap with a very long tions for future work.
+       emission time. It even fails to emit code for XiangShan due                  
+                                                       VI. CONCLUSION               
+       to out-of-memory.                                                            
+        Forthecodesize,wemeasurethesizeofthe.textsection This paper proposes GSIM, a novel RTL simulator based
+       of the binary reported by readelf. As shown in Table IV, on the essential signal simulation approach. GSIM employs a
+                                           series of optimization techniques at the supernode level, node
+       GSIM emits the least amount of code among all simulators,                    
+                                           level, and bit level. GSIM successfully simulates XiangShan,
+       as it employs more optimization techniques.                                  
+                                           the state-of-the-art open-source RISC-V processor. Compared
+        For the data size, we use sizeof to obtain the size of the                  
+                                           to Verilator, GSIM achieves a 7.34x speedup when booting
+       top-leveldesignclassinC++files,whosememberscontainall                        
+                                           Linux on XiangShan, and a 19.94x speedup when running
+       variablesusedforsimulation,andweexcludethearrayusedto                        
+                                           CoreMark on Rocket.                      
+       simulate the main memory (128MB). As shown in Table IV,                      
+       GSIM generates slightly larger data than Verilator.                          
+                                                      ACKNOWLEDGEMENT               
+                  V. RELATEDWORK            The authors would like to thank the anonymous review-
+                                           ers for their valuable feedback and comments. This work
+        Verilator [5] is a widely used open-source, full-cycle RTL                  
+                                           is supported by the National Key R&D Program of China
+       simulator. It supports multi-threading by partitioning the RTL               
+                                           (2022YFB4500403).                        
+       design.Arcilator[10],anRTLsimulatorbasedonCIRCT,ap-                          
+       pliesoptimizationsatvariousIRlevels.Bothofthemevaluate REFERENCES            
+       all signals in the circuit every cycle and improve simulation                
+                                            [1] H. Wang and S. Beamer, “Repcut: Superlinear parallel rtl simulation
+       speed through various expression optimization techniques. In with replication-aided partitioning,” in Proceedings of the 28th ACM
+       contrast,GSIMskipstheevaluationofasignalwhenitisinac- International Conference on Architectural Support for Programming
+                                              Languages and Operating Systems, Volume 3, ser. ASPLOS 2023.
+       tive. Khronos [2] employs cross-cycle optimizations to reduce                
+                                              New York, NY, USA: Association for Computing Machinery, 2023, p.
+       memory access overhead during simulation, which performs 572–585.[Online].Available:https://doi.org/10.1145/3582016.3582034
+
+===== PAGE 7 =====
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+       [2] K.Zhou,Y.Liang,Y.Lin,R.Wang,andR.Huang,“Khronos:Fusing                   
+         memory access for improved hardware rtl simulation,” in 2023 56th          
+         IEEE/ACM International Symposium on Microarchitecture (MICRO),             
+         2023,pp.180–193.                                                           
+       [3] S.BeamerandD.Donofrio,“Efficientlyexploitinglowactivityfactorsto         
+         acceleratertlsimulation,”inProceedingsofthe57thACM/EDAC/IEEE               
+         DesignAutomationConference,ser.DAC’20. IEEEPress,2020.                     
+       [4] L. Lavagno, I. Markov, G. Martin, and L. Scheffer, Electronic Design     
+         Automation for IC System Design, Verification, and Testing. CRC            
+         Press, 2017. [Online]. Available: https://books.google.com/books?id=       
+         UeobDAAAQBAJ                                                               
+       [5] W.Snyder,“Verilator,”https://veripool.org/verilator/.
+> general · deepseek-v4.1-flash
+[0m→ [0mRead /home/abc/ysyx-workbench/npc/scripts/toolchain.mk 
+[0m→ [0mRead /home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp 
+> general · deepseek-v4.1-flash
+[0m$ [0mfree -g; echo '---'; df -h /home /tmp; echo '--- nproc'; nproc; echo '--- gsim bin'; ls -l /home/abc/.local/bin/gsim 2>/dev/null; file /home/abc/.local/bin/gsim 2>/dev/null; echo '--- taskset'; which taskset readelf size flock
+total        used        free      shared  buff/cache   available
+Mem:              23           7          14           5           6          15
+Swap:              6           0           5
+---
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdd       1007G  158G  799G  17% /
+tmpfs            12G  5.1G  6.7G  44% /tmp
+--- nproc
+24
+--- gsim bin
+-rwxr-xr-x 1 abc abc 13685360 Nov 27 17:17 /home/abc/.local/bin/gsim
+/home/abc/.local/bin/gsim: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=314082ef5205601387978a51c178ab727f24deb6, for GNU/Linux 4.4.0, with debug_info, not stripped
+--- taskset
+/usr/sbin/taskset
+/usr/sbin/readelf
+/usr/sbin/size
+/usr/sbin/flock
+[0m$ [0mcd /home/abc/gsim-sv-proto-g3 && git status --short --branch && git log --oneline -5 && ls -la
+## g3-bench
+788757f Stage 0 spike: program, IR schema, simple fixture
+total 40
+drwxr-xr-x  5 abc abc  4096 Dec  5 14:39 .
+drwxrwxrwx 85 abc abc 12288 Dec  5 14:39 ..
+-rw-r--r--  1 abc abc    64 Dec  5 14:39 .git
+-rw-r--r--  1 abc abc  6420 Dec  5 14:39 PROGRAM.md
+drwxr-xr-x  2 abc abc  4096 Dec  5 14:39 docs
+drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 ir
+drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 tests
+[0m$ [0mcd /home/abc/ysyx-workbench/npc && git status --short --branch | head -20; echo '---'; git log --oneline -3; echo '--- files'; ls; echo '--- build dirs'; ls build 2>/dev/null | head
+## RISC-V-32AND64-GC...origin/RISC-V-32AND64-GC
+---
+1f637c155 config: 默认 CPU 预设对齐 rv64gc_linux
+6227a693f Merge remote-tracking branch 'origin/RISC-V-32AND64-GC' into RISC-V-32AND64-GC
+1c2b58a7a vendor: submodule 跟踪上游分支最新
+--- files
+Kconfig
+Makefile
+boot
+build
+build.mill
+checkpoints
+configs
+csrc
+dts
+fpga
+include
+out
+params
+rustsbi-fw
+scripts
+src
+support
+tools
+vendor
+yosys-sta-result
+--- build dirs
+2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969
+generated
+> general · deepseek-v4.1-flash
+[0m$ [0mls -la /home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ | head -40; echo '--- config'; find /home/abc/ysyx-workbench/npc/build -maxdepth 3 -name '*config*' -o -maxdepth 3 -name '.config' | head -30
+total 34384
+drwxr-xr-x 3 abc abc     4096 Dec  4 17:53 .
+drwxr-xr-x 4 abc abc     4096 Dec  4 17:52 ..
+-rw-r--r-- 1 abc abc 10783822 Dec  4 17:52 RISCV.sv
+-rw-r--r-- 1 abc abc       65 Dec  4 17:52 build-signature.hash
+-rw-r--r-- 1 abc abc     7849 Dec  4 17:52 build-signature.txt
+-rw-r--r-- 1 abc abc      103 Dec  4 17:52 layers-AXI5Arbiter-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       89 Dec  4 17:52 layers-AXI5Arbiter-Verification.sv
+-rw-r--r-- 1 abc abc      109 Dec  4 17:52 layers-AXI5CLINTSlave-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       95 Dec  4 17:52 layers-AXI5CLINTSlave-Verification.sv
+-rw-r--r-- 1 abc abc      115 Dec  4 17:52 layers-AXI5DMAErrorSlave-Verification-Assert.sv
+-rw-r--r-- 1 abc abc      101 Dec  4 17:52 layers-AXI5DMAErrorSlave-Verification.sv
+-rw-r--r-- 1 abc abc      111 Dec  4 17:52 layers-AXI5WidthBridge-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       97 Dec  4 17:52 layers-AXI5WidthBridge-Verification.sv
+-rw-r--r-- 1 abc abc      115 Dec  4 17:52 layers-AXI5WidthBridge_1-Verification-Assert.sv
+-rw-r--r-- 1 abc abc      101 Dec  4 17:52 layers-AXI5WidthBridge_1-Verification.sv
+-rw-r--r-- 1 abc abc       97 Dec  4 17:52 layers-AXI5Xbar-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       83 Dec  4 17:52 layers-AXI5Xbar-Verification.sv
+-rw-r--r-- 1 abc abc      101 Dec  4 17:52 layers-AXIReadMux-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       87 Dec  4 17:52 layers-AXIReadMux-Verification.sv
+-rw-r--r-- 1 abc abc       87 Dec  4 17:52 layers-EXU-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       73 Dec  4 17:52 layers-EXU-Verification.sv
+-rw-r--r-- 1 abc abc       87 Dec  4 17:52 layers-LSU-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       73 Dec  4 17:52 layers-LSU-Verification.sv
+-rw-r--r-- 1 abc abc       87 Dec  4 17:52 layers-MMU-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       73 Dec  4 17:52 layers-MMU-Verification.sv
+-rw-r--r-- 1 abc abc       95 Dec  4 17:52 layers-MULUnit-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       81 Dec  4 17:52 layers-MULUnit-Verification.sv
+-rw-r--r-- 1 abc abc      101 Dec  4 17:52 layers-PTWCluster-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       87 Dec  4 17:52 layers-PTWCluster-Verification.sv
+-rw-r--r-- 1 abc abc       97 Dec  4 17:52 layers-PTWToAXI-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       83 Dec  4 17:52 layers-PTWToAXI-Verification.sv
+-rw-r--r-- 1 abc abc       91 Dec  4 17:52 layers-RISCV-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       77 Dec  4 17:52 layers-RISCV-Verification.sv
+-rw-r--r-- 1 abc abc      105 Dec  4 17:52 layers-RingBuffer_1-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       91 Dec  4 17:52 layers-RingBuffer_1-Verification.sv
+-rw-r--r-- 1 abc abc      105 Dec  4 17:52 layers-RingBuffer_2-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       91 Dec  4 17:52 layers-RingBuffer_2-Verification.sv
+-rw-r--r-- 1 abc abc      105 Dec  4 17:52 layers-RingBuffer_3-Verification-Assert.sv
+-rw-r--r-- 1 abc abc       91 Dec  4 17:52 layers-RingBuffer_3-Verification.sv
+--- config
+/home/abc/ysyx-workbench/npc/build/generated/config_hash.mk
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/config
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/config/.config
+[0m$ [0msha256sum /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin /home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc; ls -l /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/
+36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9  /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin
+387dc87b7f41e74e3b4cb7dc2af605e8d9557d8d6f82144f9d2f55d2415be8cb  /home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc
+total 1652
+-rwxr-xr-x 1 abc abc  89760 Nov  1 18:41 microbench-native.elf
+-rwxr-xr-x 1 abc abc  38576 Nov  1 18:36 microbench-riscv32i-ysyxsoc.bin
+-rwxr-xr-x 1 abc abc  59904 Nov  1 17:41 microbench-riscv32i-ysyxsoc.elf
+-rw-r--r-- 1 abc abc 441991 Nov  1 18:36 microbench-riscv32i-ysyxsoc.txt
+-rwxr-xr-x 1 abc abc  30456 Dec  4 17:52 microbench-riscv64gc-npc.bin
+-rwxr-xr-x 1 abc abc  44176 Dec  2 13:41 microbench-riscv64gc-npc.elf
+-rw-r--r-- 1 abc abc 395908 Dec  4 17:52 microbench-riscv64gc-npc.txt
+-rwxr-xr-x 1 abc abc  29484 Nov  2 16:47 microbench-riscv64gc-ysyxsoc.bin
+-rwxr-xr-x 1 abc abc  53600 Nov  1 17:42 microbench-riscv64gc-ysyxsoc.elf
+-rw-r--r-- 1 abc abc 472227 Nov  2 16:47 microbench-riscv64gc-ysyxsoc.txt
+drwxr-xr-x 3 abc abc   4096 Nov  1 18:41 native
+drwxr-xr-x 3 abc abc   4096 Nov  1 17:41 riscv32i-ysyxsoc
+drwxr-xr-x 3 abc abc   4096 Nov  1 18:44 riscv64gc-npc
+drwxr-xr-x 3 abc abc   4096 Nov  1 17:42 riscv64gc-ysyxsoc
