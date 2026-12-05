@@ -23,7 +23,8 @@ available parallelism on this design.
 | T=1 prototype, GCC PGO + P7 (workload-specific) | 2.9758 | 4.29x | 1,510,403 | golden |
 
 The product point is the clang plain build: 3.904 s, 3.27x Verilator
-single-thread, 0.744x GSIM. T=1 source `model.cpp` sha
+single-thread, and 1.36x the GSIM wall (0.735x GSIM speed). T=1 source
+`model.cpp` sha
 `da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398`.
 
 ## 2. What was measured before writing parallel code
@@ -130,10 +131,9 @@ traffic and barrier cost make MT slower than the single-thread model (best
 work (0.780x). Removing the inbox RMW (bitmap), the field atomics (plain), or
 improving affinity does not change the verdict.
 
-The product remains the single-thread clang + P7 model at 3.904 s (2.79x
-Verilator single-thread with the same host reference; 3.27x against the
-12.76 s Verilator build in this A/B). GCC PGO remains a separate
-workload-specific release candidate at 2.976 s.
+The product remains the single-thread clang + P7 model at 3.904 s (3.27x
+against the 12.76 s Verilator build in this A/B; 1.36x the GSIM wall). GCC
+PGO remains a separate workload-specific release candidate at 2.976 s.
 
 If MT is revisited, the only plausible direction is a different execution
 model: coarse Verilator-style mtasks with few cross edges, replication of hot
@@ -193,8 +193,8 @@ The final gate was rebuilt from the merged `mt-lead` codegen:
   M3's independent 3-round median is 3.904 s.
 - T=2 skew model regenerated from the merged codegen (the M2 pre-bitmap model
   is not identical; the merged codegen adds the bitmap buffer path even in
-  poll mode). Clean full run: **4.952 s** (user 9.785; two rounds waited on
-  `build.lock`). Golden full image and 200k prefix (80 B
-  `1d40202d...`). M3's independent 3-round median is 5.002 s.
-- Merged-tree speedup 3.885/4.952 = **0.785x**; the verdict is unchanged.
+  poll mode). Clean full runs: **4.952 s** and **4.968 s** (user 9.785/9.812;
+  two earlier rounds waited on `build.lock`). Golden full image and 200k
+  prefix (80 B `1d40202d...`). M3's independent 3-round median is 5.002 s.
+- Merged-tree speedup 3.885/4.968 = **0.782x**; the verdict is unchanged.
 - M3's frozen A/B raw data: `bench/results/mt/final/ab-t2-skew/`.
