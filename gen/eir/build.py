@@ -185,12 +185,14 @@ def _raw_vars(ir):
         entry = {
             "id": var.id, "name": var.name, "width": var.width,
             "signed": var.signed, "kind": var.kind, "top": var.top,
-            "direction": var.direction,
         }
-        if var.init is not None and var.kind == "reg":
-            entry["init"] = var.init
-        if var.reset is not None:
-            entry["reset"] = var.reset
+        if var.top:
+            entry["direction"] = var.direction
+        if var.kind == "reg":
+            if var.init is not None:
+                entry["init"] = var.init
+            if var.reset is not None:
+                entry["reset"] = copy.deepcopy(var.reset)
         if var.array is not None:
             entry["array"] = copy.deepcopy(var.array)
         out.append(entry)
@@ -472,11 +474,25 @@ def main(argv=None):
     parser.add_argument("--policy", choices=POLICIES, default="cost")
     parser.add_argument("--max-expr-ops", type=int, default=64)
     parser.add_argument("--extract", default="")
+    parser.add_argument("--cost-budget", type=int)
+    parser.add_argument("--cost-max-fanout", type=int)
+    parser.add_argument("--cheap-max-fanout", type=int)
+    parser.add_argument("--cheap-max-size", type=int)
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
     doc = load_v1(args.ir)
+    params = {}
+    if args.cost_budget is not None:
+        params["cost_budget"] = args.cost_budget
+    if args.cost_max_fanout is not None:
+        params["cost_max_fanout"] = args.cost_max_fanout
+    if args.cheap_max_fanout is not None:
+        params["cheap_max_fanout"] = args.cheap_max_fanout
+    if args.cheap_max_size is not None:
+        params["cheap_max_size"] = args.cheap_max_size
     eir = build(doc, policy=args.policy, max_expr_ops=args.max_expr_ops,
-                extract=_parse_extract(args.extract))
+                extract=_parse_extract(args.extract),
+                params=params or None)
     write_eir(args.out, eir)
     if not args.quiet:
         stats = eir["stats"]
