@@ -56,9 +56,13 @@ def main():
         raise SystemExit(f"unknown keep outputs: {missing}")
 
     drivers = collections.defaultdict(list)
+    for entry in design.get("drivers", []):
+        drivers[entry["var"]].append(entry["op"])
     for op in ops:
         if op.get("dst") is not None:
             drivers[op["dst"]].append(op["id"])
+    for lst in drivers.values():
+        lst[:] = sorted(set(lst))
     reg_next = collections.defaultdict(list)
     mem_writes = collections.defaultdict(list)
     for op in ops:
@@ -68,8 +72,7 @@ def main():
             mem_writes[op["mem"]].append(op["id"])
 
     needed_ops = set()
-    needed_vars = set(keep_vars)
-    needed_vars |= {
+    needed_vars = {
         var["id"] for var in vars_
         if var.get("top") and var["kind"] == "input"
     }
