@@ -178,6 +178,8 @@ oversubscribed and marked). Three runs, median ns/barrier:
 | 4* | 4.0e6 | 4.0e6 | 11.7e3 | — | 15.9e3 |
 | 8* | 8.0e6 | 8.0e6 | 24.0e3 | — | 19.3e3 |
 
+The dissemination T=3 point is from `bench/results/mt/barrier/dissemination_run.csv`;
+the other columns are the medians of the three `run*.csv` files.
 `*` oversubscribed: 4 or 8 spinning threads on 3 cores. A pure spin barrier
 then waits for a scheduler time slice (~4 ms/barrier at T=4) and is unusable.
 The table is the strongest resource constraint of the design: **M2 must never
