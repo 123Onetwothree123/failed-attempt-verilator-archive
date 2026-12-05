@@ -277,6 +277,10 @@ Current prototype blockers (2026-12-05 15:40):
 - GSIM config removes NPC perf counters/log/trace/difftest because the GSIM
   backend does not support them. CPU hardware parameters otherwise match; cycle
   count and UART match the Verilator baseline exactly.
+- Observed at 15:26: a `tests/diff/run_diff.py` caller already held
+  `flock /home/abc/gsim-probe/build.lock` and the script took the same lock per
+  case, so the lock self-deadlocked. The stuck run was stopped externally.
+  Do not take the build lock inside a process that already holds it.
 
 ## 10. Done flag
 
