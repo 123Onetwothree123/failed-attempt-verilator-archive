@@ -1,13 +1,13 @@
 # MT design: measurements and selected scheme
 
-Date: 2026-12-05. Owner: M1. Worktree `/home/abc/gsim-sv-proto-m1`, branch
+Date: 2026-12-05/06. Owner: M1. Worktree `/home/abc/gsim-sv-proto-m1`, branch
 `m1-design`, base `47c82eb`. Scope: measurement and design only; no parallel
 model code. Inputs are the frozen Stage 2 code point
 (`out/eir/npc.eir.json` sha `6da3283d...`, `npc.groups.g320.json` sha
 `c152102b...`) and the frozen T=1 model regenerated from them (source sha
 `b8889a79...`).
 
-**Headline.** Option A is dead by construction (90 dependency levels, 90-115
+**Historical (g320, superseded by section 0).** Option A is dead by construction (90 dependency levels, 90-115
 barriers per settle phase even after wave merging). Option C has no
 parallelism (one weakly connected component). The contiguous slice design is
 1.20x at T=4 raw / 1.32x with the empty pre settle elided, but it leaves a
@@ -24,7 +24,188 @@ targets a later group and no active bit is ever left over (0/203,827 pre and
 post settle calls on the 200 k prefix; 0/1,514,230 on the full image). The
 pre-edge settle evaluates 3.3e-5 of all ops; the post-edge settle is 99.997%.
 
-## 1. What was measured and how
+## 0. Current baseline: maskor + g192 (2026-12-06)
+
+This section supersedes the g320/6.111 s study in sections 1-13. The Stage 4b
+default is `--activation maskor` + `--groups npc.groups.g192.json --cap 192`;
+the T=1 full-NPC baseline is **5.024 s** (Stage 4b gate, core 6). The g192
+artifact is sha `2b112c92...` (795 groups, 100 activity words). The generated
+default model from this branch is byte-identical to the Stage 4b g192 model
+(`cmp`, sha `3fb68096...`), and the 200 k prefix is golden.
+
+### 0.1 Model and profile
+
+| metric | g320 (old) | g192 (current) |
+|---|---:|---:|
+| groups / activity words | 518 / 65 | **795 / 100** |
+| value edges (unique group pairs) | 3,105 | **4,356** |
+| levels / max level width / max level ops | 90 / 24 / 6,680 | **91 / 26 / 4,352** |
+| weakly connected components | 1 | **2 (794 + 1)** |
+| max fanout / max fanin | 159 (g135) / 26 (g45) | **161 (g198) / 36 (g656)** |
+| static longest chain | 90 groups / 23,565 ops | 91 / 15,454 ops |
+| A (profile ops/cycle) | 25,082 | **21,494** (Stage 4b 21,549.8) |
+| active groups/cycle | 103.4 | **136.2** (Stage 4b 136.5) |
+| cross-group activation records/cycle | 215.6 | **271.3** |
+| cross-group (field, consumer) pairs | 12,346 | **14,593** |
+| fields with cross-group readers | 4,321 | **5,191** |
+| cross-group field reads | 23,092 | **24,553** |
+| reg / input activation edges | 1,314 / 147 | **1,687 / 184** |
+
+Settle structure on the full image: **1 pass for 100% of pre and post settle
+calls**, 0 leftover bits, 0 reverse activations; pre-edge 0.003% of ops,
+post-edge 99.997%. The full-image trace has 32,547,214,092 ops over 1,514,230
+steps = 21,494.2 ops/cycle.
+
+The profile model (`--activation maskor --profile-mt full`) records an edge
+only when `_t = (new != old)` is 1 in the maskor path. Verification: a branch
+model (`--activation branch --profile-mt full`, same g192) and the maskor model
+produce **identical count traces** on the 200 k prefix: cycles, phase,
+`n_edges`, `n_eval`, `n_left`, `ops_eval`, `eval_count` and `pair_count` all
+identical (`compare_traces.py`, PASS). The maskor activation semantics therefore
+match the branch path exactly.
+
+### 0.2 Calibration and barrier
+
+- `OP_NS = 0.1322 ns/op`, `PRE_NS = 111 ns/cycle`, `COMMIT_NS = 366 ns/cycle`
+  (Stage 4b 5.024 s target; pre/commit scaled from the Stage 3 phase split to
+  the faster host and the 100-word pre scan). Same-day core-3 T=1 run: see
+  `bench/results/mt/`; if it differs, scale `OP_NS` by the wall ratio.
+- Barrier T=4 dedicated (cores 3,4,5,8, spin+yield, 3-run median):
+  **215.2 ns** (0 ops), 615.6 ns (250 dummy ops); the model uses 215 ns.
+  T=2 100 ns, T=8 420 ns (extrapolated; T=8 needs 8 dedicated cores).
+- Verilator T=4 is unchanged at **7.01 s** (the corrected `--threads 4` build on
+  3,4,5,8). G3 is comfortably met.
+
+### 0.3 Block-cyclic rescan (K = number of runs)
+
+The g192 groups are split into K contiguous runs by group id; run `r` is owned
+by slice `r % T`. Each slice executes its groups in ascending global id. The
+scan uses the 200 k activation trace (20 k sampled cycles) and the calibrated
+costs above. `pre c1` is the empty pre settle elided with a serial commit;
+`pre c4` additionally divides the commit by 4.
+
+**T=4**
+
+| partition | passes 1/2/3/4/5/6/7+ (20k) | cross/phase | work ops | max/mean | idle | wall raw c1 | pre c1 | pre c4 | speedup raw | speedup pre c1 | speedup pre c4 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| K=8 | 865/10113/4297/4364/361/0/0 | 149 | 11830 | 1.55 | 0.00 | 4.28 | 3.79 | 3.37 | 1.17 | 1.33 | 1.49 |
+| K=16 | 1197/8954/6886/2342/599/19/3 | 160 | 9693 | 1.64 | 0.00 | 3.84 | 3.35 | 2.93 | 1.31 | 1.50 | 1.71 |
+| K=24 | 1542/9168/4801/2176/1601/578/134 | 145 | 11679 | 1.88 | 0.06 | 4.29 | 3.79 | 3.38 | 1.17 | 1.32 | 1.49 |
+| K=32 | 1425/8726/6897/1873/456/435/188 | 168 | 8338 | 1.31 | 0.00 | 3.58 | 3.09 | 2.68 | 1.40 | 1.63 | 1.88 |
+| K=48 | 1356/9202/5270/1733/1267/995/177 | 166 | 10769 | 1.59 | 0.00 | 4.12 | 3.62 | 3.21 | 1.22 | 1.39 | 1.57 |
+| K=64 | 2226/10344/5105/1363/883/68/11 | 175 | 8017 | 1.30 | 0.00 | 3.44 | 2.95 | 2.53 | 1.46 | 1.70 | 1.98 |
+| stratified_word | 3337/7590/4104/2900/1124/833/112 | 182 | 9595 | 1.32 | 0.00 | 3.85 | 3.35 | 2.94 | 1.31 | 1.50 | 1.71 |
+| active_bal | 976/12470/6554/0/0/0/0 | 109 | 13224 | 1.86 | 0.76 | 4.44 | 3.94 | 3.53 | 1.13 | 1.27 | 1.42 |
+
+**T=2**
+
+| partition | passes 1/2/3/4/5/6/7+ (20k) | cross/phase | work ops | max/mean | idle | wall raw c1 | pre c1 | pre c4 | speedup raw | speedup pre c1 | speedup pre c4 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| K=8 | 2553/8625/8594/147/81/0/0 | 93 | 14398 | 1.24 | 0.00 | 4.11 | 3.79 | 3.37 | 1.22 | 1.33 | 1.49 |
+| K=16 | 3324/10419/4356/1716/111/74/0 | 116 | 12572 | 1.11 | 0.00 | 3.73 | 3.41 | 3.00 | 1.35 | 1.47 | 1.68 |
+| K=24 | 2823/11899/4880/365/10/23/0 | 95 | 13346 | 1.22 | 0.00 | 3.87 | 3.55 | 3.14 | 1.30 | 1.41 | 1.60 |
+| K=32 | 8159/4015/3438/2127/729/1302/230 | 118 | 16519 | 1.09 | 0.00 | 4.54 | 4.23 | 3.81 | 1.11 | 1.19 | 1.32 |
+| K=48 | 4966/8309/4940/1506/201/76/2 | 114 | 11877 | 1.10 | 0.00 | 3.58 | 3.26 | 2.85 | 1.40 | 1.54 | 1.76 |
+| K=64 | 5329/12132/2407/66/66/0/0 | 117 | 11194 | 1.08 | 0.00 | 3.40 | 3.08 | 2.66 | 1.48 | 1.63 | 1.89 |
+| stratified_word | 5085/9132/1649/1958/1834/243/99 | 118 | 16438 | 1.16 | 0.00 | 4.52 | 4.20 | 3.79 | 1.11 | 1.20 | 1.33 |
+| active_bal | 1121/18879/0/0/0/0/0 | 95 | 16732 | 1.22 | 0.00 | 4.52 | 4.20 | 3.78 | 1.11 | 1.20 | 1.33 |
+
+**T=8**
+
+| partition | passes 1/2/3/4/5/6/7+ (20k) | cross/phase | work ops | max/mean | idle | wall raw c1 | pre c1 | pre c4 | speedup raw | speedup pre c1 | speedup pre c4 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| K=8 | 865/10008/4434/4349/344/0/0 | 151 | 10357 | 2.85 | 0.78 | 5.13 | 4.32 | 3.91 | 0.98 | 1.16 | 1.29 |
+| K=16 | 870/7215/7226/1270/2689/582/148 | 183 | 7790 | 2.13 | 0.74 | 4.83 | 4.02 | 3.61 | 1.04 | 1.25 | 1.39 |
+| K=24 | 1024/10857/3613/1504/2151/719/132 | 189 | 7687 | 2.48 | 0.61 | 4.66 | 3.86 | 3.44 | 1.08 | 1.30 | 1.46 |
+| K=32 | 720/9364/5886/2775/1132/94/29 | 191 | 6426 | 2.02 | 0.33 | 4.38 | 3.58 | 3.16 | 1.15 | 1.40 | 1.59 |
+| K=48 | 1211/7157/7096/1969/1226/1150/191 | 190 | 7503 | 2.47 | 0.39 | 4.74 | 3.94 | 3.52 | 1.06 | 1.28 | 1.43 |
+| K=64 | 1100/8102/7704/2120/867/91/16 | 202 | 5305 | 1.68 | 0.00 | 4.13 | 3.33 | 2.91 | 1.22 | 1.51 | 1.72 |
+| stratified_word | 1639/8600/4892/2486/1760/462/161 | 200 | 6737 | 2.15 | 0.63 | 4.49 | 3.69 | 3.27 | 1.12 | 1.36 | 1.53 |
+| active_bal | 745/7502/7755/3996/2/0/0 | 182 | 9047 | 2.33 | 0.76 | 4.92 | 4.11 | 3.70 | 1.02 | 1.22 | 1.36 |
+
+Observations:
+
+- The g192 optimum moved from K=32 (g320) to **K=64** at T=4: raw 3.44 s
+  (1.46x), pre-elided 2.95 s (**1.70x**), commit4 pre-elided 2.53 s
+  (**1.98x**). Work is 8,017 ops/cycle, max/mean 1.30, zero idle phases,
+  174.8 cross activations/phase. Passes are 1/2/3/4/5/6/7+ =
+  2226/10344/5105/1363/883/68/11.
+- K=32 is close (pre 3.09 s / 1.63x, commit4 pre 2.68 s / 1.88x); K=48 is
+  worse (pre 3.62 s / 1.39x). The K curve is not monotonic; K=64 is the best of
+  the requested set. T=2 and T=8 also select K=64 (T=2 pre 3.08 s / 1.63x;
+  T=8 pre 3.33 s / 1.51x). T=4 is the best thread count.
+- Stratified word round-robin (K=1 word) is 3.35 s pre / 1.50x at T=4, worse
+  than K=64; the contiguous active-balanced partition is 3.94 s pre / 1.27x.
+- The g192 groups are smaller, so cross-slice traffic is higher than g320:
+  K=64 T=4 has **3,835 cross-slice fields** (3,808 <=64-bit, 25 class-1,
+  2 wide 138/1017) and 174.8 cross activations/phase, versus 1,950 fields for
+  the contiguous T=4 partition and 142/3,169 for the g320 K=32 candidate. The
+  unmodelled cache-line cost is the main reason the 1.70x/1.98x are optimistic.
+
+| partition | cross fields | <=64-bit | class-1 | wide >128 | field reads |
+|---|---:|---:|---:|---:|---:|
+| K=64 T=4 | 3835 | 3808 | 25 | 2 | 9768 |
+| K=64 T=2 | 2810 | 2784 | 24 | 2 | 6397 |
+| K=64 T=8 | 4123 | 4096 | 25 | 2 | 11010 |
+| contiguous T=4 | 1950 | 1943 | 5 | 2 | 5585 |
+
+### 0.4 Selected owner map (published for M2)
+
+- Rule: 64 contiguous runs by group id; run `r` -> slice `r % 4`. Run sizes are
+  12-13 groups (795 = 27 x 13 + 37 x 12); slice group counts 199/199/199/198.
+  Static ops per slice 31.7/31.7/31.4/31.7 k (1.1% spread).
+- Files: `bench/mt/partitions.json` (T=2/4/8 owner arrays, `n_groups=795`),
+  `bench/results/mt/owner_map_t4_k64.json` and `.txt`, and
+  `bench/results/mt/partition_sim.json` `final_candidates`.
+- Owner SHA-256 (T=4, 795 bytes): `ddfdb34a86b0cd10421916761a383ed4ef20b77c8915c994c5861a51334590e6`.
+- M2 should pass the **owner array**, not a K number: M2's
+  `--partition blockcyclic` treats its argument as run *length*, while the M1
+  scan's K is the number of runs. Use
+  `--partition bench/mt/partitions.json` (or the owner JSON) so the two agree.
+- Prediction (commit serial): raw 3.44 s (1.46x vs 5.024 s), pre-elided 2.95 s
+  (1.70x); commit4: raw 3.03 s (1.66x), pre-elided 2.53 s (1.98x). G2
+  (T=4 <= 3.4 s) is met with the pre-elision or a parallel commit; the raw
+  serial-commit point misses by 1.3%. G3 is met against Verilator 7.01 s.
+- Risk: the cross-edge cache-line cost is not in the wall; at 174.8
+  activations/phase and 3,835 cross fields, one real cross-slice edge must be
+  prototyped before M2 commits. A 5 ns/edge marginal cost adds 0.87 us/phase
+  (~1.3 s over the image), which would erase the G2 margin.
+
+Reproduce the g192 profile and scan:
+
+```sh
+# default model (byte-identical to the Stage 4b g192 model)
+python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
+  --groups out/eir/npc.groups.g192.json --cap 192 \
+  --out out/mt/model_g192_default --dirty-regs --activation maskor
+# profile model: maskor + value-change edges
+python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
+  --groups out/eir/npc.groups.g192.json --cap 192 \
+  --out out/mt/model_g192_prof_maskor --dirty-regs --activation maskor \
+  --profile-mt full
+g++ -O3 -std=c++17 -I out/mt/model_g192_prof_maskor \
+  out/mt/model_g192_prof_maskor/model.cpp bench/npc_main.cpp \
+  -o out/mt/npc_g192_prof_maskor
+taskset -c 9 env GSIM_MT_TRACE=out/mt/g192_trace_prefix_200k.bin \
+  GSIM_MT_MODE=full ./out/mt/npc_g192_prof_maskor <image> 200000
+taskset -c 9 env GSIM_MT_TRACE=out/mt/g192_trace_full_count.bin \
+  GSIM_MT_MODE=count ./out/mt/npc_g192_prof_maskor <image> 2000000
+taskset -c 9 python3 bench/mt/dag.py --eir out/eir/npc.eir.json \
+  --groups out/eir/npc.groups.g192.json --cap 192 \
+  --out bench/results/mt/dag_g192.json
+taskset -c 9 python3 bench/mt/sim_partition.py \
+  --dag bench/results/mt/dag_g192.json \
+  --full-trace out/mt/g192_trace_full_count.bin \
+  --prefix-trace out/mt/g192_trace_prefix_200k.bin \
+  --out bench/results/mt/partition_sim.json --sample 20000 --extended \
+  --op-ns 0.1322 --pre-ns 111 --commit-ns 366
+```
+
+## 1. What was measured and how (g320 study, historical)
+
+Sections 1-13 describe the g320 measurements made before the Stage 4b
+baseline switch. The current g192 numbers are in section 0. The g192 raw files
+are `bench/results/mt/*_g192*`; the g320 files keep their original names.
 
 | # | artifact | script / command | raw data |
 |---|---|---|---|
