@@ -25,11 +25,14 @@ from gen import codegen, interp, ir as ir_mod
 
 
 def _value(seed, name, epoch, width):
-    h = hashlib.sha256(("%d:%s:%d" % (seed, name, epoch)).encode()).digest()
-    v = int.from_bytes(h[:8], "little")
-    if width >= 64:
-        return v
-    return v & ((1 << width) - 1)
+    lanes = max(1, (width + 63) // 64)
+    value = 0
+    for i in range(lanes):
+        h = hashlib.sha256(("%d:%s:%d:%d" % (seed, name, epoch, i)).encode())
+        value |= int.from_bytes(h.digest()[:8], "little") << (64 * i)
+    if width >= 1:
+        value &= (1 << width) - 1
+    return value
 
 
 def _top_inputs(ir):
@@ -61,6 +64,12 @@ def _plan(ir, cycles, seed, hold):
     return actions
 
 
+def _trace_value(value, width):
+    lanes = max(1, (width + 63) // 64)
+    value &= (1 << width) - 1 if width > 0 else 0
+    return "0x%0*x" % (lanes * 16, value)
+
+
 def _interp_trace(ir, actions):
     it = interp.Interp(ir)
     out_buf = StringIO()
@@ -75,8 +84,10 @@ def _interp_trace(ir, actions):
             else:
                 parts = ["cycle %d" % it.cycle]
                 for vid in ir.outputs:
-                    parts.append("%s=%d" % (ir.var(vid).name,
-                                            it.read_output(vid)))
+                    var = ir.var(vid)
+                    parts.append("%s=%s" % (var.name,
+                                            _trace_value(it.read_output(vid),
+                                                         var.width)))
                 parts.append("finished=%d" % (1 if it.finished else 0))
                 trace.append(" ".join(parts))
     return trace, out_buf.getvalue(), err_buf.getvalue()
@@ -86,7 +97,11 @@ def _write_plan(path, actions):
     with open(path, "w") as f:
         for kind, v, value in actions:
             if kind == "set":
-                f.write("set %s %d\n" % (v.name, value))
+                lanes = max(1, (v.width + 63) // 64)
+                words = []
+                for i in range(lanes):
+                    words.append("%x" % ((value >> (64 * i)) & ((1 << 64) - 1)))
+                f.write("setx %s %s\n" % (v.name, " ".join(words)))
             elif kind == "step":
                 f.write("step\n")
             else:

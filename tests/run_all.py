@@ -37,18 +37,30 @@ def compile_model(ir_path, out_dir, extra=None, profile=False):
 
 
 def check_unsupported():
-    ir_path = os.path.join(ROOT, "tests", "unsupported.ir.json")
-    work = tempfile.mkdtemp(prefix="gsim-unsup-", dir="/tmp/opencode")
-    binary = compile_model(ir_path, work)
-    plan = os.path.join(work, "empty.plan")
-    open(plan, "w").close()
-    proc = subprocess.run([binary, plan], stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, text=True, encoding="latin-1")
-    ok = proc.returncode != 0 and "unsupported" in proc.stderr
-    if not ok:
-        print("FAIL unsupported: rc=%d stderr=%r" % (proc.returncode, proc.stderr))
-    else:
-        print("PASS unsupported aborts at construction")
+    cases = [("tests/unsupported.ir.json", "test construct"),
+             ("tests/unsupported_ref.ir.json", "boom ref")]
+    ok = True
+    for rel, needle in cases:
+        ir_path = os.path.join(ROOT, rel)
+        work = tempfile.mkdtemp(prefix="gsim-unsup-", dir="/tmp/opencode")
+        try:
+            binary = compile_model(ir_path, work)
+        except subprocess.CalledProcessError:
+            print("FAIL unsupported: generation/compile failed for %s" % rel)
+            ok = False
+            continue
+        plan = os.path.join(work, "empty.plan")
+        open(plan, "w").close()
+        proc = subprocess.run([binary, plan], stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True,
+                              encoding="latin-1")
+        good = proc.returncode != 0 and needle in proc.stderr
+        if not good:
+            print("FAIL unsupported: %s rc=%d stderr=%r"
+                  % (rel, proc.returncode, proc.stderr))
+            ok = False
+        else:
+            print("PASS unsupported aborts at construction: %s" % rel)
     return ok
 
 

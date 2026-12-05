@@ -46,11 +46,21 @@ class GsimModel {
   uint64_t cycle() const;
   bool finished() const;
 
-  void set_<name>(uint64_t v);   // one pair per top-level input
+  // width <= 64, one pair per top-level input
+  void set_<name>(uint64_t v);
   uint64_t get_<name>() const;
-  uint64_t get_<name>() const;   // one getter per top-level output
+  uint64_t get_<name>() const;   // width <= 64 top-level output
+
+  // width > 64, little-endian 64-bit lanes
+  void set_<name>(const std::array<uint64_t, GSIM_LANES>& v);
+  std::array<uint64_t, GSIM_LANES> get_<name>() const;
 };
 ```
+
+Values up to 64 bits use `uint64_t`, 65..128 bits use `unsigned __int128`,
+and wider values use a fixed-lane `GsimWide` whose `GSIM_LANES` is
+`ceil(max_width/64)`. Every result is masked to its IR width; signed
+compare/div/rem sign-extend from the operand width.
 
 `step()` performs one full clock cycle with three phases:
 
@@ -75,8 +85,9 @@ A top port's C++ identifier is derived from its IR `name`:
 - a C++ keyword is prefixed with `v_`;
 - collisions are resolved by appending `_1`, `_2`, ... in `outputs` order.
 
-`outputs` order defines the accessor order. Ports of width > 64 are rejected at
-construction (see Limitations).
+`outputs` order defines the accessor order. A port wider than 64 bits uses the
+`std::array<uint64_t, GSIM_LANES>` accessors; only `ceil(width/64)` lanes are
+meaningful and the upper lanes are zero.
 
 ### Harness helpers
 
@@ -87,17 +98,22 @@ also exposes:
 int gsim_port_count();
 const char* gsim_port_name(int i);
 bool gsim_port_is_input(int i);
-uint64_t gsim_port_get(const GsimModel& m, int i);
-void gsim_port_set(GsimModel& m, int i, uint64_t v);
+int gsim_port_lane_count(int i);       // ceil(width/64), >= 1
+uint64_t gsim_port_get_lane(const GsimModel& m, int i, int lane);
+void gsim_port_set_lanes(GsimModel& m, int i, const uint64_t* lanes, int n);
+uint64_t gsim_port_get(const GsimModel& m, int i);  // low 64-bit word
+void gsim_port_set(GsimModel& m, int i, uint64_t v); // low 64-bit word
 ```
 
-Ports are listed in `outputs` order. `gen/synth_main.cpp` uses these helpers to
-drive a textual plan (`set <name> <value>`, `step [n]`, `print`).
+Ports are listed in `outputs` order. `gen/synth_main.cpp` uses the lane helpers
+to drive a textual plan (`setx <name> <lane0> <lane1> ...`, `step [n]`,
+`print`). The low-word `gsim_port_get` / `gsim_port_set` pair is what the G4
+trace driver uses.
 
 ## Mapping from IR to the model
 
 - Values with readers outside their supernode, plus top-output drivers, become
-  `uint64_t` fields; other values are supernode locals.
+  fields of the value's width class; other values are supernode locals.
 - A supernode has one active bit. Bits are packed 8 per `uint8_t` word; the
   fast path is `if (active_[w]) { uint8_t f = active_[w]; active_[w] = 0; ... }`.
   Groups are topologically ordered, so a successor is always in a later group,
@@ -106,12 +122,15 @@ drive a textual plan (`set <name> <value>`, `step [n]`, `print`).
   Group-local values are not compared.
 - `reg_next` writes a persistent per-register next-state buffer; commit compares
   old and new and activates the `var` ops that read the register.
-- `mem_read` reads a `std::vector<uint64_t>`; `mem_write` writes a persistent
-  per-op enable/address/data buffer; commit applies writes in op-id order and
-  activates every `mem_read` of the written memory.
+- `mem_read` reads a `std::vector` of the memory's width class; `mem_write`
+  writes a persistent per-op enable/address/data buffer; commit applies writes
+  in op-id order and activates every `mem_read` of the written memory.
 - `fwrite` / `display` compute into a persistent per-op string buffer; commit
-  emits it. `fd == 2` goes to stderr, everything else to stdout.
-- `unsupported` makes the constructor print the reason and `abort()`.
+  emits it. An `fwrite` `enable` op gates the buffer. `fd == 2` goes to stderr,
+  everything else to stdout.
+- `unsupported` makes the constructor print the reason and `abort()`. An op
+  that consumes an unsupported value is generated against a zero literal so
+  codegen still succeeds, but construction still aborts with the G1 reason.
 
 ## Profile counters
 
@@ -134,7 +153,8 @@ python3 tests/run_all.py
 Runs every fixture in `tests/fixtures/` with `--max-supernode 1` (off) and 35
 (on), compares the generated model against `gen/interp.py` cycle by cycle, runs
 the dormant-branch fixture with a 20-cycle input hold (and `--profile`), and
-checks that `tests/unsupported.ir.json` aborts at construction.
+checks that `tests/unsupported.ir.json` and `tests/unsupported_ref.ir.json`
+abort at construction with the G1 reason.
 
 Per-fixture manual run:
 
@@ -157,11 +177,20 @@ python3 gen/run_synth.py --ir tests/fixtures/dormant.ir.json --hold 20 \
 | `bits.ir.json` | slice, shl/shr/sar, concat, zext/sext, replicate |
 | `dormant.ir.json` | long-dormant gated branch, activity propagation |
 | `side_effect.ir.json` | `%c` display, `%x` fwrite to fd 2, `finish` |
+| `wide_65.ir.json` | 65-bit add/sub/bitwise/shift/sar/mux/concat/slice/compare/mul/reg/mem |
+| `wide_71.ir.json` | same at 71 bits |
+| `wide_128.ir.json` | same at 128 bits (u128 path) plus wide concat/replicate |
+| `wide_129.ir.json` | same at 129 bits (fixed-lane path) |
+| `wide_1017.ir.json` | same at 1017 bits (16 lanes) |
 
 ## Limitations
 
-- Width > 64 is rejected (no silent truncation). The interpreter supports
-  arbitrary widths, so it remains the oracle for future multi-word work.
-- `concat` / `replicate` whose total width exceeds 64 are therefore rejected
-  with the rest of the wide ops.
+- All pure IR ops (add/sub/mul/div/mod/bitwise/shift/sar/compare/logical/
+  reduction/mux/concat/slice/sext/zext/replicate) support widths above 64.
+- An `fwrite`/`display` format argument wider than 64 bits is rejected at
+  construction (G1 only emits `%c` with an 8-bit argument today).
+- A `mem_read`/`mem_write` address wider than 64 bits is rejected at
+  construction.
+- `unsupported` ops are never silently truncated: construction aborts and
+  prints every reason.
 - Only the top ports listed in `outputs` get accessors.
