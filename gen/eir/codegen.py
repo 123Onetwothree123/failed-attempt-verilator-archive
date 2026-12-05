@@ -56,6 +56,14 @@ def _arr_of(c):
     return "fvW%d_" % c
 
 
+def _arr_a_of(c):
+    if c == 0:
+        return "fv64a_"
+    if c == 1:
+        return "fv128a_"
+    return "fvW%da_" % c
+
+
 def _zero_of(c):
     if c <= 1:
         return "0"
@@ -292,7 +300,8 @@ def _load_groups(path, eir, cap):
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
-                 settle_words=_WORDS_PER_FUNC, profile_mt="none"):
+                 settle_words=_WORDS_PER_FUNC, profile_mt="none",
+                 threads=1, partition="auto", absorb="defer"):
         self.eir = eir
         self.profile = profile
         self.profile_mt = profile_mt
@@ -305,6 +314,14 @@ class _Model:
         self.n_groups = len(groups)
         self.n_words = max(1, (self.n_groups + _ACTIVE_WIDTH - 1) //
                            _ACTIVE_WIDTH)
+        self.threads = int(threads)
+        self.partition = partition
+        self.absorb = absorb
+        self.mt = self.threads > 1
+        if self.mt and profile_mt != "none":
+            raise ValueError("--profile-mt requires --threads 1")
+        if self.mt and profile:
+            raise ValueError("--profile requires --threads 1")
         self.unsupported = []
 
         self._index_vars()
@@ -312,6 +329,8 @@ class _Model:
         self._index_consumers()
         self._validate_group_order()
         self._choose_inline()
+        if self.mt:
+            self._assign_partition()
         self._index_fields()
         self._index_regs()
         self._index_mems()
@@ -525,17 +544,200 @@ class _Model:
 
     def _index_fields(self):
         counts = {}
+        acounts = {}
         self.field_idx = {}
+        self.field_aidx = {}
         for n in self.eir.nodes:
             nid = n["id"]
             if n["kind"] in ("input", "reg"):
                 continue
             if self.field.get(nid):
                 c = self.node_cls[nid]
-                idx = counts.get(c, 0)
-                counts[c] = idx + 1
-                self.field_idx[nid] = (c, idx)
+                if self.mt and self.field_atomic.get(nid, False):
+                    idx = acounts.get(c, 0)
+                    acounts[c] = idx + 1
+                    self.field_aidx[nid] = (c, idx)
+                else:
+                    idx = counts.get(c, 0)
+                    counts[c] = idx + 1
+                    self.field_idx[nid] = (c, idx)
         self.n_fields = counts
+        self.n_fields_a = acounts if self.mt else {}
+
+    def _partition_auto(self):
+        path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(
+                os.path.abspath(__file__)))),
+            "bench", "mt", "partitions.json")
+        if os.path.isfile(path):
+            obj = _load_json(path)
+            if int(obj.get("n_groups", -1)) == self.n_groups:
+                tab = obj.get("default", obj.get("active_bal", {}))
+                key = str(self.threads)
+                if key in tab:
+                    sub = tab[key]
+                    if isinstance(sub, dict):
+                        if "owner" in sub:
+                            return [int(x) for x in sub["owner"]]
+                        return self._ranges_owner(sub["ranges"])
+                    return self._ranges_owner(sub)
+        n_words = self.n_words
+        weights = []
+        for w in range(n_words):
+            total = 0
+            for gid in range(w * _ACTIVE_WIDTH,
+                             min(self.n_groups, (w + 1) * _ACTIVE_WIDTH)):
+                total += self.group_ops(gid)
+            weights.append(total)
+        t = self.threads
+        inf = float("inf")
+        dp = [[inf] * (n_words + 1) for _ in range(t + 1)]
+        cut = [[0] * (n_words + 1) for _ in range(t + 1)]
+        dp[0][0] = 0.0
+        for k in range(1, t + 1):
+            for i in range(k, n_words + 1):
+                seg = 0
+                for j in range(i - 1, k - 2, -1):
+                    seg += weights[j]
+                    val = max(dp[k - 1][j], seg)
+                    if val < dp[k][i]:
+                        dp[k][i] = val
+                        cut[k][i] = j
+        bounds = [n_words]
+        i = n_words
+        for k in range(t, 0, -1):
+            i = cut[k][i]
+            bounds.append(i)
+        bounds.reverse()
+        ranges = [[a * _ACTIVE_WIDTH, min(self.n_groups, b * _ACTIVE_WIDTH)]
+                  for a, b in zip(bounds, bounds[1:])]
+        return self._ranges_owner(ranges)
+
+    def _ranges_owner(self, ranges):
+        if len(ranges) != self.threads:
+            raise ValueError("partition has %d ranges for %d threads"
+                             % (len(ranges), self.threads))
+        owner = [0] * self.n_groups
+        expect = 0
+        for q, r in enumerate(ranges):
+            lo, hi = int(r[0]), int(r[1])
+            if lo != expect or hi < lo or hi > self.n_groups:
+                raise ValueError("partition ranges must cover groups in order")
+            for gid in range(lo, hi):
+                owner[gid] = q
+            expect = hi
+        if expect != self.n_groups:
+            raise ValueError("partition ranges do not cover all groups")
+        return owner
+
+    def _partition_file_default(self, tab):
+        key = str(self.threads)
+        if key not in tab:
+            raise ValueError("partition table has no entry for T=%d"
+                             % self.threads)
+        sub = tab[key]
+        if isinstance(sub, dict):
+            if "owner" in sub:
+                return [int(x) for x in sub["owner"]]
+            return self._ranges_owner(sub["ranges"])
+        return self._ranges_owner(sub)
+
+    def _partition_named(self, name):
+        path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(
+                os.path.abspath(__file__)))),
+            "bench", "mt", "partitions.json")
+        obj = _load_json(path)
+        if int(obj.get("n_groups", -1)) != self.n_groups:
+            raise ValueError("partition table is for %s groups, not %d"
+                             % (obj.get("n_groups"), self.n_groups))
+        return self._partition_file_default(obj[name])
+
+    def _assign_partition(self):
+        spec = self.partition
+        if spec == "auto":
+            owner = self._partition_auto()
+        elif spec in ("active_bal", "blockcyclic"):
+            owner = self._partition_named(spec)
+        else:
+            obj = _load_json(spec)
+            if isinstance(obj, list):
+                owner = [int(x) for x in obj]
+            elif isinstance(obj, dict) and "owner" in obj:
+                owner = [int(x) for x in obj["owner"]]
+            elif isinstance(obj, dict) and "ranges" in obj:
+                owner = self._ranges_owner(obj["ranges"])
+            elif isinstance(obj, dict) and str(self.threads) in obj:
+                owner = self._partition_file_default(obj)
+            else:
+                raise ValueError("unrecognised partition file: %s" % spec)
+            if len(owner) != self.n_groups:
+                raise ValueError("partition owner length %d != %d groups"
+                                 % (len(owner), self.n_groups))
+            if any(x < 0 or x >= self.threads for x in owner):
+                raise ValueError("partition owner value out of range")
+        self.owner = owner
+        self.slice_groups = [[] for _ in range(self.threads)]
+        for gid in range(self.n_groups):
+            self.slice_groups[self.owner[gid]].append(gid)
+        self.slice_runs = []
+        for q in range(self.threads):
+            gs = self.slice_groups[q]
+            if not gs:
+                raise ValueError("partition slice %d has no groups" % q)
+            runs = []
+            lo = gs[0]
+            prev = gs[0]
+            for gid in gs[1:]:
+                if gid != prev + 1:
+                    runs.append([lo, prev + 1])
+                    lo = gid
+                prev = gid
+            runs.append([lo, prev + 1])
+            self.slice_runs.append(runs)
+        self.slice_ranges = self.slice_runs
+        self.slice_words = []
+        for q in range(self.threads):
+            words = sorted({gid // _ACTIVE_WIDTH
+                            for gid in self.slice_groups[q]})
+            self.slice_words.append(words)
+        self.inbox_live = [[False] * self.threads
+                           for _ in range(self.threads)]
+        self.inbox_words = [[set() for _ in range(self.threads)]
+                            for _ in range(self.threads)]
+        self.field_atomic = {}
+        self.cross_fields = []
+        self.cross_pairs = 0
+        for n in self.eir.nodes:
+            nid = n["id"]
+            if not self.field.get(nid) or n["kind"] in ("input", "reg"):
+                continue
+            wg = self.group_of_node[nid]
+            wo = self.owner[wg]
+            atomic = False
+            for ckind, cid in self.consumers.get(nid, []):
+                cg = self._consumer_group(ckind, cid)
+                co = self.owner[cg]
+                if co != wo:
+                    atomic = True
+                    self.cross_pairs += 1
+                    self.inbox_live[wo][co] = True
+                    self.inbox_words[wo][co].add(cg // _ACTIVE_WIDTH)
+            self.field_atomic[nid] = atomic
+            if atomic:
+                self.cross_fields.append(nid)
+        self.poll_lists = []
+        for q in range(self.threads):
+            items = []
+            for w in self.slice_words[q]:
+                ps = [p for p in range(self.threads)
+                      if w in self.inbox_words[p][q]]
+                items.append((w, ps))
+            self.poll_lists.append(items)
+        self.n_inbox = (self.n_words + 7) // 8
+        self.n_inbox_pad = ((self.n_inbox + 7) // 8) * 8
+        self.n_words_pad = ((self.n_words + 7) // 8) * 8
+
 
     def _index_regs(self):
         eir = self.eir
@@ -650,8 +852,16 @@ class _Model:
             words = {}
             for tg in self.reg_readers.get(nid, []):
                 tw = tg // _ACTIVE_WIDTH
-                words[tw] = words.get(tw, 0) | (1 << (tg % _ACTIVE_WIDTH))
-            enc = [(tw << 8) | mask for tw, mask in sorted(words.items())]
+                if self.mt:
+                    key = (self.owner[tg], tw)
+                else:
+                    key = tw
+                words[key] = words.get(key, 0) | (1 << (tg % _ACTIVE_WIDTH))
+            if self.mt:
+                enc = [((q << 16) | (tw << 8) | mask)
+                       for (q, tw), mask in sorted(words.items())]
+            else:
+                enc = [(tw << 8) | mask for tw, mask in sorted(words.items())]
             self.reg_act[nid] = enc
 
     def _compute_stats(self):
@@ -708,6 +918,29 @@ class _Model:
             "C": cross,
             "C_state": cross_state,
         })
+        if self.mt:
+            cls_count = {}
+            for nid in self.cross_fields:
+                c = self.node_cls[nid]
+                cls_count[str(c)] = cls_count.get(str(c), 0) + 1
+            self.stats["mt"] = {
+                "threads": self.threads,
+                "absorb": self.absorb,
+                "ranges": self.slice_ranges,
+                "owner": self.owner,
+                "poll": [[[w, ps] for (w, ps) in items]
+                         for items in self.poll_lists],
+                "slice_static_ops": [
+                    sum(self.group_ops(gid) for gid in gs)
+                    for gs in self.slice_groups],
+                "slice_groups": [len(gs) for gs in self.slice_groups],
+                "cross_fields": len(self.cross_fields),
+                "cross_pairs": self.cross_pairs,
+                "cross_field_classes": cls_count,
+                "inbox_live": self.inbox_live,
+                "n_inbox_words": self.n_inbox,
+                "n_inbox_pad": self.n_inbox_pad,
+            }
 
     def group_of(self, kind, ident):
         if kind == "node":
@@ -764,6 +997,7 @@ class _Emitter:
         self._group_cand = {}
         self.cse_locals = 0
         self.cse_saved = 0
+        self.mt_q = 0
 
     def _load_helpers(self):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -886,6 +1120,35 @@ class _Emitter:
             return "gs_w_nonzero(%s)" % expr
         return "((%s) != 0)" % expr
 
+    def _field_is_atomic(self, nid):
+        return self.m.mt and self.m.field_atomic.get(nid, False)
+
+    def _field_read(self, nid):
+        m = self.m
+        if self._field_is_atomic(nid):
+            c, idx = m.field_aidx[nid]
+            return "%s[%d].load(std::memory_order_relaxed)" % (
+                _arr_a_of(c), idx)
+        c, idx = m.field_idx[nid]
+        return "%s[%d]" % (_arr_of(c), idx)
+
+    def _field_write(self, nid, val):
+        m = self.m
+        if self._field_is_atomic(nid):
+            c, idx = m.field_aidx[nid]
+            return "%s[%d].store(%s, std::memory_order_relaxed)" % (
+                _arr_a_of(c), idx, val)
+        c, idx = m.field_idx[nid]
+        return "%s[%d] = %s" % (_arr_of(c), idx, val)
+
+    def _field_ref(self, nid):
+        m = self.m
+        if self._field_is_atomic(nid):
+            c, idx = m.field_aidx[nid]
+            return _arr_a_of(c), idx
+        c, idx = m.field_idx[nid]
+        return _arr_of(c), idx
+
     def _read_node(self, nid, ctx=None, cond=False):
         m = self.m
         n = self.eir.node(nid)
@@ -898,8 +1161,7 @@ class _Emitter:
         if m.inlined.get(nid):
             return self._compute(n["expr"], ctx, cond)
         if m.field.get(nid):
-            c, idx = m.field_idx[nid]
-            return "%s[%d]" % (_arr_of(c), idx)
+            return self._field_read(nid)
         return "l%d" % nid
 
     def _read_tree(self, t, ctx=None, cond=False):
@@ -1162,6 +1424,9 @@ class _Emitter:
         raise ValueError("unknown tree op %r" % name)
 
     def _activate_lines(self, gid, targets):
+        m = self.m
+        if m.mt:
+            return self._mt_activate_lines(gid, targets)
         cw = gid // _ACTIVE_WIDTH
         same = 0
         words = {}
@@ -1172,7 +1437,7 @@ class _Emitter:
             else:
                 words[tw] = words.get(tw, 0) | (1 << (tg % _ACTIVE_WIDTH))
         out = []
-        if self.m.profile_mt != "none":
+        if m.profile_mt != "none":
             for tg in targets:
                 out.append("mt_edge(%d, %d);" % (gid, tg))
         if same:
@@ -1181,7 +1446,45 @@ class _Emitter:
             out.append("active_[%d] |= 0x%02X;" % (tw, words[tw]))
         return out
 
+    def _mt_activate_lines(self, gid, targets):
+        m = self.m
+        q = self.mt_q
+        cw = gid // _ACTIVE_WIDTH
+        same = 0
+        words = {}
+        cross = {}
+        for tg in targets:
+            tw = tg // _ACTIVE_WIDTH
+            bit = 1 << (tg % _ACTIVE_WIDTH)
+            ow = m.owner[tg]
+            if ow == q:
+                if tw == cw:
+                    same |= bit
+                else:
+                    words[tw] = words.get(tw, 0) | bit
+            else:
+                key = (ow, tg // 64)
+                cross[key] = cross.get(key, 0) | (1 << (tg % 64))
+        out = []
+        if same:
+            out.append("f |= 0x%02X;" % same)
+        for tw in sorted(words):
+            out.append("myact_[%d][%d] |= 0x%02X;" % (q, tw, words[tw]))
+        for (ow, wi) in sorted(cross):
+            out.append("inbox_[%d][%d][%d].fetch_or(0x%016XULL, "
+                       "std::memory_order_release); ++cross;"
+                       % (q, ow, wi, cross[(ow, wi)]))
+        return out
+
     def _set_active_lines(self, targets):
+        m = self.m
+        if m.mt:
+            words = {}
+            for tg in targets:
+                key = (m.owner[tg], tg // _ACTIVE_WIDTH)
+                words[key] = words.get(key, 0) | (1 << (tg % _ACTIVE_WIDTH))
+            return ["myact_[%d][%d] |= 0x%02X;" % (q, w, mask)
+                    for (q, w), mask in sorted(words.items())]
         words = {}
         for tg in targets:
             tw = tg // _ACTIVE_WIDTH
@@ -1219,9 +1522,16 @@ class _Emitter:
                 lines.extend(ctx.pre)
             if m.dirty_regs:
                 lines.append("reg_next_buf%d_[%d] = %s;" % (c, idx, val))
-                lines.append("if (!dp%d_[%d]) { dp%d_[%d] = 1; "
-                             "dr%d_[nd%d_++] = %d; }"
-                             % (c, idx, c, idx, c, c, idx))
+                if m.mt:
+                    q = self.mt_q
+                    lines.append(
+                        "if (!dp%d_[%d][%d]) { dp%d_[%d][%d] = 1; "
+                        "dr%d_[%d][nd%d_[%d]++] = %d; }"
+                        % (c, q, idx, c, q, idx, c, q, c, q, idx))
+                else:
+                    lines.append("if (!dp%d_[%d]) { dp%d_[%d] = 1; "
+                                 "dr%d_[nd%d_++] = %d; }"
+                                 % (c, idx, c, idx, c, c, idx))
             else:
                 lines.append("reg_next_buf%d_[%d] = %s;" % (c, idx, val))
             return
@@ -1239,11 +1549,12 @@ class _Emitter:
             if ctx is not None:
                 lines.extend(ctx.pre)
             if m.field.get(nid):
-                c, fi = m.field_idx[nid]
                 lines.append("{ uint64_t _a = %s;" % addr)
-                lines.append("  %s _n = %s;" % (_type_of(c), val))
-                lines.append("  if (_n != %s[%d]) { %s[%d] = _n;"
-                             % (_arr_of(c), fi, _arr_of(c), fi))
+                lines.append("  %s _n = %s;"
+                             % (_type_of(m.node_cls[nid]), val))
+                lines.append("  if (_n != %s) { %s;"
+                             % (self._field_read(nid),
+                                self._field_write(nid, "_n")))
                 for s in self._activate_lines(m.group_of_node[nid],
                                               m.node_ext.get(nid, [])):
                     lines.append("    " + s)
@@ -1259,10 +1570,10 @@ class _Emitter:
         if ctx is not None:
             lines.extend(ctx.pre)
         if m.field.get(nid):
-            c, fi = m.field_idx[nid]
-            lines.append("{ %s _n = %s;" % (_type_of(c), expr))
-            lines.append("  if (_n != %s[%d]) { %s[%d] = _n;"
-                         % (_arr_of(c), fi, _arr_of(c), fi))
+            lines.append("{ %s _n = %s;" % (_type_of(m.node_cls[nid]), expr))
+            lines.append("  if (_n != %s) { %s;"
+                         % (self._field_read(nid),
+                            self._field_write(nid, "_n")))
             for s in self._activate_lines(m.group_of_node[nid],
                                           m.node_ext.get(nid, [])):
                 lines.append("    " + s)
@@ -1343,6 +1654,27 @@ class _Emitter:
         else:
             raise ValueError("unknown sink kind %r" % kind)
 
+    def _group_body(self, gid):
+        m = self.m
+        body = []
+        for nid in m.group_nodes[gid]:
+            if m.inlined.get(nid):
+                continue
+            if m.field.get(nid):
+                continue
+            n = self.eir.node(nid)
+            if n["kind"] in ("comb", "mem_read"):
+                body.append("%s l%d;" % (_type_of(m.node_cls[nid]), nid))
+        cand = self._group_candidates(gid)
+        ctx = _CseCtx(cand) if cand else None
+        for nid in m.group_nodes[gid]:
+            if m.inlined.get(nid):
+                continue
+            self._emit_node_assign(nid, body, ctx)
+        for sid in m.group_sinks[gid]:
+            self._emit_sink(sid, body, ctx)
+        return body, ctx
+
     def _activation(self, targets):
         return self._set_active_lines(targets)
 
@@ -1358,6 +1690,9 @@ class _Emitter:
         add("#include <string>")
         add("#include <vector>")
         add("#include <array>")
+        if m.mt:
+            add("#include <atomic>")
+            add("#include <thread>")
         add("")
         add("using gs_u128 = unsigned __int128;")
         add("using gs_s128 = __int128;")
@@ -1368,7 +1703,7 @@ class _Emitter:
         add("class GsimModel {")
         add(" public:")
         add("  GsimModel();")
-        if m.profile_mt != "none":
+        if m.profile_mt != "none" or m.mt:
             add("  ~GsimModel();")
         add("  void step();")
         add("  uint64_t cycle() const;")
@@ -1389,10 +1724,26 @@ class _Emitter:
             add("  uint64_t profile_ops_evaluated() const;")
         add("")
         add(" private:")
-        add("  void settle();")
-        add("  void commit();")
-        for k in range(self._n_chunks()):
-            add("  void settle_c%d();" % k)
+        if m.mt:
+            add("  void mt_worker(int q);")
+            add("  void mt_pin(int q);")
+            add("  uint32_t mt_barrier(int q, uint32_t& sense, uint32_t add);")
+            add("  void mt_settle(int q, uint32_t& sense);")
+            add("  uint32_t mt_pass(int q);")
+            add("  void mt_drain_one(int q, int p);")
+            add("  void mt_poll_one(int q, int p, int w);")
+            add("  void mt_poll_block(int q, int w);")
+            for q in range(m.threads):
+                add("  void mt_drain_%d();" % q)
+                add("  uint32_t mt_slice_%d();" % q)
+                for k in range(self._slice_n_chunks(q)):
+                    add("  uint32_t settle_s%d_c%d();" % (q, k))
+            add("  void commit();")
+        else:
+            add("  void settle();")
+            add("  void commit();")
+            for k in range(self._n_chunks()):
+                add("  void settle_c%d();" % k)
         if m.profile_mt != "none":
             add("  void mt_open();")
             add("  void mt_close();")
@@ -1401,15 +1752,30 @@ class _Emitter:
             add("  void mt_settle_end();")
             add("  void mt_edge(uint16_t src, uint16_t dst);")
         add("")
-        for c in m.classes:
-            add("  std::array<%s, %d> %s;"
-                % (_type_of(c), m.n_fields.get(c, 0), _arr_of(c)))
+        if m.mt:
+            for c in m.classes:
+                add("  std::array<%s, %d> %s;"
+                    % (_type_of(c), m.n_fields.get(c, 0), _arr_of(c)))
+            for c in m.classes:
+                if m.n_fields_a.get(c, 0):
+                    add("  std::array<std::atomic<%s>, %d> %s;"
+                        % (_type_of(c), m.n_fields_a[c], _arr_a_of(c)))
+        else:
+            for c in m.classes:
+                add("  std::array<%s, %d> %s;"
+                    % (_type_of(c), m.n_fields.get(c, 0), _arr_of(c)))
         for c in m.classes:
             add("  std::array<%s, %d> reg%d_;"
                 % (_type_of(c), m.n_regs.get(c, 0), c))
             add("  std::array<%s, %d> reg_next_buf%d_;"
                 % (_type_of(c), m.n_regs.get(c, 0), c))
-        add("  std::array<uint8_t, %d> active_;" % m.n_words)
+        if m.mt:
+            add("  alignas(64) uint8_t myact_[%d][%d];"
+                % (m.threads, m.n_words_pad))
+            add("  alignas(64) std::atomic<uint64_t> inbox_[%d][%d][%d];"
+                % (m.threads, m.threads, m.n_inbox_pad))
+        else:
+            add("  std::array<uint8_t, %d> active_;" % m.n_words)
         for v in m.eir.vars:
             if v["kind"] == "input":
                 add("  %s in_%s;" % (_type_of(m.input_cls[v["id"]]),
@@ -1424,14 +1790,34 @@ class _Emitter:
         if m.dirty_regs:
             for c in sorted(m.n_regs):
                 n = m.n_regs[c]
-                add("  std::array<uint32_t, %d> dr%d_;" % (n, c))
-                add("  uint32_t nd%d_;" % c)
-                add("  std::array<uint8_t, %d> dp%d_;" % (n, c))
+                if m.mt:
+                    add("  std::array<std::array<uint32_t, %d>, %d> dr%d_;"
+                        % (n, m.threads, c))
+                    add("  std::array<uint32_t, %d> nd%d_;"
+                        % (m.threads, c))
+                    add("  std::array<std::array<uint8_t, %d>, %d> dp%d_;"
+                        % (n, m.threads, c))
+                else:
+                    add("  std::array<uint32_t, %d> dr%d_;" % (n, c))
+                    add("  uint32_t nd%d_;" % c)
+                    add("  std::array<uint8_t, %d> dp%d_;" % (n, c))
         for v in m.mem_vars:
             add("  std::vector<%s> mem_%s;"
                 % (_type_of(m.mem_cls[v["id"]]), m.mem_name[v["id"]]))
         add("  uint64_t cycle_;")
         add("  bool finished_;")
+        if m.mt:
+            add("  alignas(64) std::atomic<uint32_t> bar_count_;")
+            add("  alignas(64) std::atomic<uint32_t> bar_sense_;")
+            add("  alignas(64) std::atomic<uint32_t> or_slots_[2][%d];"
+                % m.threads)
+            add("  std::atomic<uint32_t> step_gen_;")
+            add("  std::atomic<uint32_t> commit_gen_;")
+            add("  uint32_t step_cmd_[2];")
+            add("  uint32_t mt_main_sense_;")
+            add("  uint8_t inputs_dirty_;")
+            add("  std::atomic<uint8_t> stop_;")
+            add("  std::vector<std::thread> workers_;")
         if m.profile_mt != "none":
             add("  FILE* mt_fp_;")
             add("  bool mt_full_;")
@@ -1485,6 +1871,328 @@ class _Emitter:
     def _n_chunks(self):
         return (self.m.n_words + self.m.settle_words - 1) // self.m.settle_words
 
+    def _slice_n_chunks(self, q):
+        words = self.m.slice_words[q]
+        return max(1, (len(words) + self.m.settle_words - 1) //
+                   self.m.settle_words)
+
+    def _emit_mt_runtime(self, add):
+        m = self.m
+        add("static const uint8_t mt_owner_[%d] = {%s};"
+            % (m.n_groups, ", ".join(str(x) for x in m.owner)))
+        add("")
+        add("static inline void mt_merge_words(uint64_t v, uint8_t* d) {")
+        add("  for (int _k = 0; _k < 8; ++_k)")
+        add("    d[_k] |= (uint8_t)(v >> (8 * _k));")
+        add("}")
+        add("")
+        add("void GsimModel::mt_pin(int q) {")
+        add("  const char* _s = std::getenv(\"GSIM_MT_PIN\");")
+        add("  if (_s == nullptr || _s[0] == 0) return;")
+        add("  char _buf[128];")
+        add("  std::strncpy(_buf, _s, sizeof(_buf) - 1);")
+        add("  _buf[sizeof(_buf) - 1] = 0;")
+        add("  int _cpus[8];")
+        add("  int _n = 0;")
+        add("  for (char* _p = std::strtok(_buf, \",\");")
+        add("       _p != nullptr && _n < 8; _p = std::strtok(nullptr, \",\"))")
+        add("    _cpus[_n++] = std::atoi(_p);")
+        add("  if (_n == 0) return;")
+        add("  cpu_set_t _set;")
+        add("  CPU_ZERO(&_set);")
+        add("  CPU_SET(_cpus[q % _n], &_set);")
+        add("  pthread_setaffinity_np(pthread_self(), sizeof(_set), &_set);")
+        add("}")
+        add("")
+        add("uint32_t GsimModel::mt_barrier(int q, uint32_t& sense, "
+            "uint32_t add) {")
+        add("  uint32_t _s = sense & 1u;")
+        add("  or_slots_[_s][q].store(add, std::memory_order_relaxed);")
+        add("  uint32_t _arrived = bar_count_.fetch_add("
+            "1, std::memory_order_acq_rel) + 1;")
+        add("  if (_arrived == %d) {" % m.threads)
+        add("    bar_count_.store(0, std::memory_order_relaxed);")
+        add("    bar_sense_.store(sense ^ 1u, std::memory_order_release);")
+        add("  } else {")
+        add("    uint32_t _spins = 0;")
+        add("    while (bar_sense_.load(std::memory_order_acquire) == sense) {")
+        add("      asm volatile(\"pause\" ::: \"memory\");")
+        add("      if ((++_spins & 0x3ffu) == 0) sched_yield();")
+        add("    }")
+        add("  }")
+        add("  uint32_t _total = 0;")
+        add("  for (int _i = 0; _i < %d; ++_i)" % m.threads)
+        add("    _total |= or_slots_[_s][_i].load("
+            "std::memory_order_relaxed);")
+        add("  sense ^= 1u;")
+        add("  return _total;")
+        add("}")
+        add("")
+        add("void GsimModel::mt_drain_one(int q, int p) {")
+        add("  for (int w = 0; w < %d; ++w) {" % m.n_inbox)
+        add("    uint64_t v = inbox_[p][q][w].load("
+            "std::memory_order_relaxed);")
+        add("    if (v == 0) continue;")
+        add("    v = inbox_[p][q][w].exchange(0, std::memory_order_acquire);")
+        add("    if (v) mt_merge_words(v, &myact_[q][w * 8]);")
+        add("  }")
+        add("}")
+        add("")
+        add("void GsimModel::mt_poll_one(int q, int p, int w) {")
+        add("  uint64_t v = inbox_[p][q][w].load("
+            "std::memory_order_relaxed);")
+        add("  if (v == 0) return;")
+        add("  v = inbox_[p][q][w].exchange(0, std::memory_order_acquire);")
+        add("  if (v) mt_merge_words(v, &myact_[q][w * 8]);")
+        add("}")
+        add("")
+        add("void GsimModel::mt_poll_block(int q, int w) {")
+        add("  switch (q) {")
+        for q in range(m.threads):
+            live = [p for p in range(m.threads) if m.inbox_live[p][q]]
+            add("    case %d:" % q)
+            for p in live:
+                add("      mt_poll_one(%d, %d, w);" % (q, p))
+            add("      break;")
+        add("    default: break;")
+        add("  }")
+        add("}")
+        add("")
+        add("void GsimModel::mt_settle(int q, uint32_t& sense) {")
+        add("  uint32_t _total;")
+        add("  do {")
+        add("    uint32_t _cross = mt_pass(q);")
+        add("    _total = mt_barrier(q, sense, _cross);")
+        add("  } while (_total != 0);")
+        add("}")
+        add("")
+        add("uint32_t GsimModel::mt_pass(int q) {")
+        add("  switch (q) {")
+        for q in range(m.threads):
+            add("    case %d: mt_drain_%d(); return mt_slice_%d();" % (q, q, q))
+        add("    default: return 0;")
+        add("  }")
+        add("}")
+        add("")
+
+    def _emit_mt_slices(self, add):
+        m = self.m
+        for q in range(m.threads):
+            words = m.slice_words[q]
+            live = [p for p in range(m.threads) if m.inbox_live[p][q]]
+            add("void GsimModel::mt_drain_%d() {" % q)
+            for p in live:
+                add("  mt_drain_one(%d, %d);" % (q, p))
+            add("}")
+            add("")
+            self.mt_q = q
+            n_chunks = self._slice_n_chunks(q)
+            poll_by_word = dict(m.poll_lists[q])
+            for k in range(n_chunks):
+                chunk = words[k * m.settle_words:(k + 1) * m.settle_words]
+                add("uint32_t GsimModel::settle_s%d_c%d() {" % (q, k))
+                add("  uint32_t cross = 0;")
+                for w in chunk:
+                    if m.absorb == "poll":
+                        for p in poll_by_word.get(w, []):
+                            add("  mt_poll_one(%d, %d, %d);"
+                                % (q, p, w // 8))
+                    n_valid = min(_ACTIVE_WIDTH,
+                                  m.n_groups - w * _ACTIVE_WIDTH)
+                    if n_valid <= 0:
+                        continue
+                    add("  if (myact_[%d][%d]) {" % (q, w))
+                    add("    uint8_t f = myact_[%d][%d];" % (q, w))
+                    add("    myact_[%d][%d] = 0;" % (q, w))
+                    for b in range(n_valid):
+                        gid = w * _ACTIVE_WIDTH + b
+                        if m.owner[gid] != q:
+                            continue
+                        body, _ctx = self._group_body(gid)
+                        if not body:
+                            continue
+                        add("    if (f & 0x%02X) {" % (1 << b))
+                        for ln in body:
+                            add("      " + ln)
+                        add("    }")
+                    add("  }")
+                add("  return cross;")
+                add("}")
+                add("")
+            add("uint32_t GsimModel::mt_slice_%d() {" % q)
+            add("  uint32_t cross = 0;")
+            for k in range(n_chunks):
+                add("  cross += settle_s%d_c%d();" % (q, k))
+            add("  return cross;")
+            add("}")
+            add("")
+        add("void GsimModel::mt_worker(int q) {")
+        add("  mt_pin(q);")
+        add("  uint32_t sense = 0;")
+        add("  uint32_t g = 0;")
+        add("  for (;;) {")
+        add("    uint32_t _spins = 0;")
+        add("    while (step_gen_.load(std::memory_order_acquire) == g) {")
+        add("      asm volatile(\"pause\" ::: \"memory\");")
+        add("      if ((++_spins & 0x3ffu) == 0) sched_yield();")
+        add("      if (stop_.load(std::memory_order_relaxed) != 0) return;")
+        add("    }")
+        add("    g = step_gen_.load(std::memory_order_relaxed);")
+        add("    if (stop_.load(std::memory_order_relaxed) != 0) return;")
+        add("    if (step_cmd_[g & 1u] != 0) mt_settle(q, sense);")
+        add("    _spins = 0;")
+        add("    while (commit_gen_.load(std::memory_order_acquire) < g) {")
+        add("      asm volatile(\"pause\" ::: \"memory\");")
+        add("      if ((++_spins & 0x3ffu) == 0) sched_yield();")
+        add("    }")
+        add("    mt_settle(q, sense);")
+        add("  }")
+        add("}")
+        add("")
+        add("GsimModel::~GsimModel() {")
+        add("  stop_.store(1, std::memory_order_relaxed);")
+        add("  step_gen_.fetch_add(1, std::memory_order_release);")
+        add("  for (size_t _i = 0; _i < workers_.size(); ++_i)")
+        add("    workers_[_i].join();")
+        add("}")
+        add("")
+
+    def _emit_mt_commit(self, add):
+        m = self.m
+        add("void GsimModel::commit() {")
+        if m.dirty_regs:
+            for c in sorted(m.n_regs):
+                per = {}
+                for nid in m.reg_nodes:
+                    _vid, rc, idx = m.reg_slot[nid]
+                    if rc == c:
+                        per[idx] = m.reg_act[nid]
+                vals = []
+                offs = [0]
+                for idx in range(m.n_regs[c]):
+                    vals.extend(per.get(idx, []))
+                    offs.append(len(vals))
+                add("  static const uint32_t raoff%d_[%d] = {%s};"
+                    % (c, len(offs), ", ".join(str(x) for x in offs)))
+                add("  static const uint32_t raenc%d_[%d] = {%s};"
+                    % (c, max(1, len(vals)),
+                       ", ".join(str(x) for x in vals) if vals else "0"))
+            for c in sorted(m.n_regs):
+                add("  for (int _t = 0; _t < %d; ++_t) {" % m.threads)
+                add("    for (uint32_t _i = 0; _i < nd%d_[_t]; ++_i) {" % c)
+                add("      uint32_t _r = dr%d_[_t][_i]; dp%d_[_t][_r] = 0;"
+                    % (c, c))
+                add("      %s _nv = reg_next_buf%d_[_r];"
+                    % (_type_of(c), c))
+                add("      if (_nv != reg%d_[_r]) { reg%d_[_r] = _nv;"
+                    % (c, c))
+                add("        for (uint32_t _a = raoff%d_[_r]; "
+                    "_a < raoff%d_[_r + 1]; ++_a) {" % (c, c))
+                add("          uint32_t _e = raenc%d_[_a]; "
+                    "myact_[_e >> 16][(_e >> 8) & 0xFF] |= (uint8_t)_e; }"
+                    % c)
+                add("      }")
+                add("    }")
+                add("  }")
+                add("  nd%d_.fill(0);" % c)
+        else:
+            for nid in m.reg_nodes:
+                vid, c, idx = m.reg_slot[nid]
+                add("  { %s _nv = reg_next_buf%d_[%d];"
+                    % (_type_of(c), c, idx))
+                add("    if (_nv != reg%d_[%d]) { reg%d_[%d] = _nv;"
+                    % (c, idx, c, idx))
+                for s in self._activation(m.reg_readers.get(nid, [])):
+                    add("      " + s)
+                add("    } }")
+        for v in m.mem_vars:
+            add("  bool _mw_%d = false;" % v["id"])
+        for sid in m.mem_writes:
+            wi = m.mem_write_index[sid]
+            s = self.eir.sinks[sid]
+            mv = self.eir.var(s["mem"])
+            depth = int(mv.get("array", {}).get("depth", 0)) if mv.get("array") \
+                else 0
+            mc = m.mem_cls[s["mem"]]
+            add("  if (mw_en_[%d]) { uint64_t _a = mw_addr_[%d];" % (wi, wi))
+            add("    if (_a < %d) mem_%s[_a] = mw_data%d_[%d];"
+                % (depth, m.mem_name[s["mem"]], mc, wi))
+            add("    _mw_%d = true; }" % s["mem"])
+        for v in m.mem_vars:
+            add("  if (_mw_%d) {" % v["id"])
+            for s in self._activation(m.mem_read_groups.get(v["id"], [])):
+                add("    " + s)
+            add("  }")
+        for sid in m.side_sinks:
+            si = m.side_index[sid]
+            s = self.eir.sinks[sid]
+            add("  if (side_en_[%d]) {" % si)
+            if s["kind"] == "display":
+                add("    fputs(side_buf_[%d].c_str(), stdout); "
+                    "fputc('\\n', stdout); fflush(stdout);" % si)
+            else:
+                fd = int(s.get("fd", 1))
+                add("    { FILE* _fp = (%d == 2) ? stderr : stdout; "
+                    "fputs(side_buf_[%d].c_str(), _fp); fflush(_fp); }"
+                    % (fd, si))
+            add("  }")
+        add("}")
+        add("")
+
+    def _emit_mt_step(self, add):
+        add("void GsimModel::step() {")
+        add("  uint32_t _g = step_gen_.load(std::memory_order_relaxed) + 1u;")
+        add("  uint32_t _pre = inputs_dirty_ ? 1u : 0u;")
+        add("  step_cmd_[_g & 1u] = _pre;")
+        add("  step_gen_.store(_g, std::memory_order_release);")
+        add("  if (_pre != 0) {")
+        add("    mt_settle(0, mt_main_sense_);")
+        add("    inputs_dirty_ = 0;")
+        add("  }")
+        add("  commit();")
+        add("  commit_gen_.store(_g, std::memory_order_release);")
+        add("  mt_settle(0, mt_main_sense_);")
+        add("  cycle_++;")
+        add("}")
+        add("")
+
+    def _emit_mt_ctor_init(self, add):
+        m = self.m
+        add("  bar_count_.store(0, std::memory_order_relaxed);")
+        add("  bar_sense_.store(0, std::memory_order_relaxed);")
+        add("  for (int _s = 0; _s < 2; ++_s)")
+        add("    for (int _q = 0; _q < %d; ++_q)" % m.threads)
+        add("      or_slots_[_s][_q].store(0, std::memory_order_relaxed);")
+        add("  step_gen_.store(0, std::memory_order_relaxed);")
+        add("  commit_gen_.store(0, std::memory_order_relaxed);")
+        add("  step_cmd_[0] = 0;")
+        add("  step_cmd_[1] = 0;")
+        add("  mt_main_sense_ = 0;")
+        add("  inputs_dirty_ = 1;")
+        add("  stop_.store(0, std::memory_order_relaxed);")
+        add("  std::memset(myact_, 0, sizeof(myact_));")
+        for q in range(m.threads):
+            for w in range(m.n_words):
+                n_valid = min(_ACTIVE_WIDTH,
+                              m.n_groups - w * _ACTIVE_WIDTH)
+                mask = 0
+                for b in range(max(0, n_valid)):
+                    gid = w * _ACTIVE_WIDTH + b
+                    if m.owner[gid] == q:
+                        mask |= 1 << b
+                if mask:
+                    add("  myact_[%d][%d] = 0x%02X;" % (q, w, mask))
+        add("  for (int _p = 0; _p < %d; ++_p)" % m.threads)
+        add("    for (int _q = 0; _q < %d; ++_q)" % m.threads)
+        add("      for (int _w = 0; _w < %d; ++_w)" % m.n_inbox_pad)
+        add("        inbox_[_p][_q][_w].store(0, "
+            "std::memory_order_relaxed);")
+        add("  mt_pin(0);")
+        add("  workers_.reserve(%d);" % (m.threads - 1))
+        for q in range(1, m.threads):
+            add("  workers_.emplace_back(&GsimModel::mt_worker, this, %d);"
+                % q)
+
     def _source(self):
         m = self.m
         lines = []
@@ -1497,6 +2205,11 @@ class _Emitter:
         add("#include <string>")
         add("#include <vector>")
         add("#include <array>")
+        if m.mt:
+            add("#include <atomic>")
+            add("#include <thread>")
+            add("#include <pthread.h>")
+            add("#include <sched.h>")
         add("")
         add(self.helpers)
         add("")
@@ -1600,74 +2313,79 @@ class _Emitter:
             add("}")
             add("")
 
-        for k in range(self._n_chunks()):
-            start = k * m.settle_words
-            end = min(m.n_words, start + m.settle_words)
-            add("void GsimModel::settle_c%d() {" % k)
-            for w in range(start, end):
-                n_valid = min(_ACTIVE_WIDTH, m.n_groups - w * _ACTIVE_WIDTH)
-                if n_valid <= 0:
-                    continue
-                if m.profile:
-                    add("  if (active_[%d]) { profile_groups_checked_ += %d;"
-                        % (w, n_valid))
-                else:
-                    add("  if (active_[%d]) {" % w)
-                add("    uint8_t f = active_[%d];" % w)
-                add("    active_[%d] = 0;" % w)
-                for b in range(n_valid):
-                    gid = w * _ACTIVE_WIDTH + b
-                    body = []
-                    for nid in m.group_nodes[gid]:
-                        if m.inlined.get(nid):
-                            continue
-                        if m.field.get(nid):
-                            continue
-                        n = m.eir.node(nid)
-                        if n["kind"] in ("comb", "mem_read"):
-                            body.append("%s l%d;"
-                                        % (_type_of(m.node_cls[nid]), nid))
-                    cand = self._group_candidates(gid)
-                    ctx = _CseCtx(cand) if cand else None
-                    for nid in m.group_nodes[gid]:
-                        if m.inlined.get(nid):
-                            continue
-                        self._emit_node_assign(nid, body, ctx)
-                    for sid in m.group_sinks[gid]:
-                        self._emit_sink(sid, body, ctx)
-                    if not body and m.profile_mt == "none":
+        if m.mt:
+            self._emit_mt_runtime(add)
+            self._emit_mt_slices(add)
+        else:
+            for k in range(self._n_chunks()):
+                start = k * m.settle_words
+                end = min(m.n_words, start + m.settle_words)
+                add("void GsimModel::settle_c%d() {" % k)
+                for w in range(start, end):
+                    n_valid = min(_ACTIVE_WIDTH,
+                                  m.n_groups - w * _ACTIVE_WIDTH)
+                    if n_valid <= 0:
                         continue
                     if m.profile:
-                        ops = m.group_ops(gid)
-                        if ctx is not None:
-                            ops -= ctx.saved
-                        if ops < 0:
-                            ops = 0
-                        self.cse_saved += ctx.saved if ctx is not None else 0
-                        add("    if (f & 0x%02X) { profile_groups_active_++; "
-                            "profile_ops_evaluated_ += %d;"
-                            % (1 << b, ops))
+                        add("  if (active_[%d]) { profile_groups_checked_ += %d;"
+                            % (w, n_valid))
                     else:
-                        if ctx is not None:
-                            self.cse_saved += ctx.saved
-                        add("    if (f & 0x%02X) {" % (1 << b))
-                    if m.profile_mt != "none":
-                        add("      mt_eval_[%d] |= 0x%02X;" % (w, 1 << b))
-                        add("      mt_eval_count_[%d]++;" % gid)
-                        add("      mt_settle_neval_++;")
-                        add("      mt_settle_ops_ += mt_ops_[%d];" % gid)
-                    for ln in body:
-                        add("      " + ln)
-                    add("    }")
-                add("  }")
+                        add("  if (active_[%d]) {" % w)
+                    add("    uint8_t f = active_[%d];" % w)
+                    add("    active_[%d] = 0;" % w)
+                    for b in range(n_valid):
+                        gid = w * _ACTIVE_WIDTH + b
+                        body = []
+                        for nid in m.group_nodes[gid]:
+                            if m.inlined.get(nid):
+                                continue
+                            if m.field.get(nid):
+                                continue
+                            n = m.eir.node(nid)
+                            if n["kind"] in ("comb", "mem_read"):
+                                body.append("%s l%d;"
+                                            % (_type_of(m.node_cls[nid]), nid))
+                        cand = self._group_candidates(gid)
+                        ctx = _CseCtx(cand) if cand else None
+                        for nid in m.group_nodes[gid]:
+                            if m.inlined.get(nid):
+                                continue
+                            self._emit_node_assign(nid, body, ctx)
+                        for sid in m.group_sinks[gid]:
+                            self._emit_sink(sid, body, ctx)
+                        if not body and m.profile_mt == "none":
+                            continue
+                        if m.profile:
+                            ops = m.group_ops(gid)
+                            if ctx is not None:
+                                ops -= ctx.saved
+                            if ops < 0:
+                                ops = 0
+                            self.cse_saved += ctx.saved if ctx is not None else 0
+                            add("    if (f & 0x%02X) { profile_groups_active_++; "
+                                "profile_ops_evaluated_ += %d;"
+                                % (1 << b, ops))
+                        else:
+                            if ctx is not None:
+                                self.cse_saved += ctx.saved
+                            add("    if (f & 0x%02X) {" % (1 << b))
+                        if m.profile_mt != "none":
+                            add("      mt_eval_[%d] |= 0x%02X;" % (w, 1 << b))
+                            add("      mt_eval_count_[%d]++;" % gid)
+                            add("      mt_settle_neval_++;")
+                            add("      mt_settle_ops_ += mt_ops_[%d];" % gid)
+                        for ln in body:
+                            add("      " + ln)
+                        add("    }")
+                    add("  }")
+                add("}")
+                add("")
+
+            add("void GsimModel::settle() {")
+            for k in range(self._n_chunks()):
+                add("  settle_c%d();" % k)
             add("}")
             add("")
-
-        add("void GsimModel::settle() {")
-        for k in range(self._n_chunks()):
-            add("  settle_c%d();" % k)
-        add("}")
-        add("")
 
         add("void GsimModel::commit() {")
         if m.dirty_regs:
@@ -1690,20 +2408,40 @@ class _Emitter:
                     % (c, max(1, len(vals)),
                        ", ".join(str(x) for x in vals) if vals else "0"))
             for c in sorted(m.n_regs):
-                add("  for (uint32_t _i = 0; _i < nd%d_; ++_i) {" % c)
-                add("    uint32_t _r = dr%d_[_i]; dp%d_[_r] = 0;" % (c, c))
-                add("    %s _nv = reg_next_buf%d_[_r];"
-                    % (_type_of(c), c))
-                add("    if (_nv != reg%d_[_r]) { reg%d_[_r] = _nv;"
-                    % (c, c))
-                add("      for (uint32_t _a = raoff%d_[_r]; "
-                    "_a < raoff%d_[_r + 1]; ++_a) {"
-                    % (c, c))
-                add("        uint32_t _e = raenc%d_[_a]; "
-                    "active_[_e >> 8] |= (uint8_t)_e; }" % c)
-                add("    }")
-                add("  }")
-                add("  nd%d_ = 0;" % c)
+                if m.mt:
+                    add("  for (int _t = 0; _t < %d; ++_t) {" % m.threads)
+                    add("    for (uint32_t _i = 0; _i < nd%d_[_t]; ++_i) {"
+                        % c)
+                    add("      uint32_t _r = dr%d_[_t][_i]; "
+                        "dp%d_[_t][_r] = 0;" % (c, c))
+                    add("      %s _nv = reg_next_buf%d_[_r];"
+                        % (_type_of(c), c))
+                    add("      if (_nv != reg%d_[_r]) { reg%d_[_r] = _nv;"
+                        % (c, c))
+                    add("        for (uint32_t _a = raoff%d_[_r]; "
+                        "_a < raoff%d_[_r + 1]; ++_a) {" % (c, c))
+                    add("          uint32_t _e = raenc%d_[_a]; "
+                        "myact_[_e >> 16][(_e >> 8) & 0xFF] |= (uint8_t)_e; }"
+                        % c)
+                    add("      }")
+                    add("    }")
+                    add("  }")
+                    add("  nd%d_.fill(0);" % c)
+                else:
+                    add("  for (uint32_t _i = 0; _i < nd%d_; ++_i) {" % c)
+                    add("    uint32_t _r = dr%d_[_i]; dp%d_[_r] = 0;"
+                        % (c, c))
+                    add("    %s _nv = reg_next_buf%d_[_r];"
+                        % (_type_of(c), c))
+                    add("    if (_nv != reg%d_[_r]) { reg%d_[_r] = _nv;"
+                        % (c, c))
+                    add("      for (uint32_t _a = raoff%d_[_r]; "
+                        "_a < raoff%d_[_r + 1]; ++_a) {" % (c, c))
+                    add("        uint32_t _e = raenc%d_[_a]; "
+                        "active_[_e >> 8] |= (uint8_t)_e; }" % c)
+                    add("    }")
+                    add("  }")
+                    add("  nd%d_ = 0;" % c)
         else:
             for nid in m.reg_nodes:
                 vid, c, idx = m.reg_slot[nid]
@@ -1748,22 +2486,25 @@ class _Emitter:
         add("}")
         add("")
 
-        add("void GsimModel::step() {")
-        if m.profile_mt != "none":
-            add("  mt_cycle_begin();")
-            add("  mt_settle_begin(0);")
-        add("  settle();")
-        if m.profile_mt != "none":
-            add("  mt_settle_end();")
-        add("  commit();")
-        if m.profile_mt != "none":
-            add("  mt_settle_begin(1);")
-        add("  settle();")
-        if m.profile_mt != "none":
-            add("  mt_settle_end();")
-        add("  cycle_++;")
-        add("}")
-        add("")
+        if m.mt:
+            self._emit_mt_step(add)
+        else:
+            add("void GsimModel::step() {")
+            if m.profile_mt != "none":
+                add("  mt_cycle_begin();")
+                add("  mt_settle_begin(0);")
+            add("  settle();")
+            if m.profile_mt != "none":
+                add("  mt_settle_end();")
+            add("  commit();")
+            if m.profile_mt != "none":
+                add("  mt_settle_begin(1);")
+            add("  settle();")
+            if m.profile_mt != "none":
+                add("  mt_settle_end();")
+            add("  cycle_++;")
+            add("}")
+            add("")
 
         add("GsimModel::GsimModel() {")
         for reason in m.unsupported:
@@ -1775,17 +2516,30 @@ class _Emitter:
         add("  finished_ = false;")
         for c in m.classes:
             add("  %s.fill(%s);" % (_arr_of(c), _zero_of(c)))
+        if m.mt:
+            for c in m.classes:
+                if m.n_fields_a.get(c, 0):
+                    add("  for (auto& _a : %s) _a.store(%s, "
+                        "std::memory_order_relaxed);"
+                        % (_arr_a_of(c), _zero_of(c)))
         for c in m.classes:
             add("  reg%d_.fill(%s);" % (c, _zero_of(c)))
             add("  reg_next_buf%d_.fill(%s);" % (c, _zero_of(c)))
-        for w in range(m.n_words):
-            n_valid = min(_ACTIVE_WIDTH, m.n_groups - w * _ACTIVE_WIDTH)
-            mask = (1 << max(0, n_valid)) - 1
-            add("  active_[%d] = 0x%02X;" % (w, mask))
+        if not m.mt:
+            for w in range(m.n_words):
+                n_valid = min(_ACTIVE_WIDTH, m.n_groups - w * _ACTIVE_WIDTH)
+                mask = (1 << max(0, n_valid)) - 1
+                add("  active_[%d] = 0x%02X;" % (w, mask))
         if m.dirty_regs:
             for c in sorted(m.n_regs):
-                add("  nd%d_ = 0;" % c)
-                add("  dp%d_.fill(0);" % c)
+                if m.mt:
+                    add("  nd%d_.fill(0);" % c)
+                    add("  for (int _t = 0; _t < %d; ++_t)"
+                        % m.threads)
+                    add("    dp%d_[_t].fill(0);" % c)
+                else:
+                    add("  nd%d_ = 0;" % c)
+                    add("  dp%d_.fill(0);" % c)
         add("  mw_en_.fill(0);")
         add("  mw_addr_.fill(0);")
         for c in sorted(set(m.mw_data_cls.values())) if m.mw_data_cls else []:
@@ -1811,6 +2565,8 @@ class _Emitter:
             add("  profile_ops_evaluated_ = 0;")
         if m.profile_mt != "none":
             add("  mt_open();")
+        if m.mt:
+            self._emit_mt_ctor_init(add)
         add("}")
         add("")
 
@@ -1841,6 +2597,8 @@ class _Emitter:
                     add("  val &= 0x%XULL;" % _mask_lit(width))
                 add("  if (val != in_%s) {" % ic)
                 add("    in_%s = val;" % ic)
+                if m.mt:
+                    add("    inputs_dirty_ = 1;")
                 for s in self._activation(m.input_readers.get(v["id"], [])):
                     add("    " + s)
                 add("  }")
@@ -1858,6 +2616,8 @@ class _Emitter:
                 add("  val = %s;" % self._mask("val", vc, width))
                 add("  if (val != in_%s) {" % ic)
                 add("    in_%s = val;" % ic)
+                if m.mt:
+                    add("    inputs_dirty_ = 1;")
                 for s in self._activation(m.input_readers.get(v["id"], [])):
                     add("    " + s)
                 add("  }")
@@ -1889,9 +2649,11 @@ class _Emitter:
                     _vid, c, idx = m.reg_slot[nid]
                     expr = "reg%d_[%d]" % (c, idx)
                 else:
-                    fc, fi = m.field_idx[nid]
-                    c = fc
-                    expr = "%s[%d]" % (_arr_of(fc), fi)
+                    if self._field_is_atomic(nid):
+                        c, _fi = m.field_aidx[nid]
+                    else:
+                        c, _fi = m.field_idx[nid]
+                    expr = self._field_read(nid)
                 if width <= 64:
                     add("  return %s;" % self._cvt(expr, c, 0))
                 else:
@@ -2009,14 +2771,16 @@ class _Emitter:
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
-             settle_words=_WORDS_PER_FUNC, profile_mt="none"):
+             settle_words=_WORDS_PER_FUNC, profile_mt="none", threads=1,
+             partition="auto", absorb="defer"):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
     model = _Model(eir, groups, profile=profile, inline=inline,
                    dirty_regs=dirty_regs, policy=policy,
                    cse_max_ops=cse_max_ops, settle_words=settle_words,
-                   profile_mt=profile_mt)
+                   profile_mt=profile_mt, threads=threads,
+                   partition=partition, absorb=absorb)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -2036,13 +2800,17 @@ def main(argv=None):
     p.add_argument("--settle-chunk", type=int, default=_WORDS_PER_FUNC)
     p.add_argument("--profile-mt", choices=("none", "full", "count"),
                    default="none")
+    p.add_argument("--threads", type=int, default=1)
+    p.add_argument("--partition", default="auto")
+    p.add_argument("--mt-absorb", choices=("defer", "poll"), default="defer")
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
                      inline=not args.no_inline, dirty_regs=args.dirty_regs,
                      policy=args.policy, cse_max_ops=args.cse_max_ops,
                      settle_words=args.settle_chunk,
-                     profile_mt=args.profile_mt)
+                     profile_mt=args.profile_mt, threads=args.threads,
+                     partition=args.partition, absorb=args.mt_absorb)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
