@@ -160,8 +160,14 @@ Observations:
   12-13 groups (795 = 27 x 13 + 37 x 12); slice group counts 199/199/199/198.
   Static ops per slice 31.7/31.7/31.4/31.7 k (1.1% spread).
 - Files: `bench/mt/partitions.json` (T=2/4/8 owner arrays, `n_groups=795`),
-  `bench/results/mt/owner_map_t4_k64.json` and `.txt`, and
-  `bench/results/mt/partition_sim.json` `final_candidates`.
+  `bench/results/mt/owner_map_t{2,4,8}_k64.json` / `.txt` (top-level `owner`,
+  directly passable), and `bench/results/mt/partition_sim.json`
+  `final_candidates`.
+- M2 integration: either copy `bench/mt/partitions.json` into the M2 worktree
+  and use `--partition auto`, or pass an `owner_map_tN_k64.json` directly
+  (it has a top-level `owner`). Passing `bench/mt/partitions.json` itself as a
+  file to `--partition` does not work: its owner arrays are nested under
+  `default` for the `auto` path.
 - Owner SHA-256 (T=4, 795 bytes): `ddfdb34a86b0cd10421916761a383ed4ef20b77c8915c994c5861a51334590e6`.
 - M2 should pass the **owner array**, not a K number: M2's
   `--partition blockcyclic` treats its argument as run *length*, while the M1
