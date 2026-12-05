@@ -63,6 +63,9 @@ if a named owner-map file is missing, and leaves the T=1 source and binary
 byte-identical. `release/run.sh --pin LIST` only exports `GSIM_MT_PIN`; the
 caller still supplies the core set with `taskset`. T=4 has no validated NPC
 owner map, so it defaults to `auto` and is unverified (possibly slower).
+On a parallel-friendly synthetic design the same MT build scales to 2.85x at
+T=4 and 3.07x at T=8 with bit-identical output (`SYNTH-MT.md`); the NPC
+negative result is design-dependent, not a failure of the MT execution model.
 
 ### Same-thread comparison with Verilator
 

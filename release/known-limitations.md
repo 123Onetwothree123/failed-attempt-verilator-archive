@@ -71,9 +71,13 @@
   owner map; NPC T=4 is unverified and may be slower.
 - Conclusion: MT performance is **design-dependent**. NPC's fine-grained
   dynamic activity and cross-core field sharing limit this EIR execution
-  model, but the MT design itself is effective on a synthetic parallel
-  benchmark (M4; artifacts under `bench/mt/synth`, not part of the default
-  claim). Details and correctness evidence are in `MT-REPORT.md`.
+  model, but the MT design itself is effective when the design exposes coarse
+  independent parallelism. `SYNTH-MT.md` / `bench/mt/synth/` build 32
+  independent clocked banks (no cross-bank edges, 40,960 ops/cycle): T=4 is
+  **2.85x**, T=8 **3.07x**, with bit-identical output on every cycle; g192
+  grouping gives 2.83x / 3.15x and a 1536-level variant gives 3.09x / 4.02x.
+  The residual is the per-cycle barrier/commit floor. Details and correctness
+  evidence are in `MT-REPORT.md`.
 
 ## Performance caveats
 

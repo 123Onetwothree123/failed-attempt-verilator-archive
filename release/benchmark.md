@@ -134,6 +134,25 @@ design; it still beats Verilator at the same thread count and at T=4. NPC T=4
 and T=8 were not covered (stop rule after T=2), and T=4 has no validated owner
 map. See `MT-REPORT.md` sections 4, 9 and 10 and `release/known-limitations.md`.
 
+### Synthetic parallel design (design-effect evidence)
+
+NPC's negative result is design-dependent. `SYNTH-MT.md` builds 32 independent
+clocked banks (1024 levels each, no cross-bank value edges, 40,960 ops/cycle,
+`cross_fields = 0`) and checks every output every cycle:
+
+| T | cores | wall s | speedup | efficiency |
+|---|---|---|---:|---:|---:|
+| 1 | 3 | 0.7636 | 1.00x | 1.000 |
+| 2 | 3,4 | 0.4420 | 1.73x | 0.864 |
+| 4 | 3,4,5,8 | **0.2675** | **2.85x** | 0.714 |
+| 8 | 3,4,5,8,9,10,11,12 | 0.2485 | 3.07x | 0.384 |
+
+All T produce identical checksums (`0f9e4800`, stream `869527b47deb2583`,
+final `d81edf40`). The g192 grouping gives 2.83x / 3.15x; a 1536-level variant
+(61,440 ops/cycle) gives 3.09x / 4.02x. T=8 at 1024 levels is sync-bound
+(0.95 us of work per slice); the larger variant confirms it. This is evidence
+for the execution model, not a performance claim about NPC.
+
 ## Raw data
 
 - `bench/results/p5/final2-primary/ab.json`

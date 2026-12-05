@@ -124,6 +124,14 @@ MT is slower than its own single-thread release (0.780x) but still clearly
 faster than Verilator at the same thread count and at T=4. It ships opt-in and
 is not part of the default performance claim.
 
+The negative NPC number is design-dependent, not a failure of the execution
+model. On a synthetic design with coarse independent parallelism (32 clocked
+banks, no cross-bank edges, 40,960 ops/cycle), the same MT build reaches
+**2.85x at T=4** and 3.07x at T=8 with bit-identical output; the g192 grouping
+gives 2.83x / 3.15x, and a 1536-level variant gives 3.09x / 4.02x. The
+residual is the per-cycle barrier/commit floor. See `SYNTH-MT.md` and
+`bench/mt/synth/`.
+
 Fair Verilator baseline:
 
 ```sh
@@ -137,7 +145,9 @@ OUT=out/release/verilator-clang ./release/verilator_clang.sh
   MT point was T=2 skew at 0.780x of the clang P7 T=1 wall; synchronization
   and cross-slice field traffic exceed the available parallelism. It is still
   1.94x Verilator T=2 and 1.40x Verilator T=4, so it is released behind
-  `--threads N` without changing the default. NPC T=4/T=8 are not covered.
+  `--threads N` without changing the default. On a parallel-friendly
+  synthetic design the same MT build scales (2.85x at T=4, `SYNTH-MT.md`), so
+  the negative NPC result is design-dependent. NPC T=4/T=8 are not covered.
   See `MT-REPORT.md`.
 - **PGO is weak workload-specific.** A profile trained on one of the three
   images still gives 26.7-28.7% over GCC plain and 22.0-25.3% over clang
