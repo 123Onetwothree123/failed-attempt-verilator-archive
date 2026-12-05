@@ -13,7 +13,7 @@ import json
 import os
 
 _ACTIVE_WIDTH = 8
-_WORDS_PER_FUNC = 8
+_WORDS_PER_FUNC = 4
 _MAX_INLINE_OPS = 24
 
 _CXX_KEYWORDS = {
@@ -291,7 +291,7 @@ def _load_groups(path, eir, cap):
 
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
-                 dirty_regs=False, policy="cost", cse_max_ops=8,
+                 dirty_regs=False, policy="cost", cse_max_ops=0,
                  settle_words=_WORDS_PER_FUNC):
         self.eir = eir
         self.profile = profile
@@ -1836,7 +1836,7 @@ class _Emitter:
 
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
-             inline=True, dirty_regs=False, policy="cost", cse_max_ops=8,
+             inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
              settle_words=_WORDS_PER_FUNC):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
@@ -1859,7 +1859,7 @@ def main(argv=None):
     p.add_argument("--policy", default="cost")
     p.add_argument("--no-inline", action="store_true")
     p.add_argument("--dirty-regs", action="store_true")
-    p.add_argument("--cse-max-ops", type=int, default=8)
+    p.add_argument("--cse-max-ops", type=int, default=0)
     p.add_argument("--settle-chunk", type=int, default=_WORDS_PER_FUNC)
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,

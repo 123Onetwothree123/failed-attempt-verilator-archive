@@ -10,8 +10,9 @@ Updated: 2026-12-05. Branch `e2-codegen`, worktree
 - Groups: E3 `out/eir/g320.json` (518 groups, cap-ops 320, E3 cut_edges
   23092; leaf-edge count 36144).
 - Codegen: 8-bit active words, inline group bodies in `settle_cN`
-  (`--settle-chunk 4`), per-value width classes, compact per-class dirty
-  register commit, CSE disabled (`--cse-max-ops 0`).
+  (`--settle-chunk 4`, the default), per-value width classes, compact
+  per-class dirty register commit (`--dirty-regs`), CSE disabled
+  (`--cse-max-ops 0`, the default).
 - Full NPC, taskset -c 2: **5.987 / 5.995 / 6.012 s** (three runs; median
   5.995 s) versus Verilator 12.963 s = **2.16x**. UART 513 B sha
   `0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`,
@@ -41,9 +42,9 @@ taskset -c 2 out/eir/npc_final IMAGE --uart-out out/eir/uart_final.bin
   against an independent EIR reference (three-phase step, all nodes every
   settle). It now prints wide ports lane-accurately and captures
   stdout/stderr side effects.
-- 14/14 fixtures PASS: hand-written `min.eir.json` plus all E1 fixtures
-  (`alu, bits, dormant, mem, reg_reset, side_effect, signed, simple,
-  wide_65/71/128/129/1017`), cap 4, 30 cycles, CSE off.
+- 14/14 fixtures PASS with the final defaults (chunk 4, CSE off): hand-written
+  `min.eir.json` plus all E1 fixtures (`alu, bits, dormant, mem, reg_reset,
+  side_effect, signed, simple, wide_65/71/128/129/1017`), cap 4, 30 cycles.
 - Runs with cap 1/2/3/4/8, `--no-inline`, CSE on/off and dirty on/off also
   pass the hand-written fixture.
 
