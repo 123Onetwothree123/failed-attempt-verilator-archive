@@ -1,8 +1,9 @@
 # P5 report: release polish and multi-image validation
 
 Date: 2026-12-06. Owner: P5 lead. Worktree `/home/abc/gsim-sv-proto-p5`,
-branch `p5`. Merged base: `defbe40` (P7 default model + P6 compiler
-cross-validation). Release package: `release/`.
+branch `p5`. Merged base: `597f6ac` (P7 defaults + P6 compiler
+cross-validation). Measurements were taken on model sha `da14bec0...`, which
+is unchanged by the default flip. Release package: `release/`.
 
 ## 1. Result
 

@@ -9,8 +9,9 @@ Product configuration:
 
 - g192 groups (`out/eir/npc.groups.g192.json`), 795 groups, cap-ops 192.
 - `--activation=maskor`.
-- P7 flags `--lazy-pre --commit-changed` (opt-in at `defbe40`; the release
-  build script passes them explicitly).
+- P7 flags `--lazy-pre --commit-changed`; they are the codegen default at
+  master `597f6ac`, and the release build script passes them explicitly for
+  clarity and for older trees.
 - Plain default compiler: `clang++ -O3 -std=c++17`.
 - Backup: GCC PGO (`g++ -O3 -std=c++17`, profile-generate, 200k-cycle
   training on the primary image, profile-use).

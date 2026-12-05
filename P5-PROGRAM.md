@@ -1,6 +1,6 @@
 # P5 program: release-level polish and multi-image validation
 
-Status: complete. Final base: `defbe40` (P7 default model + P6 compiler
+Status: complete. Final base: `597f6ac` (P7 default model + P6 compiler
 cross-validation). Worktree `/home/abc/gsim-sv-proto-p5`, branch `p5`.
 No new algorithm, no upstream/PR. Correctness must remain bit-identical.
 

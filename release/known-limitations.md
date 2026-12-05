@@ -9,8 +9,9 @@
   cycle count against the golden references, plus the 13 EIR fixture tests.
   There is no randomized differential campaign in this release.
 - The released model is `maskor + lazy-pre + commit-changed` with g192 groups.
-  The two P7 flags are opt-in in the codegen at `defbe40`; `release/build.sh`
-  passes them explicitly. A future default flip does not change this package.
+  Those are the codegen defaults at master `597f6ac`; `release/build.sh`
+  passes them explicitly so the package also works on trees where they are
+  still opt-in.
 
 ## Fair Verilator baseline
 
