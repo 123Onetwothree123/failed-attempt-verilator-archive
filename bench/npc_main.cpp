@@ -150,5 +150,13 @@ int main(int argc, char** argv) {
   if (uart != nullptr) std::fclose(uart);
   std::fprintf(stderr, "GSIM_PROTO timeout cycles=%llu\n",
                static_cast<unsigned long long>(cycles));
+#ifdef GSIM_PROFILE
+  std::fprintf(stderr,
+               "GSIM_PROFILE groups_checked=%llu groups_active=%llu "
+               "ops_evaluated=%llu\n",
+               static_cast<unsigned long long>(model.profile_groups_checked()),
+               static_cast<unsigned long long>(model.profile_groups_active()),
+               static_cast<unsigned long long>(model.profile_ops_evaluated()));
+#endif
   return 1;
 }
