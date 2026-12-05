@@ -155,6 +155,9 @@ next step, and whether it is done. Do not ask the user or the lead mid-flight.
 
 ## 8.1 M2/M3 result (2026-12-05)
 
+Stage 1 continues from this result; see `STAGE1-PROGRAM.md`.
+
+
 - M2 correctness PASS: 513-byte UART, checksum `201d82f4a3363350`,
   halt PC `0x80003aa6`, 1,510,403 cycles; G4 checker MATCH.
 - M3 A/B: Verilator 13.911 s, GSIM 3.161 s, prototype 24.844 s (0.56x).
