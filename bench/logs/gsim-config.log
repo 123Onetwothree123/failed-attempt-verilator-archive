@@ -1,0 +1,172 @@
+-- The CXX compiler identification is GNU 16.2.1
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/sbin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Kconfig tool stdlib: libstdc++
+-- GCC: using -include std_compat.h
+-- Found FLEX: /usr/sbin/flex (found version "2.7.9")
+-- Found BISON: /usr/sbin/bison (found version "3.8.2")
+-- Found Curses: /usr/lib/libcurses.so
+-- Configuring done (1.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/abc/npc-gsim-bench/npc/tools/kconfig/build
+[1/49] Scanning /usr/include/c++/16/bits/std.compat.cc for CXX dependencies
+[2/49] Scanning /usr/include/c++/16/bits/std.cc for CXX dependencies
+[3/49] Generating CXX dyndep file 'CMakeFiles/@cmake_cxx_std@synth_0.dir/CXX.dd'
+[4/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/expr.cpp for CXX dependencies
+[5/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/confdata.cpp for CXX dependencies
+[6/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/kconfig.cpp for CXX dependencies
+[7/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/preprocess.cpp for CXX dependencies
+[8/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/util.cpp for CXX dependencies
+[9/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/symbol.cpp for CXX dependencies
+[10/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/menu.cpp for CXX dependencies
+[11/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/kconfig.ixx for CXX dependencies
+[12/49] Generating CXX dyndep file CMakeFiles/kconfig_core.dir/CXX.dd
+[13/49] Building CXX object CMakeFiles/kconfig_core.dir/kconfig.ixx.o
+[14/49] Building CXX object CMakeFiles/kconfig_core.dir/expr.cpp.o
+[15/49] Building CXX object CMakeFiles/kconfig_core.dir/confdata.cpp.o
+[16/49] Building CXX object CMakeFiles/kconfig_core.dir/kconfig.cpp.o
+[17/49] Building CXX object CMakeFiles/kconfig_core.dir/preprocess.cpp.o
+[18/49] Building CXX object CMakeFiles/kconfig_core.dir/util.cpp.o
+[19/49] Building CXX object CMakeFiles/kconfig_core.dir/symbol.cpp.o
+[20/49] Building CXX object CMakeFiles/kconfig_core.dir/menu.cpp.o
+[21/49] Bison: parser.y
+[22/49] Post-process parser.tab.c -> parser.tab.cpp
+[23/49] Flex: lexer.l
+[24/49] Post-process lexer.lex.c -> lexer.lex.cpp
+[25/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/build/build/parser.tab.cpp for CXX dependencies
+[26/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/build/build/lexer.lex.cpp for CXX dependencies
+[27/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/conf.cpp for CXX dependencies
+[28/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/mconf.cpp for CXX dependencies
+[29/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/lxdialog/checklist.cpp for CXX dependencies
+[30/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/lxdialog/inputbox.cpp for CXX dependencies
+[31/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/lxdialog/menubox.cpp for CXX dependencies
+[32/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/lxdialog/textbox.cpp for CXX dependencies
+[33/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/lxdialog/yesno.cpp for CXX dependencies
+[34/49] Scanning /home/abc/npc-gsim-bench/npc/tools/kconfig/lxdialog/util.cpp for CXX dependencies
+[35/49] Generating CXX dyndep file CMakeFiles/kconfig_generated.dir/CXX.dd
+[36/49] Generating CXX dyndep file CMakeFiles/c_conf.dir/CXX.dd
+[37/49] Generating CXX dyndep file CMakeFiles/c_mconf.dir/CXX.dd
+[38/49] Building CXX object CMakeFiles/kconfig_generated.dir/build/lexer.lex.cpp.o
+[39/49] Building CXX object CMakeFiles/kconfig_generated.dir/build/parser.tab.cpp.o
+[40/49] Building CXX object CMakeFiles/c_conf.dir/conf.cpp.o
+[41/49] Building CXX object CMakeFiles/c_mconf.dir/mconf.cpp.o
+[42/49] Building CXX object CMakeFiles/c_mconf.dir/lxdialog/checklist.cpp.o
+[43/49] Building CXX object CMakeFiles/c_mconf.dir/lxdialog/inputbox.cpp.o
+[44/49] Building CXX object CMakeFiles/c_mconf.dir/lxdialog/menubox.cpp.o
+[45/49] Building CXX object CMakeFiles/c_mconf.dir/lxdialog/textbox.cpp.o
+[46/49] Building CXX object CMakeFiles/c_mconf.dir/lxdialog/yesno.cpp.o
+[47/49] Building CXX object CMakeFiles/c_mconf.dir/lxdialog/util.cpp.o
+[48/49] Linking CXX executable /home/abc/npc-gsim-bench/npc/tools/build/c_conf
+[49/49] Linking CXX executable /home/abc/npc-gsim-bench/npc/tools/build/c_mconf
+[kconfig-gen] schema -> /home/abc/npc-gsim-bench/npc/params/generated/Kconfig
+[param-kconfig] wrote /home/abc/npc-gsim-bench/npc/params/generated/Kconfig (7 part file(s)) and NPCConfigDefaults.h
+/home/abc/npc-gsim-bench/npc/tools/kconfig/../build/c_conf -s --syncconfig /home/abc/npc-gsim-bench/npc/Kconfig
+-- The CXX compiler identification is GNU 16.2.1
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/sbin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.5s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/abc/npc-gsim-bench/npc/tools/build/NPCConfigGEN
+[1/39] Scanning /usr/include/c++/16/bits/std.compat.cc for CXX dependencies
+[2/39] Scanning /usr/include/c++/16/bits/std.cc for CXX dependencies
+[3/39] Generating CXX dyndep file 'CMakeFiles/@cmake_cxx_std@synth_0.dir/CXX.dd'
+[4/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/main.cpp for CXX dependencies
+[5/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/io.cpp for CXX dependencies
+[6/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/dic_arch_counter.cpp for CXX dependencies
+[7/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/JsonConfig/board.cpp for CXX dependencies
+[8/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/JsonConfig/format.cpp for CXX dependencies
+[9/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/JsonConfig/parser.cpp for CXX dependencies
+[10/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/DeriveConfig/helpers.cpp for CXX dependencies
+[11/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/DeriveConfig/derive.cpp for CXX dependencies
+[12/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/ModuleConfig/digest.cpp for CXX dependencies
+[13/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/ModuleConfig/render.cpp for CXX dependencies
+[14/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/TypedConfig/cpu.cpp for CXX dependencies
+[15/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/TypedConfig/debug.cpp for CXX dependencies
+[16/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/TypedConfig/fpga.cpp for CXX dependencies
+[17/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/TypedConfig/mmu.cpp for CXX dependencies
+[18/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/TypedConfig/platform.cpp for CXX dependencies
+[19/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/TypedConfig/render.cpp for CXX dependencies
+[20/39] Scanning /home/abc/npc-gsim-bench/npc/tools/NPCConfigGEN/npc.configgen.ixx for CXX dependencies
+[21/39] Generating CXX dyndep file CMakeFiles/NPCConfigGenerator.dir/CXX.dd
+[22/40] Building CXX object 'CMakeFiles/@cmake_cxx_std@synth_0.dir/70b2301d7307.bmi'
+[23/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/npc.configgen.ixx.o
+[24/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/io.cpp.o
+[25/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/main.cpp.o
+[26/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/dic_arch_counter.cpp.o
+[27/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/JsonConfig/format.cpp.o
+[28/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/JsonConfig/parser.cpp.o
+[29/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/DeriveConfig/derive.cpp.o
+[30/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/JsonConfig/board.cpp.o
+[31/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/ModuleConfig/digest.cpp.o
+[32/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/DeriveConfig/helpers.cpp.o
+[33/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/ModuleConfig/render.cpp.o
+[34/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/TypedConfig/cpu.cpp.o
+[35/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/TypedConfig/debug.cpp.o
+[36/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/TypedConfig/fpga.cpp.o
+[37/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/TypedConfig/mmu.cpp.o
+[38/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/TypedConfig/render.cpp.o
+[39/40] Building CXX object CMakeFiles/NPCConfigGenerator.dir/TypedConfig/platform.cpp.o
+[40/40] Linking CXX executable NPCConfigGenerator
+/home/abc/npc-gsim-bench/npc/tools/build/NPCConfigGenerator \
+	--config-json /home/abc/npc-gsim-bench/npc/include/generated/NPCConfigFlat.json \
+	--effective-json /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigEffective.json \
+	--typed-json /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigTyped.json \
+	--scala-defaults /home/abc/npc-gsim-bench/npc/src/generated/ConfigDefaults.scala \
+	--perf-build-metadata /home/abc/npc-gsim-bench/npc/build/perf_build_metadata.txt \
+	--perf-synth /home/abc/npc-gsim-bench/npc/build/synth.txt \
+	--savable n \
+	 \
+	--output /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigModule.ixx \
+	--image-layout-output /home/abc/npc-gsim-bench/npc/build/generated/BoardImageLayout.ixx
+[npc-config] wrote effective config /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigEffective.json
+[npc-config] wrote typed config /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigTyped.json
+[npc-config] wrote Scala defaults /home/abc/npc-gsim-bench/npc/src/generated/ConfigDefaults.scala
+[npc-config] generated /home/abc/npc-gsim-bench/npc/build/generated/BoardImageLayout.ixx
+[npc-config] generated /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigModule.ixx (xlen=64, soc_xlen=64)
+canonical: /home/abc/npc-gsim-bench/npc/build/generated/.npc-effective.224920.json
+/home/abc/npc-gsim-bench/npc/tools/kconfig/../build/c_conf -s --syncconfig /home/abc/npc-gsim-bench/npc/Kconfig
+/home/abc/npc-gsim-bench/npc/tools/build/NPCConfigGenerator \
+	--config-json /home/abc/npc-gsim-bench/npc/include/generated/NPCConfigFlat.json \
+	--effective-json /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigEffective.json \
+	--typed-json /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigTyped.json \
+	--scala-defaults /home/abc/npc-gsim-bench/npc/src/generated/ConfigDefaults.scala \
+	--perf-build-metadata /home/abc/npc-gsim-bench/npc/build/perf_build_metadata.txt \
+	--perf-synth /home/abc/npc-gsim-bench/npc/build/synth.txt \
+	--savable n \
+	 \
+	--output /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigModule.ixx \
+	--image-layout-output /home/abc/npc-gsim-bench/npc/build/generated/BoardImageLayout.ixx
+[npc-config] wrote effective config /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigEffective.json
+[npc-config] wrote typed config /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigTyped.json
+[npc-config] wrote Scala defaults /home/abc/npc-gsim-bench/npc/src/generated/ConfigDefaults.scala
+[npc-config] generated /home/abc/npc-gsim-bench/npc/build/generated/BoardImageLayout.ixx
+[npc-config] generated /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigModule.ixx (xlen=64, soc_xlen=64)
+canonical: /home/abc/npc-gsim-bench/npc/build/generated/.npc-effective.225034.json
+/home/abc/npc-gsim-bench/npc/tools/build/NPCConfigGenerator \
+	--config-json /home/abc/npc-gsim-bench/npc/include/generated/NPCConfigFlat.json \
+	--effective-json /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigEffective.json \
+	--typed-json /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigTyped.json \
+	--scala-defaults /home/abc/npc-gsim-bench/npc/src/generated/ConfigDefaults.scala \
+	--perf-build-metadata /home/abc/npc-gsim-bench/npc/build/perf_build_metadata.txt \
+	--perf-synth /home/abc/npc-gsim-bench/npc/build/synth.txt \
+	--savable n \
+	 \
+	--output /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigModule.ixx \
+	--image-layout-output /home/abc/npc-gsim-bench/npc/build/generated/BoardImageLayout.ixx
+[npc-config] wrote effective config /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigEffective.json
+[npc-config] wrote typed config /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigTyped.json
+[npc-config] wrote Scala defaults /home/abc/npc-gsim-bench/npc/src/generated/ConfigDefaults.scala
+[npc-config] generated /home/abc/npc-gsim-bench/npc/build/generated/BoardImageLayout.ixx
+[npc-config] generated /home/abc/npc-gsim-bench/npc/build/generated/NPCConfigModule.ixx (xlen=64, soc_xlen=64)
+canonical: /home/abc/npc-gsim-bench/npc/build/generated/.npc-effective.225188.json
+[npc-config] CONFIG_HASH=0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b
+[npc-config] BUILD_SIGNATURE=623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85
+[npc-config] 配置投影：/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/config
+[npc-config] 构建目录：./build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85
+[npc-config] build/ysyx_26030103_npc、build/ysyx_26030103_gsim 等旧路径在构建成功后才更新 symlink。
