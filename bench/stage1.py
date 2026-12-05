@@ -66,6 +66,8 @@ DEFAULT_LOCK = Path("/home/abc/gsim-probe/build.lock")
 FNV_OFFSET = 0xCBF29CE484222325
 FNV_PRIME = 0x100000001B3
 MIN_AVAILABLE_GIB = 6.0
+DEFAULT_RUN_TIMEOUT_S = 300.0
+AB_OUTER_TIMEOUT_S = 900.0
 PROFILE_RE = re.compile(
     r"GSIM_PROFILE\s+groups_checked=(\d+)\s+groups_active=(\d+)"
     r"\s+ops_evaluated=(\d+)"
@@ -145,6 +147,50 @@ def flock_command(lock: Path, command: list[str]) -> list[str]:
     return ["flock", str(lock), *command]
 
 
+def _descendants(pid: int) -> list[int]:
+    children: dict[int, list[int]] = {}
+    for entry in Path("/proc").iterdir():
+        if not entry.name.isdigit():
+            continue
+        try:
+            stat = (entry / "stat").read_text(encoding="utf-8")
+            fields = stat.rsplit(")", 1)[1].split()
+            ppid = int(fields[1])
+        except (OSError, IndexError, ValueError):
+            continue
+        children.setdefault(ppid, []).append(int(entry.name))
+    found: list[int] = []
+    stack = [pid]
+    while stack:
+        parent = stack.pop()
+        for child in children.get(parent, []):
+            found.append(child)
+            stack.append(child)
+    return found
+
+
+def _kill_tree(pid: int) -> None:
+    pids = _descendants(pid)
+    own_group = os.getpgrp()
+    groups = {pid}
+    for child in pids:
+        try:
+            groups.add(os.getpgid(child))
+        except ProcessLookupError:
+            pass
+    groups.discard(own_group)
+    for group in groups:
+        try:
+            os.killpg(group, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    for target in [pid] + pids:
+        try:
+            os.kill(target, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
 def run_step(
     command: list[str],
     cwd: Path,
@@ -172,10 +218,7 @@ def run_step(
             try:
                 record["exit_code"] = process.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
+                _kill_tree(process.pid)
                 process.wait()
                 record["exit_code"] = None
                 record["timed_out"] = True
@@ -389,8 +432,9 @@ def _run_ab(
     ]
     if timeout is not None:
         command += ["--timeout", str(timeout)]
-    outer = timeout * rounds * 3 + 600 if timeout is not None else None
-    return run_step(flock_command(lock, command), workspace, log_path, outer)
+    return run_step(
+        flock_command(lock, command), workspace, log_path, AB_OUTER_TIMEOUT_S
+    )
 
 
 def ir_metrics(workspace: Path, ir_path: Path, cap: int) -> dict:
@@ -719,7 +763,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--gsim-bin", type=Path, default=DEFAULT_GSIM)
     parser.add_argument("--lock", type=Path, default=DEFAULT_LOCK)
     parser.add_argument("--cpu", default="2")
-    parser.add_argument("--timeout", type=float, default=1800.0)
+    parser.add_argument("--timeout", type=float, default=DEFAULT_RUN_TIMEOUT_S)
     args = parser.parse_args(argv)
 
     if args.rounds < 1:

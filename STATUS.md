@@ -127,6 +127,20 @@ python3 bench/stage1_compare.py out/stage1/base out/stage1/n1 out/stage1/gate
 Exit codes: 0 = PASS, 1 = golden mismatch/FAIL, 2 = usage or resource error.
 On any mismatch the raw stdout/stderr/UART files under `--out` are kept.
 
+## Timeout policy
+
+- `--timeout` (default **300 s**) is the per-simulator-run limit passed to
+  `run_one`/`run_ab`. A valid full-image run is ~25 s, so a >10x overrun is
+  already a failure.
+- The interleaved A/B invocation has a fixed **900 s** outer limit.
+- On timeout the whole descendant process tree (including NPC children that
+  `run_one` starts in their own session) is SIGKILLed, so the build lock is
+  released.
+- A timeout is a **correctness FAIL**: `stage1.py` exits nonzero,
+  `results.json` records `status: FAIL` with the failing golden checks
+  (`timed_out: true`, exit code -9), and the raw stdout/stderr/UART files
+  under `--out` are preserved.
+
 ## Resource rules
 
 All codegen/compile/NPC steps run under
