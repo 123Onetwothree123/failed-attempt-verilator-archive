@@ -59,17 +59,17 @@ def _ids_by_name(doc, kind=None):
             if kind is None or v["kind"] == kind}
 
 
-def _state_digest(model, doc):
-    h = 0
+def _state_mismatch(original, lowered, doc, flat):
+    flat_ids = _ids_by_name(flat)
     for var in doc["vars"]:
         if var["kind"] == "reg":
-            h = (h * 1000003 + model.regs[var["id"]]) & 0xFFFFFFFFFFFFFFFF
+            if original.regs[var["id"]] != lowered.regs[flat_ids[var["name"]]]:
+                return "reg %s" % var["name"]
     for var in doc["vars"]:
         if var["kind"] == "mem":
-            arr = model.mems[var["id"]]
-            for value in arr:
-                h = (h * 1000003 + value) & 0xFFFFFFFFFFFFFFFF
-    return h
+            if original.mems[var["id"]] != lowered.mems[flat_ids[var["name"]]]:
+                return "mem %s" % var["name"]
+    return None
 
 
 def _compare_trace(doc, flat, cycles, seed):
@@ -78,7 +78,6 @@ def _compare_trace(doc, flat, cycles, seed):
     orig_input = _ids_by_name(doc, "input")
     flat_input = _ids_by_name(flat, "input")
     orig_top = [(v["name"], v["id"]) for v in doc["vars"] if v.get("top")]
-    flat_top = _ids_by_name(flat)
     orig_regs = [(v["name"], v["id"]) for v in doc["vars"]
                  if v["kind"] == "reg"]
     flat_by_name = _ids_by_name(flat)
@@ -197,6 +196,37 @@ def _mutations(eir):
                                           "signed": False}})
             cases.append(("duplicate comb driver", bad))
             break
+    bad = clone()
+    for node in bad["nodes"]:
+        if node["kind"] == "input":
+            node["kind"] = "comb"
+            cases.append(("missing input node", bad))
+            break
+    bad = clone()
+    for node in bad["nodes"]:
+        if node["kind"] == "reg":
+            node["kind"] = "comb"
+            cases.append(("missing reg node", bad))
+            break
+    bad = clone()
+    comb_ids = [node["id"] for node in bad["nodes"]
+                if node["kind"] == "comb"]
+    if len(comb_ids) >= 2:
+        bad["nodes"][comb_ids[0]]["expr"] = {"node": comb_ids[-1]}
+        if comb_ids[-1] > comb_ids[0]:
+            cases.append(("forward reference", bad))
+    bad = clone()
+    if bad["sinks"]:
+        bad["sinks"][-1]["id"] += 1
+        cases.append(("bad sink id", bad))
+    bad = clone()
+    if bad["sinks"]:
+        sink = bad["sinks"][0]
+        for key in ("addr", "data", "enable"):
+            if key in sink:
+                sink[key] = {"node": len(bad["nodes"])}
+                cases.append(("bad sink node ref", bad))
+                break
     return cases
 
 
@@ -262,6 +292,9 @@ def _fixture_case(path, args):
         missing = tops - drivers
         if missing:
             failures.append("bits: missing output drivers %s" % sorted(missing))
+        if cost["stats"]["M_comb"] != len(tops):
+            failures.append("bits: M_comb %d != %d output drivers"
+                            % (cost["stats"]["M_comb"], len(tops)))
         replicate = [node for node in cost["nodes"]
                      if node["kind"] == "comb"
                      and node.get("expr", {}).get("op") == "replicate"]
@@ -295,8 +328,10 @@ def _npc_case(path, cycles, args):
             if original.read_output(vid) != lowered.read_output(flat_ids[name]):
                 failures.append("npc: cycle %d top %s mismatch" % (cycle, name))
                 return failures
-        if _state_digest(original, doc) != _state_digest(lowered, flat):
-            failures.append("npc: cycle %d state digest mismatch" % cycle)
+        mismatch = _state_mismatch(original, lowered, doc, flat)
+        if mismatch:
+            failures.append("npc: cycle %d state mismatch: %s"
+                            % (cycle, mismatch))
             return failures
         if original.output_lines != lowered.output_lines:
             failures.append("npc: cycle %d side-effect mismatch" % cycle)
@@ -325,8 +360,8 @@ def main(argv=None):
     if args.npc and args.npc_cycles > 0:
         errors = _npc_case(args.npc, args.npc_cycles, args)
         failures.extend(errors)
-        if not args.quiet:
-            print("%-16s %s" % ("npc-prefix", "PASS" if not errors else "FAIL"))
+        print("npc-prefix %s cycles=%d"
+              % ("FAIL" if errors else "PASS", args.npc_cycles))
     if failures:
         for failure in failures[:40]:
             print("FAIL %s" % failure, file=sys.stderr)

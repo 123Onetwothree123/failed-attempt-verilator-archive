@@ -295,8 +295,10 @@ def _sink_errors(sink, path, var_by_id, node_kinds, node_widths, errors):
                 _validate_tree(arg, "%s.args[%d]" % (path, index), node_kinds,
                                node_widths, None, errors)
         if "enable" in sink and sink["enable"] is not None:
-            _validate_tree(sink["enable"], "%s.enable" % path, node_kinds,
-                           node_widths, None, errors)
+            width = _validate_tree(sink["enable"], "%s.enable" % path,
+                                   node_kinds, node_widths, None, errors)
+            if _is_int(width) and width != 1:
+                errors.append("%s: enable is not 1 bit" % path)
     elif kind == "finish":
         pass
     elif kind == "unsupported":
@@ -321,12 +323,16 @@ def validate(eir):
     if not isinstance(eir.get("stats"), dict):
         errors.append("stats: not an object")
 
-    var_by_id, top_vars, names = _validate_vars(eir.get("vars"), errors)
+    var_by_id, top_vars, _names = _validate_vars(eir.get("vars"), errors)
     clock = eir.get("clock")
     reset = eir.get("reset")
+    by_name = {var.get("name"): var for var in var_by_id.values()}
     for label, name in (("clock", clock), ("reset", reset)):
-        if name not in names:
+        var = by_name.get(name)
+        if var is None:
             errors.append("%s: name %r not found" % (label, name))
+        elif var.get("kind") != "input":
+            errors.append("%s: %r is not an input" % (label, name))
 
     nodes = eir.get("nodes")
     if not isinstance(nodes, list):
@@ -433,6 +439,12 @@ def validate(eir):
                 errors.append("nodes[%d]: duplicate driver for var %r"
                               % (index, var_id))
             seen_driver[var_id] = index
+    for var_id, var in var_by_id.items():
+        kind = var.get("kind")
+        if kind == "input" and ("input", var_id) not in seen_state:
+            errors.append("var %d: missing input node" % var_id)
+        if kind == "reg" and ("reg", var_id) not in seen_state:
+            errors.append("var %d: missing reg node" % var_id)
 
     for index, sink in enumerate(sinks):
         if not isinstance(sink, dict):

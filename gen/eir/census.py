@@ -196,8 +196,12 @@ def main(argv=None):
         print("tree_size_hist  %s" % stats["tree_size_hist"])
         print("fanout_hist     %s" % stats["fanout_hist"])
     if args.json_out:
+        payload = dict(result["stats"])
+        payload["design"] = result["design"]
+        payload["policy"] = result["policy"]
+        payload["max_expr_ops"] = result["max_expr_ops"]
         with open(args.json_out, "w", encoding="utf-8") as handle:
-            json.dump(result["stats"], handle, separators=(",", ":"))
+            json.dump(payload, handle, separators=(",", ":"))
             handle.write("\n")
     if args.groups_out:
         groups = {

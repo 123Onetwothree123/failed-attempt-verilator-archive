@@ -81,12 +81,16 @@ def flatten(eir, validate=True):
             op["count"] = tree["count"]
         return emit(op)
 
-    def emit_identity(tree, width, signed, dst):
+    def emit_identity(tree, width, dst):
         value = emit_tree(tree)
         if "op" in tree:
             ops[value]["dst"] = dst
             return value
-        return emit({"op": "zext", "width": width, "signed": signed,
+        source_width = tree.get("width", width)
+        if source_width > width:
+            return emit({"op": "slice", "width": width, "signed": False,
+                         "args": [value], "lsb": 0, "dst": dst})
+        return emit({"op": "zext", "width": width, "signed": False,
                      "args": [value], "dst": dst})
 
     for node in nodes:
@@ -98,8 +102,7 @@ def flatten(eir, validate=True):
             if "op" in expr:
                 oid = emit_tree(expr)
             else:
-                oid = emit_identity(expr, node["width"],
-                                    node.get("signed", False), node["var"])
+                oid = emit_identity(expr, node["width"], node["var"])
             if "op" in expr and node.get("var") is not None:
                 ops[oid]["dst"] = node["var"]
             node_op[node["id"]] = oid
@@ -262,3 +265,26 @@ def write(path, eir):
         json.dump(doc, handle, separators=(",", ":"))
         handle.write("\n")
     return doc
+
+
+def main(argv=None):
+    import argparse
+    import sys
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--eir", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    eir = schema.load(args.eir)
+    doc = write(args.out, eir)
+    if not args.quiet:
+        print("v1 IR %s: %d ops, %d vars, %d drivers"
+              % (args.out, len(doc["ops"]), len(doc["vars"]),
+                 len(doc["drivers"])))
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())
