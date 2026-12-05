@@ -580,37 +580,17 @@ class _Model:
                             return [int(x) for x in sub["owner"]]
                         return self._ranges_owner(sub["ranges"])
                     return self._ranges_owner(sub)
-        n_words = self.n_words
-        weights = []
-        for w in range(n_words):
-            total = 0
-            for gid in range(w * _ACTIVE_WIDTH,
-                             min(self.n_groups, (w + 1) * _ACTIVE_WIDTH)):
-                total += self.group_ops(gid)
-            weights.append(total)
-        t = self.threads
-        inf = float("inf")
-        dp = [[inf] * (n_words + 1) for _ in range(t + 1)]
-        cut = [[0] * (n_words + 1) for _ in range(t + 1)]
-        dp[0][0] = 0.0
-        for k in range(1, t + 1):
-            for i in range(k, n_words + 1):
-                seg = 0
-                for j in range(i - 1, k - 2, -1):
-                    seg += weights[j]
-                    val = max(dp[k - 1][j], seg)
-                    if val < dp[k][i]:
-                        dp[k][i] = val
-                        cut[k][i] = j
-        bounds = [n_words]
-        i = n_words
-        for k in range(t, 0, -1):
-            i = cut[k][i]
-            bounds.append(i)
-        bounds.reverse()
-        ranges = [[a * _ACTIVE_WIDTH, min(self.n_groups, b * _ACTIVE_WIDTH)]
-                  for a, b in zip(bounds, bounds[1:])]
-        return self._ranges_owner(ranges)
+        return self._partition_blockcyclic(32)
+
+    def _partition_blockcyclic(self, k):
+        owner = []
+        run = 0
+        while len(owner) < self.n_groups:
+            q = run % self.threads
+            for _ in range(min(k, self.n_groups - len(owner))):
+                owner.append(q)
+            run += 1
+        return owner
 
     def _ranges_owner(self, ranges):
         if len(ranges) != self.threads:
@@ -648,6 +628,8 @@ class _Model:
             "bench", "mt", "partitions.json")
         obj = _load_json(path)
         if int(obj.get("n_groups", -1)) != self.n_groups:
+            if name == "blockcyclic":
+                return self._partition_blockcyclic(32)
             raise ValueError("partition table is for %s groups, not %d"
                              % (obj.get("n_groups"), self.n_groups))
         return self._partition_file_default(obj[name])
