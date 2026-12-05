@@ -300,16 +300,17 @@ def _load_groups(path, eir, cap):
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
-                 settle_words=_WORDS_PER_FUNC, profile_mt="none",
+                 settle_words=_WORDS_PER_FUNC, activation="maskor",
                  threads=1, partition="auto", absorb="defer"):
         self.eir = eir
         self.profile = profile
-        self.profile_mt = profile_mt
+        self.profile_mt = "none"
         self.inline_enabled = inline
         self.dirty_regs = dirty_regs
         self.policy = policy
         self.cse_max_ops = cse_max_ops
         self.settle_words = settle_words
+        self.activation = activation
         self.groups = groups
         self.n_groups = len(groups)
         self.n_words = max(1, (self.n_groups + _ACTIVE_WIDTH - 1) //
@@ -318,8 +319,6 @@ class _Model:
         self.partition = partition
         self.absorb = absorb
         self.mt = self.threads > 1
-        if self.mt and profile_mt != "none":
-            raise ValueError("--profile-mt requires --threads 1")
         if self.mt and profile:
             raise ValueError("--profile requires --threads 1")
         self.unsupported = []
@@ -1423,10 +1422,7 @@ class _Emitter:
             return self._finish(expr, ccls, ccls, width)
         raise ValueError("unknown tree op %r" % name)
 
-    def _activate_lines(self, gid, targets):
-        m = self.m
-        if m.mt:
-            return self._mt_activate_lines(gid, targets)
+    def _activation_masks(self, gid, targets):
         cw = gid // _ACTIVE_WIDTH
         same = 0
         words = {}
@@ -1436,17 +1432,9 @@ class _Emitter:
                 same |= 1 << (tg % _ACTIVE_WIDTH)
             else:
                 words[tw] = words.get(tw, 0) | (1 << (tg % _ACTIVE_WIDTH))
-        out = []
-        if m.profile_mt != "none":
-            for tg in targets:
-                out.append("mt_edge(%d, %d);" % (gid, tg))
-        if same:
-            out.append("f |= 0x%02X;" % same)
-        for tw in sorted(words):
-            out.append("active_[%d] |= 0x%02X;" % (tw, words[tw]))
-        return out
+        return same, words
 
-    def _mt_activate_lines(self, gid, targets):
+    def _mt_activation_masks(self, gid, targets):
         m = self.m
         q = self.mt_q
         cw = gid // _ACTIVE_WIDTH
@@ -1465,15 +1453,71 @@ class _Emitter:
             else:
                 key = (ow, tg // 64)
                 cross[key] = cross.get(key, 0) | (1 << (tg % 64))
+        return same, words, cross
+
+    def _activate_lines(self, gid, targets):
+        same, words = self._activation_masks(gid, targets)
         out = []
         if same:
             out.append("f |= 0x%02X;" % same)
         for tw in sorted(words):
-            out.append("myact_[%d][%d] |= 0x%02X;" % (q, tw, words[tw]))
-        for (ow, wi) in sorted(cross):
-            out.append("inbox_[%d][%d][%d].fetch_or(0x%016XULL, "
-                       "std::memory_order_release); ++cross;"
-                       % (q, ow, wi, cross[(ow, wi)]))
+            out.append("active_[%d] |= 0x%02X;" % (tw, words[tw]))
+        return out
+
+    def _field_change_lines(self, nid, gid):
+        m = self.m
+        indent = "  "
+        targets = m.node_ext.get(nid, [])
+        if m.mt:
+            q = self.mt_q
+            same, words, cross = self._mt_activation_masks(gid, targets)
+            out = ["%s%s _old = %s;"
+                   % (indent, _type_of(m.node_cls[nid]),
+                      self._field_read(nid)),
+                   "%s%s;" % (indent, self._field_write(nid, "_n")),
+                   "%suint64_t _t = (uint64_t)(_n != _old);" % indent]
+            if same:
+                out.append("%sf |= (uint8_t)(0x%02X & (0 - _t));"
+                           % (indent, same))
+            for tw in sorted(words):
+                out.append("%smyact_[%d][%d] |= (uint8_t)(0x%02X & "
+                           "(0 - _t));" % (indent, q, tw, words[tw]))
+            if cross:
+                out.append("%sif (_t) {" % indent)
+                for (ow, wi) in sorted(cross):
+                    out.append("%s  inbox_[%d][%d][%d].fetch_or("
+                               "0x%016XULL, std::memory_order_release);"
+                               % (indent, q, ow, wi, cross[(ow, wi)]))
+                out.append("%s  cross += 1;" % indent)
+                out.append("%s}" % indent)
+            out.append("%s}" % indent)
+            return out
+        c, fi = m.field_idx[nid]
+        arr = _arr_of(c)
+        if m.activation == "branch":
+            out = ["%sif (_n != %s[%d]) { %s[%d] = _n;"
+                   % (indent, arr, fi, arr, fi)]
+            for s in self._activate_lines(gid, targets):
+                out.append(indent + "  " + s)
+            out.append(indent + "} }")
+            return out
+        same, words = self._activation_masks(gid, targets)
+        out = ["%s%s _old = %s[%d];" % (indent, _type_of(c), arr, fi),
+               "%s%s[%d] = _n;" % (indent, arr, fi),
+               "%suint64_t _t = (uint64_t)(_n != _old);" % indent]
+        if same:
+            out.append("%sf |= (uint8_t)(0x%02X & (0 - _t));" % (indent, same))
+        if words and m.activation == "hybrid":
+            out.append("%sif (_t) {" % indent)
+            for tw in sorted(words):
+                out.append("%s  active_[%d] |= 0x%02X;"
+                           % (indent, tw, words[tw]))
+            out.append("%s}" % indent)
+        else:
+            for tw in sorted(words):
+                out.append("%sactive_[%d] |= (uint8_t)(0x%02X & (0 - _t));"
+                           % (indent, tw, words[tw]))
+        out.append("%s}" % indent)
         return out
 
     def _set_active_lines(self, targets):
@@ -1552,13 +1596,8 @@ class _Emitter:
                 lines.append("{ uint64_t _a = %s;" % addr)
                 lines.append("  %s _n = %s;"
                              % (_type_of(m.node_cls[nid]), val))
-                lines.append("  if (_n != %s) { %s;"
-                             % (self._field_read(nid),
-                                self._field_write(nid, "_n")))
-                for s in self._activate_lines(m.group_of_node[nid],
-                                              m.node_ext.get(nid, [])):
-                    lines.append("    " + s)
-                lines.append("  } }")
+                lines.extend(self._field_change_lines(
+                    nid, m.group_of_node[nid]))
             else:
                 lines.append("{ uint64_t _a = %s;" % addr)
                 lines.append("  l%d = %s;" % (nid, val))
@@ -1571,13 +1610,8 @@ class _Emitter:
             lines.extend(ctx.pre)
         if m.field.get(nid):
             lines.append("{ %s _n = %s;" % (_type_of(m.node_cls[nid]), expr))
-            lines.append("  if (_n != %s) { %s;"
-                         % (self._field_read(nid),
-                            self._field_write(nid, "_n")))
-            for s in self._activate_lines(m.group_of_node[nid],
-                                          m.node_ext.get(nid, [])):
-                lines.append("    " + s)
-            lines.append("  } }")
+            lines.extend(self._field_change_lines(
+                nid, m.group_of_node[nid]))
         else:
             lines.append("l%d = %s;" % (nid, expr))
 
@@ -2771,7 +2805,7 @@ class _Emitter:
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
-             settle_words=_WORDS_PER_FUNC, profile_mt="none", threads=1,
+             settle_words=_WORDS_PER_FUNC, activation="maskor", threads=1,
              partition="auto", absorb="defer"):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
@@ -2779,7 +2813,7 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
     model = _Model(eir, groups, profile=profile, inline=inline,
                    dirty_regs=dirty_regs, policy=policy,
                    cse_max_ops=cse_max_ops, settle_words=settle_words,
-                   profile_mt=profile_mt, threads=threads,
+                   activation=activation, threads=threads,
                    partition=partition, absorb=absorb)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
@@ -2798,8 +2832,8 @@ def main(argv=None):
     p.add_argument("--dirty-regs", action="store_true")
     p.add_argument("--cse-max-ops", type=int, default=0)
     p.add_argument("--settle-chunk", type=int, default=_WORDS_PER_FUNC)
-    p.add_argument("--profile-mt", choices=("none", "full", "count"),
-                   default="none")
+    p.add_argument("--activation", choices=("branch", "maskor", "hybrid"),
+                   default="maskor")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--partition", default="auto")
     p.add_argument("--mt-absorb", choices=("defer", "poll"), default="defer")
@@ -2808,9 +2842,9 @@ def main(argv=None):
                      cap=args.cap, profile=args.profile,
                      inline=not args.no_inline, dirty_regs=args.dirty_regs,
                      policy=args.policy, cse_max_ops=args.cse_max_ops,
-                     settle_words=args.settle_chunk,
-                     profile_mt=args.profile_mt, threads=args.threads,
-                     partition=args.partition, absorb=args.mt_absorb)
+                     settle_words=args.settle_chunk, activation=args.activation,
+                     threads=args.threads, partition=args.partition,
+                     absorb=args.mt_absorb)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
