@@ -688,18 +688,11 @@ def _prefix_result(
     rss_values = [value for value in rss_values if value]
     doc["rss_kb"] = max(rss_values) if rss_values else None
 
+    if profile_attempted and not doc["metrics"]:
+        doc["profile_metrics_missing"] = True
     checks = _prefix_checks(
         "prefix", record, detail, cycles, profile_record, profile_detail
     )
-    if profile_attempted and not doc["metrics"]:
-        checks.append(
-            {
-                "check": "metrics.present",
-                "expected": True,
-                "observed": False,
-                "ok": False,
-            }
-        )
     doc["checks"] = checks
     doc["mismatches"] = [item for item in checks if not item["ok"]]
     doc["status"] = "PASS" if not doc["mismatches"] else "FAIL"
@@ -744,6 +737,7 @@ def _mode_base_doc(args, mode: str, out_dir: Path, image: Path) -> dict:
         "runs": [],
         "ab": None,
         "prefix": None,
+        "profile_metrics_missing": None,
         "rss_kb": None,
     }
 

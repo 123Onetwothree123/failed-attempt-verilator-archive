@@ -63,16 +63,16 @@ exits 0; `stage2_check` reports PENDING for it.
 
 | mode | status | wall s | cycles | UART B | UART sha256 | checksum | halt PC | code | F | M | C | A | G chk/act | .text B | model src B | RSS KiB |
 |---|---|---:|---:|---:|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| prefix 200k | PASS | 2.441 | 200,000 | 80 | `1d40202d17914577...` | `230ece591ef86f64` | - | - | 98,475 | 16,672 | 47,592 | 9,142 | 701/327 | 1,557,096 | 9,192,280 | 136,664 |
-| full | PASS | 20.251 | 1,510,403 | 513 | `0a299bbfbc1b5533...` | `201d82f4a3363350` | `0x80003aa6` | 0 | 98,475 | 16,672 | 47,592 | 10,189 | 762/366 | 1,557,096 | 9,192,280 | 136,780 |
+| prefix 200k | PASS | 2.485 | 200,000 | 80 | `1d40202d17914577...` | `230ece591ef86f64` | - | - | 98,475 | 16,672 | 47,592 | 9,142 | 701/327 | 1,557,096 | 9,192,280 | 136,688 |
+| full | PASS | 20.328 | 1,510,403 | 513 | `0a299bbfbc1b5533...` | `201d82f4a3363350` | `0x80003aa6` | 0 | 98,475 | 16,672 | 47,592 | 10,189 | 762/366 | 1,557,096 | 9,192,280 | 136,828 |
 
-Full 3-round A/B (same host, live): Verilator 12.836 s, GSIM 2.891 s,
-prototype **20.251 s** (0.63x Verilator, 0.14x GSIM). All three bit-identical.
+Full 3-round A/B (same host, live): Verilator 12.963 s, GSIM 2.890 s,
+prototype **20.328 s** (0.64x Verilator, 0.14x GSIM). All three bit-identical.
 Prefix run: 80 bytes matched the golden prefix exactly, first mismatch none.
 The IR metrics (F/M/C/groups = 98,475/16,672/47,592/3,580) and `.text` are
-identical to the frozen Stage 1 candidate; wall moved from 20.345 s to
-20.251 s while the host Verilator moved 13.059 s -> 12.836 s, so this is a
-same-host reference, not a new optimization.
+identical to the frozen Stage 1 candidate; wall stayed at ~20.3 s while the
+host Verilator moved 13.059 s -> 12.963 s, so this is a same-host reference,
+not a new optimization.
 
 `stage2_check.py out/stage2/base --require-raw`: PASS, 131 checks
 (aggregate 2, prefix 8, full 121), 0 failures.
@@ -81,6 +81,11 @@ same-host reference, not a new optimization.
 
 - E2/E3: pass `--eir <artifacts> --groups <path|auto> --cap N`; the harness
   builds `gen.eir.codegen`, runs the 200k prefix first, then full.
+- Run the harness from this worktree with `--workspace
+  /home/abc/gsim-sv-proto-s2e2` (or `-s2e3`) so `gen.eir.codegen` resolves in
+  that worktree. Prefix A/G additionally needs this branch's
+  `bench/npc_main.cpp`; without the timeout-profile print, prefix still passes
+  on UART/cycles and full mode still reports A/G from the trap run.
 - Do not run the 3-round A/B for non-frozen candidates; use
   `--mode prefix` or `--rounds 1` until a candidate is frozen.
 
