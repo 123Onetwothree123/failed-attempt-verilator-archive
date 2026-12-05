@@ -36,7 +36,7 @@ def get(name):
 def _import_optional():
     for mod in _OPTIONAL:
         try:
-            importlib.import_module("." + mod, __name__)
+            importlib.import_module("." + mod, __package__)
         except ImportError:
             pass
 
