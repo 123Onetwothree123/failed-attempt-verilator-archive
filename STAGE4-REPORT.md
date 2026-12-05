@@ -33,7 +33,9 @@ Direct Stage 2 vs Stage 4 A/B, 3 rounds (`gate/ab`): baseline **5.8515 s**
 
 For reference, the Stage 3 absolute numbers were 6.144 / 13.098 / 2.973 s
 (2.132x). The host is ~5% faster now; the 2.132x -> 2.397x move is the lever,
-not host drift.
+not host drift. Applying the same measured **1.114x** to the Stage 3 6.144 s
+baseline gives **~5.52 s**, still under the 5.84 s gate and above 2.37x, so
+the gate does not depend on the current host state.
 
 ## 2. S4-B: branchless field activation (effective, 1.114x)
 
