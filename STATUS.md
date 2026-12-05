@@ -1,6 +1,92 @@
-# Integration status (lead)
+# Stage 2 E4 bench status
 
-Updated: 2026-12-05 (Stage 1 checkpoint).
+Updated: 2026-12-05 (E4 harness ready; Stage 1 base reproduced).
+
+## Stage 2 E4 (active)
+
+Worktree `/home/abc/gsim-sv-proto-s2e4`, branch `e4-bench` (from `f98969a`).
+Owns `bench/stage2.py`, `bench/stage2_check.py`, `bench/stage2_compare.py`,
+`bench/data/stage2_golden_uart.bin`, plus the copied Stage 1 harness.
+
+### Delivered
+
+- `bench/stage1.py`, `bench/stage1_check.py`, `bench/stage1_compare.py` copied
+  from `n4-bench` (`4262e14`) unchanged (sha256-identical to the branch).
+- `bench/data/stage2_golden_uart.bin`: the 513-byte golden UART from the frozen
+  Stage 1 `ab-final` baseline, sha256
+  `0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`.
+- `bench/stage2.py`: `--eir/--ir`, `--groups <path|auto>`, `--cap`,
+  `--codegen-module` (default `gen.eir.codegen` for EIR, `gen.codegen` for v1),
+  `--codegen-arg`, `--mode {prefix,full,both}`, `--prefix-cycles 200000`,
+  3-round interleaved A/B, `--reuse-model`, per-mode and aggregate
+  `results.json`/`report.md`.
+- Prefix mode runs `npc <image> <cycles> --uart-out <file>`; a nonzero exit at
+  the cycle cap is expected. It requires nonzero bytes, an exact prefix of the
+  513-byte golden UART, and no mismatch; `first_mismatch` plus observed/expected
+  bytes are preserved in `results.json` and `report.md`.
+- Full mode reuses every Stage 1 golden check (UART 513 B sha
+  `0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`,
+  checksum `201d82f4a3363350`, halt PC `0x80003aa6`, halt code 0, 1,510,403
+  cycles) and the 3-round A/B on `taskset -c 2`.
+- Missing EIR codegen (`workspace/gen/eir/codegen.py`) returns a clean
+  `PENDING` result and exit 0, with no build attempted.
+- `bench/npc_main.cpp` now prints `GSIM_PROFILE` counters on the cycle-cap exit
+  as well as on trap, so prefix builds report A/G. No other behavior changes.
+- All codegen/compile/NPC steps use `flock /home/abc/gsim-probe/build.lock`,
+  300 s per-step timeout, process-tree kill, and the `> 6 GiB` memory check.
+
+### Commands
+
+```sh
+python3 -m py_compile bench/stage2.py bench/stage2_check.py \
+    bench/stage2_compare.py
+
+python3 bench/stage2.py \
+    --eir out/stage2/probe.eir.json --groups auto --cap 35 \
+    --mode both --out out/stage2/pending-probe
+
+python3 bench/stage2.py \
+    --ir /home/abc/gsim-sv-proto/out/stage1/npc-n1.ir.json \
+    --codegen-module gen.codegen --cap 35 \
+    --mode both --prefix-cycles 200000 --rounds 3 \
+    --label stage1-base --out out/stage2/base
+
+python3 bench/stage2_check.py out/stage2/base --require-raw
+python3 bench/stage2_compare.py out/stage2/base
+```
+
+The `--eir` probe prints
+`status: PENDING (codegen module gen.eir.codegen not found yet ...)` and
+exits 0; `stage2_check` reports PENDING for it.
+
+### Stage 1 base result (`out/stage2/base`, N1 IR, `gen.codegen`, cap 35)
+
+| mode | status | wall s | cycles | UART B | UART sha256 | checksum | halt PC | code | F | M | C | A | G chk/act | .text B | model src B | RSS KiB |
+|---|---|---:|---:|---:|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| prefix 200k | PASS | 2.441 | 200,000 | 80 | `1d40202d17914577...` | `230ece591ef86f64` | - | - | 98,475 | 16,672 | 47,592 | 9,142 | 701/327 | 1,557,096 | 9,192,280 | 136,664 |
+| full | PASS | 20.251 | 1,510,403 | 513 | `0a299bbfbc1b5533...` | `201d82f4a3363350` | `0x80003aa6` | 0 | 98,475 | 16,672 | 47,592 | 10,189 | 762/366 | 1,557,096 | 9,192,280 | 136,780 |
+
+Full 3-round A/B (same host, live): Verilator 12.836 s, GSIM 2.891 s,
+prototype **20.251 s** (0.63x Verilator, 0.14x GSIM). All three bit-identical.
+Prefix run: 80 bytes matched the golden prefix exactly, first mismatch none.
+The IR metrics (F/M/C/groups = 98,475/16,672/47,592/3,580) and `.text` are
+identical to the frozen Stage 1 candidate; wall moved from 20.345 s to
+20.251 s while the host Verilator moved 13.059 s -> 12.836 s, so this is a
+same-host reference, not a new optimization.
+
+`stage2_check.py out/stage2/base --require-raw`: PASS, 131 checks
+(aggregate 2, prefix 8, full 121), 0 failures.
+
+### Next
+
+- E2/E3: pass `--eir <artifacts> --groups <path|auto> --cap N`; the harness
+  builds `gen.eir.codegen`, runs the 200k prefix first, then full.
+- Do not run the 3-round A/B for non-frozen candidates; use
+  `--mode prefix` or `--rounds 1` until a candidate is frozen.
+
+---
+
+# Stage 1 archive (lead)
 
 ## Stage 0 (frozen)
 
