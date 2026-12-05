@@ -145,8 +145,8 @@ to this EIR backend.
 
 | branch | worktree | HEAD | purpose |
 |---|---|---|---|
-| `master` | `/home/abc/gsim-sv-proto` | `aa8cbb7` | integration; fast-forwarded from `mt-lead` and pushed |
-| `mt-lead` | `/home/abc/gsim-sv-proto-mtlead` | `aa8cbb7` | integration, gate, this report |
+| `master` | `/home/abc/gsim-sv-proto` | this report commit | integration; fast-forwarded from `mt-lead` and pushed |
+| `mt-lead` | `/home/abc/gsim-sv-proto-mtlead` | this report commit | integration, gate, this report |
 | `m1-design` | `/home/abc/gsim-sv-proto-m1` | `c7b1c08` | measurements, partition, `MT-DESIGN.md` |
 | `m2-mt` | `/home/abc/gsim-sv-proto-m2` | `3664a94` | MT codegen, owner maps, diagnostics |
 | `m3-bench` | `/home/abc/gsim-sv-proto-m3` | `c6396c9` | correctness, fair A/B |
