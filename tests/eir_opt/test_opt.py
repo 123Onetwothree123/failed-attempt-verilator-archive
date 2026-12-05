@@ -75,6 +75,25 @@ class OptTests(unittest.TestCase):
                                                 seeds=(1,)),
                             path)
 
+    def test_algebra_equivalence(self):
+        for path in HANDMADE + E1:
+            eir = eir_ref.load(path)
+            out = opt.optimize(copy.deepcopy(eir), inline=False,
+                               extract=False, rounds=2, algebra=True)
+            eir_ref.validate(out)
+            self.assertTrue(eir_ref.compare_eir(os.path.basename(path),
+                                                eir, out, cycles=20,
+                                                seeds=(1, 2)),
+                            path)
+
+    def test_algebra_deterministic(self):
+        for path in HANDMADE:
+            eir = eir_ref.load(path)
+            a = opt.optimize(copy.deepcopy(eir), algebra=True)
+            b = opt.optimize(copy.deepcopy(eir), algebra=True)
+            self.assertEqual(json.dumps(a, sort_keys=True),
+                             json.dumps(b, sort_keys=True))
+
     def test_deterministic(self):
         for path in HANDMADE:
             eir = eir_ref.load(path)

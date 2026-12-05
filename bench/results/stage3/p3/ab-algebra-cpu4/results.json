@@ -1,0 +1,408 @@
+{
+  "schema": "gsim-sv-bench-ab-v1",
+  "created": "2026-12-05T13:10:10.053152+00:00",
+  "host": {
+    "hostname": "DESKTOP-PAP9J8T",
+    "platform": "linux"
+  },
+  "image": {
+    "path": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+    "sha256": "36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9",
+    "bytes": 30456,
+    "elf": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.elf"
+  },
+  "options": {
+    "runs": 3,
+    "cpus": "4",
+    "uart_stream": "auto",
+    "no_check": false
+  },
+  "build_config": {},
+  "notes": "P3 algebra vs Stage2 base, isolated cpu4",
+  "candidates": {
+    "baseline": {
+      "name": "baseline",
+      "command": [
+        "out/stage3/p3/npc_base",
+        "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin"
+      ],
+      "sim_exe": {
+        "elf": "/home/abc/gsim-sv-proto-p3/out/stage3/p3/npc_base",
+        "text_bytes": 1410415,
+        "source": "readelf -S .text Size",
+        "sha256": "9f762bbac96db1b250ff0efd259178d7adaf16d08bf43335e6c323810c006963"
+      },
+      "image_text": {
+        "elf": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.elf",
+        "text_bytes": 21882,
+        "source": "readelf -S .text Size"
+      },
+      "model_source": {
+        "dir": null,
+        "glob": "*.cpp",
+        "files": 0,
+        "bytes": 0
+      },
+      "runs": [
+        {
+          "index": 1,
+          "trap": "good",
+          "cycles": 1510403,
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "instructions": 415168,
+          "ipc": null,
+          "wall_s": 6.076966049004113,
+          "user_s": 6.020515,
+          "sys_s": 0.056005,
+          "exit_code": 0,
+          "timed_out": false,
+          "uart_stream": "stdout",
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_bytes": 513,
+          "stdout_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "stderr_sha256": "4dcaf84ff546e27f52be41e8e59c0787c76449183245ce45e0ebcde3a242b039",
+          "stdout_bytes": 513,
+          "stderr_bytes": 82,
+          "combined_sha256": "dd8b522e5a9adceb7d1d5c3306b302c9dc8cabd868a5175089cd5e389bbec3e3",
+          "stdout_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-01/baseline/baseline_run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-01/baseline/baseline_run1/stderr.raw",
+          "uart_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-01/baseline/baseline_run1/uart.txt"
+        },
+        {
+          "index": 1,
+          "trap": "good",
+          "cycles": 1510403,
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "instructions": 415168,
+          "ipc": null,
+          "wall_s": 6.205011655998533,
+          "user_s": 6.148576999999998,
+          "sys_s": 0.05600500000000003,
+          "exit_code": 0,
+          "timed_out": false,
+          "uart_stream": "stdout",
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_bytes": 513,
+          "stdout_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "stderr_sha256": "4dcaf84ff546e27f52be41e8e59c0787c76449183245ce45e0ebcde3a242b039",
+          "stdout_bytes": 513,
+          "stderr_bytes": 82,
+          "combined_sha256": "dd8b522e5a9adceb7d1d5c3306b302c9dc8cabd868a5175089cd5e389bbec3e3",
+          "stdout_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-02/baseline/baseline_run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-02/baseline/baseline_run1/stderr.raw",
+          "uart_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-02/baseline/baseline_run1/uart.txt"
+        },
+        {
+          "index": 1,
+          "trap": "good",
+          "cycles": 1510403,
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "instructions": 415168,
+          "ipc": null,
+          "wall_s": 6.099290730002394,
+          "user_s": 6.046717000000005,
+          "sys_s": 0.05202399999999996,
+          "exit_code": 0,
+          "timed_out": false,
+          "uart_stream": "stdout",
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_bytes": 513,
+          "stdout_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "stderr_sha256": "4dcaf84ff546e27f52be41e8e59c0787c76449183245ce45e0ebcde3a242b039",
+          "stdout_bytes": 513,
+          "stderr_bytes": 82,
+          "combined_sha256": "dd8b522e5a9adceb7d1d5c3306b302c9dc8cabd868a5175089cd5e389bbec3e3",
+          "stdout_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-03/baseline/baseline_run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-03/baseline/baseline_run1/stderr.raw",
+          "uart_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-03/baseline/baseline_run1/uart.txt"
+        }
+      ],
+      "summary": {
+        "wall_s": {
+          "median": 6.099290730002394,
+          "min": 6.076966049004113,
+          "max": 6.205011655998533
+        },
+        "user_s": {
+          "median": 6.046717000000005,
+          "min": 6.020515,
+          "max": 6.148576999999998
+        },
+        "sys_s": {
+          "median": 0.056005,
+          "min": 0.05202399999999996,
+          "max": 0.05600500000000003
+        },
+        "cycles": {
+          "median": 1510403,
+          "min": 1510403,
+          "max": 1510403
+        }
+      }
+    },
+    "gsim": {
+      "name": "gsim",
+      "command": [
+        "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+        "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin"
+      ],
+      "sim_exe": {
+        "elf": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+        "text_bytes": 816104,
+        "source": "readelf -S .text Size",
+        "sha256": "6909e1f74ab8cc45a9fe6c1293d561738061f954be40cfb6e0a1cd96aa3ae904"
+      },
+      "image_text": {
+        "elf": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.elf",
+        "text_bytes": 21882,
+        "source": "readelf -S .text Size"
+      },
+      "model_source": {
+        "dir": null,
+        "glob": "*.cpp",
+        "files": 0,
+        "bytes": 0
+      },
+      "runs": [
+        {
+          "index": 1,
+          "trap": "good",
+          "cycles": 1510403,
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "instructions": null,
+          "ipc": null,
+          "wall_s": 2.9622895959982998,
+          "user_s": 2.7058489999999997,
+          "sys_s": 0.255797,
+          "exit_code": 0,
+          "timed_out": false,
+          "uart_stream": "stdout",
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_bytes": 513,
+          "stdout_sha256": "24a78a49da8a5eedaedd898ef3d8b53ea218c4084e61a3b7af9e2332ebd96ec3",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 564,
+          "stderr_bytes": 0,
+          "combined_sha256": "dd8b522e5a9adceb7d1d5c3306b302c9dc8cabd868a5175089cd5e389bbec3e3",
+          "stdout_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-01/gsim/gsim_run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-01/gsim/gsim_run1/stderr.raw",
+          "uart_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-01/gsim/gsim_run1/uart.txt"
+        },
+        {
+          "index": 1,
+          "trap": "good",
+          "cycles": 1510403,
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "instructions": null,
+          "ipc": null,
+          "wall_s": 2.956986132005113,
+          "user_s": 2.748628,
+          "sys_s": 0.208048,
+          "exit_code": 0,
+          "timed_out": false,
+          "uart_stream": "stdout",
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_bytes": 513,
+          "stdout_sha256": "24a78a49da8a5eedaedd898ef3d8b53ea218c4084e61a3b7af9e2332ebd96ec3",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 564,
+          "stderr_bytes": 0,
+          "combined_sha256": "dd8b522e5a9adceb7d1d5c3306b302c9dc8cabd868a5175089cd5e389bbec3e3",
+          "stdout_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-02/gsim/gsim_run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-02/gsim/gsim_run1/stderr.raw",
+          "uart_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-02/gsim/gsim_run1/uart.txt"
+        },
+        {
+          "index": 1,
+          "trap": "good",
+          "cycles": 1510403,
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "instructions": null,
+          "ipc": null,
+          "wall_s": 2.9314262629995937,
+          "user_s": 2.7710889999999964,
+          "sys_s": 0.15994700000000006,
+          "exit_code": 0,
+          "timed_out": false,
+          "uart_stream": "stdout",
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_bytes": 513,
+          "stdout_sha256": "24a78a49da8a5eedaedd898ef3d8b53ea218c4084e61a3b7af9e2332ebd96ec3",
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_bytes": 564,
+          "stderr_bytes": 0,
+          "combined_sha256": "dd8b522e5a9adceb7d1d5c3306b302c9dc8cabd868a5175089cd5e389bbec3e3",
+          "stdout_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-03/gsim/gsim_run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-03/gsim/gsim_run1/stderr.raw",
+          "uart_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-03/gsim/gsim_run1/uart.txt"
+        }
+      ],
+      "summary": {
+        "wall_s": {
+          "median": 2.956986132005113,
+          "min": 2.9314262629995937,
+          "max": 2.9622895959982998
+        },
+        "user_s": {
+          "median": 2.748628,
+          "min": 2.7058489999999997,
+          "max": 2.7710889999999964
+        },
+        "sys_s": {
+          "median": 0.208048,
+          "min": 0.15994700000000006,
+          "max": 0.255797
+        },
+        "cycles": {
+          "median": 1510403,
+          "min": 1510403,
+          "max": 1510403
+        }
+      }
+    },
+    "prototype": {
+      "name": "prototype",
+      "command": [
+        "out/stage3/p3/npc_alg",
+        "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin"
+      ],
+      "sim_exe": {
+        "elf": "/home/abc/gsim-sv-proto-p3/out/stage3/p3/npc_alg",
+        "text_bytes": 1450351,
+        "source": "readelf -S .text Size",
+        "sha256": "ad10e8021b3c54bb616b69e2094cdc6d6f68fed81ddc075a46cadc26f3b3f821"
+      },
+      "image_text": {
+        "elf": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.elf",
+        "text_bytes": 21882,
+        "source": "readelf -S .text Size"
+      },
+      "model_source": {
+        "dir": null,
+        "glob": "*.cpp",
+        "files": 0,
+        "bytes": 0
+      },
+      "runs": [
+        {
+          "index": 1,
+          "trap": "good",
+          "cycles": 1510403,
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "instructions": 415168,
+          "ipc": null,
+          "wall_s": 6.395092731996556,
+          "user_s": 6.345590999999999,
+          "sys_s": 0.04395500000000002,
+          "exit_code": 0,
+          "timed_out": false,
+          "uart_stream": "stdout",
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_bytes": 513,
+          "stdout_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "stderr_sha256": "4dcaf84ff546e27f52be41e8e59c0787c76449183245ce45e0ebcde3a242b039",
+          "stdout_bytes": 513,
+          "stderr_bytes": 82,
+          "combined_sha256": "dd8b522e5a9adceb7d1d5c3306b302c9dc8cabd868a5175089cd5e389bbec3e3",
+          "stdout_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-01/prototype/prototype_run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-01/prototype/prototype_run1/stderr.raw",
+          "uart_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-01/prototype/prototype_run1/uart.txt"
+        },
+        {
+          "index": 1,
+          "trap": "good",
+          "cycles": 1510403,
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "instructions": 415168,
+          "ipc": null,
+          "wall_s": 6.347317406994989,
+          "user_s": 6.292691000000001,
+          "sys_s": 0.05197200000000002,
+          "exit_code": 0,
+          "timed_out": false,
+          "uart_stream": "stdout",
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_bytes": 513,
+          "stdout_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "stderr_sha256": "4dcaf84ff546e27f52be41e8e59c0787c76449183245ce45e0ebcde3a242b039",
+          "stdout_bytes": 513,
+          "stderr_bytes": 82,
+          "combined_sha256": "dd8b522e5a9adceb7d1d5c3306b302c9dc8cabd868a5175089cd5e389bbec3e3",
+          "stdout_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-02/prototype/prototype_run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-02/prototype/prototype_run1/stderr.raw",
+          "uart_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-02/prototype/prototype_run1/uart.txt"
+        },
+        {
+          "index": 1,
+          "trap": "good",
+          "cycles": 1510403,
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "instructions": 415168,
+          "ipc": null,
+          "wall_s": 6.300626748998184,
+          "user_s": 6.2522439999999975,
+          "sys_s": 0.04800199999999999,
+          "exit_code": 0,
+          "timed_out": false,
+          "uart_stream": "stdout",
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_bytes": 513,
+          "stdout_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "stderr_sha256": "4dcaf84ff546e27f52be41e8e59c0787c76449183245ce45e0ebcde3a242b039",
+          "stdout_bytes": 513,
+          "stderr_bytes": 82,
+          "combined_sha256": "dd8b522e5a9adceb7d1d5c3306b302c9dc8cabd868a5175089cd5e389bbec3e3",
+          "stdout_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-03/prototype/prototype_run1/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-03/prototype/prototype_run1/stderr.raw",
+          "uart_path": "/home/abc/gsim-sv-proto-p3/bench/results/stage3/p3/ab-algebra-cpu4/round-03/prototype/prototype_run1/uart.txt"
+        }
+      ],
+      "summary": {
+        "wall_s": {
+          "median": 6.347317406994989,
+          "min": 6.300626748998184,
+          "max": 6.395092731996556
+        },
+        "user_s": {
+          "median": 6.292691000000001,
+          "min": 6.2522439999999975,
+          "max": 6.345590999999999
+        },
+        "sys_s": {
+          "median": 0.04800199999999999,
+          "min": 0.04395500000000002,
+          "max": 0.05197200000000002
+        },
+        "cycles": {
+          "median": 1510403,
+          "min": 1510403,
+          "max": 1510403
+        }
+      }
+    }
+  },
+  "checks": {
+    "enabled": true,
+    "reference": "baseline",
+    "passed": true,
+    "mismatches": []
+  }
+}

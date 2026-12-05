@@ -1,86 +1,79 @@
-# Stage 2 final status (frozen)
+# P3 status - expression/bit-level/wide census
 
-Frozen: 2026-12-05. Code point `master` @ `129fcea`; this docs/status commit
-follows on top. Stage 2 is frozen; no new optimization, workers, or A/B runs.
+Worktree `/home/abc/gsim-sv-proto-p3`, branch `p3-expr`, base `793067e`.
+Updated: 2026-12-05 (complete).
 
-## Gate 2: PASS (plain `-O3`, 2.15x)
+## State
 
-Full NPC, same image, `taskset -c 2`, 3 interleaved rounds:
+**Done, negative result. Do not merge the algebra pass.** The only rewrite
+removing >= 1% of active ops (`slice(mux)` pushdown) removes 8.44% of measured
+A but is 4.07% slower on the full NPC in an isolated CPU-4 3-round A/B. It is
+kept behind `--passes algebra`, default off. Wide lanes are < 1% of wall and
+GCC 16's C++ front end rejects `_BitInt`, so no wide changes.
 
-| simulator | wall median s | min/max s | speedup | cycles | UART |
-|---|---:|---:|---:|---:|---|
-| Verilator | 12.765 | 12.760/12.887 | 1.00x | 1,510,403 | correct |
-| GSIM | 2.871 | 2.864/2.887 | 4.45x | 1,510,403 | correct |
-| **Stage 2 plain** | **5.924** | 5.910/5.935 | **2.15x** | 1,510,403 | correct |
-| Stage 2 PGO (extra) | 4.344 | 4.319/4.382 | 2.96x | 1,510,403 | correct |
+Frozen inputs match: EIR sha `6da3283d...`, groups g320 sha `c152102b...`.
 
-Correctness (all runs): UART 513 B sha256
-`0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`,
-checksum `201d82f4a3363350`, halt PC `0x80003aa6`, halt code 0, 1,510,403
-cycles, good trap. 200k UART prefix: 80 B, byte-identical, 0.856 s.
+## Key numbers
 
-## Gate 1: IR/prefix/C met, A missed
+| item | value |
+|---|---:|
+| candidate sites / applications | 7,880 / 23,463 |
+| F before -> after | 129,256 -> 113,455 (-12.3%) |
+| tree ops before -> after | 126,536 -> 110,735 (-12.49%) |
+| measured A before -> after | 25,082.2 -> 22,964.9 (-8.44%) |
+| model source B | 8,365,868 -> 7,135,787 |
+| `.text` B | 1,410,415 -> 1,450,351 (+2.83%) |
+| max RSS KiB | 136,468 -> 136,444 |
+| compile ms | 60,296 -> 58,747 |
+| full wall s, CPU4, 3 rounds | 6.099 -> 6.347 (**+4.07%**) |
+| wall/user (baseline/proto) | 1.009 / 1.009 |
+| prefix / full UART sha | `1d40202d...` / `0a299bbf...` (exact) |
+| cycles / halt | 1,510,403 / `0x80003aa6`, code 0 |
 
-| item | result | verdict |
-|---|---:|---|
-| EIR M (nodes+sinks) | 9,324 | PASS (<=12k, target ~10k) |
-| 200k UART prefix | 80 B exact | PASS |
-| C (E3 unique cut edges) | 23,092 | PASS (<30k) |
-| A | 25,082 ops/cycle | FAIL (<=3k target) |
-| codegen boot / full NPC | PASS | PASS |
+Census: `mux` same-cond 333 ops (0.26% A), `eq(x,const)` 235 sites (0 ops),
+`zext(slice)` 11,888 sites (0 C++ ops; GCC mask), `mux(cc)` 7,955 (0),
+const bitops 202 (0), differently-sized compares 0. See `P3-EXPR.md`.
 
-Final model: F=126,536 tree instances, M=9,324 (M_comb 6,601, M_state 2,717,
-R 2,707, sinks 6), 518 groups (cap 35 nodes / 320 ops), `.text` 1,410,415 B,
-model source 8,365,868 B, max RSS 136,436 KiB, G=194.7 checked / 103.7 active.
-
-## Remaining gap
-
-- **A did not fall; it rose.** Stage 1 A=10,189, Stage 2 A=25,082 (2.46x).
-  Fusion cut the wall/A per-op proxy from ~1.32 ns to ~0.16 ns (about 8x),
-  which is the whole win. The NPC's node activity is high, and inlining shared
-  values adds recomputation, so node-level fusion is a per-op-cost transform,
-  not an active-work reduction.
-- **vs GSIM**: GSIM is 2.871 s (4.45x); the prototype is 5.924 s (2.15x), i.e.
-  2.06x slower than GSIM. Closing that would need active-work reduction
-  (single-pass edge / node-level DCE / bit-level narrowing / further codegen),
-  not more grouping. Grouping plateaued at g192-g320; smaller groups, low-F/
-  high-M builders, local CSE and the old switch dirty commit were all measured
-  losses.
-- PGO reaches 4.344 s (2.96x), but the profile is workload-specific (trained
-  on the first 200k cycles of the same image); the 2.15x out-of-the-box result
-  does not depend on it.
-
-## Artifacts (mainline paths)
-
-- `/home/abc/gsim-sv-proto/STAGE2-REPORT.md`
-- `/home/abc/gsim-sv-proto/docs/EIR.md`, `STAGE2-PROGRAM.md`
-- `/home/abc/gsim-sv-proto/out/eir/npc.eir.json` (sha `6da3283d...`)
-- `/home/abc/gsim-sv-proto/out/eir/npc.groups.g320.json` (sha `c152102b...`)
-- `/home/abc/gsim-sv-proto/out/stage2/final/model_plain/`, `npc_plain2`,
-  `npc_pgo`
-- `/home/abc/gsim-sv-proto/bench/results/stage2/final-stage2/` (plain A/B,
-  raw rounds)
-- `/home/abc/gsim-sv-proto/bench/results/stage2/final-ab/` (PGO A/B)
-- `/home/abc/gsim-sv-proto/bench/results/stage2/final-ab-plain/` (manual plain)
-
-## Branches / HEADs (pushed)
-
-| branch | HEAD | state |
-|---|---|---|
-| `master` (mainline) | `129fcea` + docs | frozen Stage 2 |
-| `s2-lead` | `129fcea` | integration mirror |
-| `e1-eir` | `f919d66` | EIR schema/build/flatten/census |
-| `e2-codegen` | `f6b9511` | fused codegen, compact dirty |
-| `e3-opt` | `fef3b79` | grouping + opt |
-| `e4-bench` | `4de4360` | Stage 2 harness |
-
-Stage 1 branches/worktrees are untouched.
+Wide: 6 nodes > 128 bit (max 1,017), 117 wide op instances, 31 groups;
+`L>=3` helpers total ~55 calls/cycle at 0.2-1.3 ns each -> < 1% wall. No
+`_BitInt` in g++16 C++.
 
 ## Tests
 
-- `tests/run_all.py`: PASS 13 fixtures on mainline after the merge.
-- `tests/eir/run_tests.py`: 13 fixtures x policies/caps PASS (E1).
-- `tests/eir_codegen/run_tests.py --e1-fixtures --dirty-regs --cse-max-ops 0`:
-  14/14 PASS (E2).
-- `tests/eir_opt/test_group.py` + `test_opt.py`: 17 tests PASS (E3).
-- `bench/stage2_check.py bench/results/stage2/final-stage2`: PASS (131 checks).
+- `python3 tests/eir_opt/run_tests.py`: 19/19 PASS (added algebra equivalence
+  and determinism).
+- `python3 tests/eir_codegen/run_tests.py --e1-fixtures`: 14/14 PASS.
+- Full NPC + 200k prefix exact on baseline and algebra binaries.
+
+## Raw data
+
+`bench/results/stage3/p3/`
+
+- `census.json` - candidate/width/wide census.
+- `measurements.json` - A/B, F/A, `.text`, RSS, compile, wide.
+- `ab-algebra-cpu4/` - isolated 3-round interleaved A/B (baseline, algebra,
+  GSIM) with per-round logs.
+- `base_prof.log`, `alg_prof.log` - GSIM_PROFILE A/G counts.
+- `base.full.log`, `alg.full.log` - full-image correctness logs.
+- `wide/` - helper microbenchmark, `_BitInt` availability probe.
+
+## Commands
+
+```sh
+python3 bench/p3_census.py --eir out/eir/npc.eir.json \
+    --groups out/eir/npc.groups.g320.json --out bench/results/stage3/p3/census.json
+python3 -m gen.eir.opt --eir out/eir/npc.eir.json \
+    --out out/eir/npc.p3-algebra.eir.json --passes algebra --no-c
+python3 tests/eir_opt/run_tests.py
+python3 tests/eir_codegen/run_tests.py --e1-fixtures
+```
+
+Note: `tests/eir_opt/eir_ref.py` previously inserted
+`/home/abc/gsim-sv-proto-s2e3` ahead of this tree's `gen` and shadowed
+`gen/eir/opt.py`; it now resolves the current worktree.
+
+## Next
+
+None for P3. Expression algebra is not the active-work lever; P1/P2 per-node
+activation is. The opt-in rule and census tool are available if the lead wants
+to re-check a different grouping or build.

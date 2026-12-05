@@ -1,0 +1,91 @@
+{
+  "format": "gsim-sv-p3-measurements",
+  "version": 1,
+  "date": "2026-12-05",
+  "inputs": {
+    "eir": "out/eir/npc.eir.json",
+    "eir_sha256": "6da3283db3164f872afa6ad1eaae71fccb898a3193a61eba73f9a34de71df5d3",
+    "groups": "out/eir/npc.groups.g320.json",
+    "groups_sha256": "c152102bf3b211d2bc515e19a34a24af32067bd8bc8850fad40d5598e9132eed",
+    "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+    "image_sha256": "36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea"
+  },
+  "algebra_candidate": {
+    "description": "opt.py --passes algebra: slice(mux(c,a,b),lsb,w) -> mux(c,slice(a),slice(b)) with recursive simplification, only when the local tree shrinks. 23,463 rewrite applications on 7,880 sites.",
+    "eir_out": "out/eir/npc.p3-algebra.eir.json",
+    "F_before": 129256,
+    "F_after": 113455,
+    "tree_ops_before": 126536,
+    "tree_ops_after": 110735,
+    "tree_ops_removed": 15801,
+    "tree_ops_removed_pct": 12.49,
+    "M_before": 9324,
+    "M_after": 9324,
+    "A_before_measured": 25082.2,
+    "A_after_measured": 22964.9,
+    "A_removed_pct_measured": 8.44,
+    "G_checked_per_cycle": 194.7,
+    "G_active_per_cycle": 103.7,
+    "model_source_bytes_before": 8365868,
+    "model_source_bytes_after": 7135787,
+    "text_bytes_before": 1410415,
+    "text_bytes_after": 1450351,
+    "text_bytes_pct": 2.83,
+    "max_rss_kb_before": 136468,
+    "max_rss_kb_after": 136444,
+    "compile_ms_before": 60296,
+    "compile_ms_after": 58747
+  },
+  "correctness": {
+    "prefix_200k_uart_sha256": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
+    "prefix_200k_uart_bytes": 80,
+    "full_uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "full_uart_bytes": 513,
+    "full_cycles": 1510403,
+    "halt_pc": "0x80003aa6",
+    "halt_code": 0,
+    "trap": "good",
+    "both_binaries": true
+  },
+  "ab_isolated_cpu4": {
+    "dir": "bench/results/stage3/p3/ab-algebra-cpu4",
+    "rounds": 3,
+    "interleaved": true,
+    "taskset": "4",
+    "runs": {
+      "baseline": {"wall_median_s": 6.099, "wall_min_s": 6.077, "wall_max_s": 6.205, "user_median_s": 6.047, "wall_over_user": 1.009, "text_bytes": 1410415},
+      "gsim": {"wall_median_s": 2.957, "wall_min_s": 2.931, "wall_max_s": 2.962, "user_median_s": 2.749, "wall_over_user": 1.076},
+      "prototype": {"wall_median_s": 6.347, "wall_min_s": 6.301, "wall_max_s": 6.395, "user_median_s": 6.293, "wall_over_user": 1.009, "text_bytes": 1450351}
+    },
+    "prototype_vs_baseline": 0.961,
+    "regression_pct": 4.07,
+    "all_checks_pass": true
+  },
+  "wide": {
+    "node_width_classes": {"<=64": 9257, "65-128": 55, ">128": 6},
+    "max_node_width": 1017,
+    "op_result_width_classes": {"<=64": 126102, "65-128": 268, ">128": 33},
+    "wide_op_instances": 117,
+    "wide_ops_by_op": {"slice": 83, "shl": 19, "mux": 5, "concat": 5, "zext": 4, "sar": 1},
+    "wide_host_nodes": 70,
+    "wide_groups": 31,
+    "dynamic_helper_calls_per_cycle": {
+      "gs_w_shr_const(L>=3)": 5.07,
+      "gs_w_shl(L>=3)": 4.28,
+      "gs_w_mask(L>=3)": 20.7,
+      "gs_w_zero(L>=3)": 14.8,
+      "gs_w_from64(L>=3)": 9.5,
+      "gs_w_or(L>=3)": 0.17
+    },
+    "helper_cost_ns": {
+      "shr_const<16>_lane0": 1.314,
+      "shr_const<16>_full": 19.986,
+      "mask<16>_lane0": 0.218,
+      "mask<3>_lane0": 0.243,
+      "shl<3>_lane0": 1.290,
+      "shr_const<3>_lane0": 1.352
+    },
+    "estimated_wall_share_pct": "< 1",
+    "bitint": "GCC 16.2.1 C++ front end rejects unsigned _BitInt(N); the C front end accepts it (gcc -std=c23). The model is C++17, so the _BitInt backend is not buildable without a compiler/language switch."
+  }
+}

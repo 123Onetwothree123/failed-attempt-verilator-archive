@@ -1,0 +1,11 @@
+shr_const<16> lane0      1.314 ns
+shr_const<16> full       19.986 ns
+mask<16> lane0           0.218 ns
+mask<16> full            19.786 ns
+mask<3> lane0            0.243 ns
+mask<3> full             3.776 ns
+shl<3> lane0             1.290 ns
+shl<3> full              3.842 ns
+shr_const<3> lane0       1.352 ns
+mask<4> full             5.059 ns
+sink=9820955093995669144

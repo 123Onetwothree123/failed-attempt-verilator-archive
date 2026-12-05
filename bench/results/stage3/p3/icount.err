@@ -1,0 +1,2 @@
+GSIM_PROTO timeout cycles=200000
+WCNT shr=1013257 shl=855530 mask=4136814 zero=2951402 from64=1903766 or=34374

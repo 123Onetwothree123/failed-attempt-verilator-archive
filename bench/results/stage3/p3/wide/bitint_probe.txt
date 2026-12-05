@@ -1,0 +1,14 @@
+$ g++ --version | head -1
+g++ (GCC) 16.2.1 20260810
+
+$ cat t.cpp
+typedef unsigned _BitInt(1024) W;
+int main(){ W a=1; a<<=1000; return (int)(a>>999); }
+
+$ g++ -O3 -std=c++17 t.cpp -o t
+t.cpp:2:18: error: typedef '_BitInt' is initialized (use 'decltype' instead)
+t.cpp: In function 'int main()':
+t.cpp:3:13: error: 'W' was not declared in this scope
+
+$ gcc -O3 -std=c23 t.c -o t   # C front end
+(accepts unsigned _BitInt(1024), exits 0)

@@ -238,12 +238,13 @@ def _const_value(tree):
 
 
 class _Ctx(object):
-    __slots__ = ("widths", "signs", "stats")
+    __slots__ = ("widths", "signs", "stats", "algebra")
 
-    def __init__(self, eir, stats):
+    def __init__(self, eir, stats, algebra=True):
         self.widths = _node_width_map(eir)
         self.signs = _node_signed_map(eir)
         self.stats = stats
+        self.algebra = algebra
 
     def width(self, tree):
         return _width(tree, self.widths)
@@ -386,6 +387,19 @@ def _rule(node, ctx):
         x = args[0]
         lsb = node.get("lsb", 0)
         xw = ctx.width(x)
+        if (ctx.algebra and x.get("op") == "mux"
+                and lsb + width <= x["width"]):
+            # (mux(c, a, b) >> lsb) & mask is mux(c, (a >> lsb) & mask,
+            # (b >> lsb) & mask).  Narrowing the select often lets the arm
+            # slices fold into constants or leaves, so rebuild only when the
+            # subtree actually shrinks.
+            arms = [_simplify(_mk("slice", width, False, [arm], lsb=lsb),
+                              ctx)
+                    for arm in x["args"][1:]]
+            candidate = _mk("mux", width, signed, [x["args"][0]] + arms)
+            if tree_ops(candidate) < tree_ops(node):
+                stats["slice_mux"] += 1
+                return candidate
         if x.get("op") == "slice":
             inner = x["args"][0]
             if lsb + width <= x["width"]:
@@ -607,8 +621,8 @@ def _rule(node, ctx):
     return None
 
 
-def _simplify_all(eir, stats):
-    ctx = _Ctx(eir, stats)
+def _simplify_all(eir, stats, algebra=True):
+    ctx = _Ctx(eir, stats, algebra=algebra)
     for node in eir.get("nodes", []):
         if node.get("expr") is not None:
             node["expr"] = _simplify(node["expr"], ctx)
@@ -1001,12 +1015,19 @@ def _renumber(eir):
 
 
 def optimize(eir, max_expr_ops=64, inline=True, extract=True,
-             inline_multi=False, rounds=3):
+             inline_multi=False, rounds=3, algebra=False, simplify_only=False):
     stats = collections.Counter()
+    if simplify_only:
+        _simplify_all(eir, stats, algebra=algebra)
+        st = eir.setdefault("stats", {})
+        st["opt"] = dict(stats)
+        st["opt"]["tree_ops"] = sum(tree_ops(n.get("expr"))
+                                    for n in eir.get("nodes", ()))
+        return eir
     for _ in range(rounds):
         before = (len(eir.get("nodes", ())),
                   sum(tree_ops(n.get("expr")) for n in eir.get("nodes", ())))
-        _simplify_all(eir, stats)
+        _simplify_all(eir, stats, algebra=algebra)
         _cse_nodes(eir, stats)
         if extract:
             _extract_repeats(eir, stats)
@@ -1019,7 +1040,7 @@ def optimize(eir, max_expr_ops=64, inline=True, extract=True,
                  sum(tree_ops(n.get("expr")) for n in eir.get("nodes", ())))
         if after == before:
             break
-    _simplify_all(eir, stats)
+    _simplify_all(eir, stats, algebra=algebra)
     _cse_nodes(eir, stats)
     _dce(eir, stats)
     _renumber(eir)
@@ -1112,6 +1133,13 @@ def main(argv=None):
     ap.add_argument("--no-extract", action="store_true")
     ap.add_argument("--inline-multi", action="store_true")
     ap.add_argument("--rounds", type=int, default=3)
+    ap.add_argument("--passes", choices=("all", "algebra", "simplify"),
+                    default="all",
+                    help="'all' runs every stage; 'algebra' applies the "
+                         "expression-algebra rules only and keeps node ids; "
+                         "'simplify' is the pre-algebra simplification only")
+    ap.add_argument("--no-algebra", action="store_true",
+                    help="disable the mux/slice algebra rules")
     ap.add_argument("--report", default=None)
     ap.add_argument("--group-cap", type=int, default=35)
     ap.add_argument("--no-c", action="store_true")
@@ -1120,10 +1148,13 @@ def main(argv=None):
     before = load(args.eir)
     after = optimize(copy.deepcopy(before),
                      max_expr_ops=args.max_expr_ops,
-                     inline=not args.no_inline,
-                     extract=not args.no_extract,
+                     inline=(not args.no_inline and args.passes == "all"),
+                     extract=(not args.no_extract and args.passes == "all"),
                      inline_multi=args.inline_multi,
-                     rounds=args.rounds)
+                     rounds=args.rounds,
+                     algebra=(args.passes == "algebra"
+                              and not args.no_algebra),
+                     simplify_only=args.passes != "all")
     save(args.out, after)
     info = report(before, after, cap=args.group_cap,
                   with_c=not args.no_c)

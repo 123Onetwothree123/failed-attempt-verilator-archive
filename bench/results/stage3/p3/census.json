@@ -1,0 +1,353 @@
+{
+  "active_ops_estimate": 25307.2,
+  "activity_source": "uniform 0.2000",
+  "algebra_after_active": 22147.0,
+  "algebra_after_static": 110735,
+  "algebra_stats": {
+    "and_same": 4,
+    "canon": 6446,
+    "fold": 31291,
+    "mux_nest": 2,
+    "mux_same": 3918,
+    "mux_to_not": 7812,
+    "or_same": 95,
+    "or_zero": 2,
+    "slice_concat": 11,
+    "slice_full": 3,
+    "slice_mux": 23463,
+    "slice_slice": 20,
+    "tree_ops": 110602
+  },
+  "candidates": {
+    "and_const": {
+      "active_removed": 0.0,
+      "active_removed_pct": 0.0,
+      "fanout": {
+        "1": 14,
+        "2-4": 81,
+        ">4": 44
+      },
+      "groups": 18,
+      "host_kinds": {
+        "comb": 130,
+        "reg": 9
+      },
+      "ops_after": 491,
+      "ops_before": 491,
+      "ops_removed": 0,
+      "sites": 139,
+      "sites_with_delta": 0,
+      "static_removed_pct": 0.0,
+      "success_sites": 0,
+      "width_classes": {
+        "<=64": 139
+      }
+    },
+    "and_const_mask": {
+      "active_removed": 0.0,
+      "active_removed_pct": 0.0,
+      "fanout": {
+        "1": 14,
+        "2-4": 81,
+        ">4": 44
+      },
+      "groups": 18,
+      "host_kinds": {
+        "comb": 130,
+        "reg": 9
+      },
+      "ops_after": 491,
+      "ops_before": 491,
+      "ops_removed": 0,
+      "sites": 139,
+      "sites_with_delta": 0,
+      "static_removed_pct": 0.0,
+      "success_sites": 0,
+      "width_classes": {
+        "<=64": 139
+      }
+    },
+    "eq_const_concat": {
+      "active_removed": 0.0,
+      "active_removed_pct": 0.0,
+      "fanout": {
+        "1": 7,
+        ">4": 2
+      },
+      "groups": 4,
+      "host_kinds": {
+        "comb": 8,
+        "reg": 1
+      },
+      "ops_after": 267,
+      "ops_before": 267,
+      "ops_removed": 0,
+      "sites": 9,
+      "sites_with_delta": 0,
+      "static_removed_pct": 0.0,
+      "success_sites": 0,
+      "width_classes": {
+        "<=64": 9
+      }
+    },
+    "eq_const_slice": {
+      "active_removed": 0.0,
+      "active_removed_pct": 0.0,
+      "fanout": {
+        "1": 14,
+        "2-4": 134,
+        ">4": 78
+      },
+      "groups": 59,
+      "host_kinds": {
+        "comb": 200,
+        "reg": 26
+      },
+      "ops_after": 452,
+      "ops_before": 452,
+      "ops_removed": 0,
+      "sites": 226,
+      "sites_with_delta": 0,
+      "static_removed_pct": 0.0,
+      "success_sites": 0,
+      "width_classes": {
+        "<=64": 226
+      }
+    },
+    "mux_arm_eq_cond": {
+      "active_removed": 0.0,
+      "active_removed_pct": 0.0,
+      "fanout": {
+        "2-4": 1,
+        ">4": 1
+      },
+      "groups": 2,
+      "host_kinds": {
+        "reg": 2
+      },
+      "ops_after": 3,
+      "ops_before": 3,
+      "ops_removed": 0,
+      "sites": 2,
+      "sites_with_delta": 0,
+      "static_removed_pct": 0.0,
+      "success_sites": 0,
+      "width_classes": {
+        "<=64": 2
+      }
+    },
+    "mux_cc": {
+      "active_removed": 0.0,
+      "active_removed_pct": 0.0,
+      "fanout": {
+        "0": 2,
+        "1": 179,
+        "2-4": 41,
+        ">4": 7733
+      },
+      "groups": 325,
+      "host_kinds": {
+        "comb": 7916,
+        "mem_write": 2,
+        "reg": 37
+      },
+      "ops_after": 16025,
+      "ops_before": 16025,
+      "ops_removed": 0,
+      "sites": 7955,
+      "sites_with_delta": 0,
+      "static_removed_pct": 0.0,
+      "success_sites": 0,
+      "width_classes": {
+        "65-128": 16,
+        "<=64": 7939
+      }
+    },
+    "mux_nested": {
+      "active_removed": 66.6,
+      "active_removed_pct": 0.26,
+      "fanout": {
+        "0": 26,
+        "1": 3207,
+        "2-4": 4049,
+        ">4": 18917
+      },
+      "groups": 496,
+      "host_kinds": {
+        "comb": 21609,
+        "mem_write": 26,
+        "reg": 4564
+      },
+      "ops_after": 249275,
+      "ops_before": 249608,
+      "ops_removed": 333,
+      "sites": 26199,
+      "sites_with_delta": 67,
+      "static_removed_pct": 0.26,
+      "success_sites": 0,
+      "width_classes": {
+        "65-128": 40,
+        "<=64": 26157,
+        ">128": 2
+      }
+    },
+    "mux_oneconst": {
+      "active_removed": 0.0,
+      "active_removed_pct": 0.0,
+      "fanout": {
+        "0": 37,
+        "1": 1331,
+        "2-4": 2437,
+        ">4": 24512
+      },
+      "groups": 477,
+      "host_kinds": {
+        "comb": 25649,
+        "mem_write": 37,
+        "reg": 2631
+      },
+      "ops_after": 163022,
+      "ops_before": 163022,
+      "ops_removed": 0,
+      "sites": 28317,
+      "sites_with_delta": 0,
+      "static_removed_pct": 0.0,
+      "success_sites": 0,
+      "width_classes": {
+        "65-128": 63,
+        "<=64": 28252,
+        ">128": 2
+      }
+    },
+    "or_const": {
+      "active_removed": 0.0,
+      "active_removed_pct": 0.0,
+      "fanout": {
+        "1": 16,
+        "2-4": 17,
+        ">4": 30
+      },
+      "groups": 9,
+      "host_kinds": {
+        "comb": 34,
+        "reg": 29
+      },
+      "ops_after": 81,
+      "ops_before": 81,
+      "ops_removed": 0,
+      "sites": 63,
+      "sites_with_delta": 0,
+      "static_removed_pct": 0.0,
+      "success_sites": 0,
+      "width_classes": {
+        "<=64": 63
+      }
+    },
+    "or_const_mask": {
+      "active_removed": 0.0,
+      "active_removed_pct": 0.0,
+      "fanout": {
+        "1": 16,
+        "2-4": 17,
+        ">4": 30
+      },
+      "groups": 9,
+      "host_kinds": {
+        "comb": 34,
+        "reg": 29
+      },
+      "ops_after": 81,
+      "ops_before": 81,
+      "ops_removed": 0,
+      "sites": 63,
+      "sites_with_delta": 0,
+      "static_removed_pct": 0.0,
+      "success_sites": 0,
+      "width_classes": {
+        "<=64": 63
+      }
+    },
+    "slice_mux": {
+      "active_removed": 3160.2,
+      "active_removed_pct": 12.49,
+      "algebra_pushes": 23463,
+      "fanout": {
+        "1": 188,
+        "2-4": 45,
+        ">4": 7647
+      },
+      "groups": 308,
+      "host_kinds": {
+        "comb": 7868,
+        "reg": 12
+      },
+      "ops_after": 110735,
+      "ops_before": 126536,
+      "ops_removed": 15801,
+      "sites": 7880,
+      "sites_with_delta": 15718,
+      "static_removed_pct": 12.49,
+      "width_classes": {
+        "65-128": 17,
+        "<=64": 7863
+      }
+    },
+    "zext_slice": {
+      "active_removed": 0.0,
+      "active_removed_pct": 0.0,
+      "fanout": {
+        "1": 13,
+        "2-4": 76,
+        ">4": 11799
+      },
+      "groups": 330,
+      "host_kinds": {
+        "comb": 11847,
+        "reg": 41
+      },
+      "ops_after": 69586,
+      "ops_before": 69586,
+      "ops_removed": 0,
+      "sites": 11888,
+      "sites_with_delta": 0,
+      "static_removed_pct": 0.0,
+      "success_sites": 0,
+      "width_classes": {
+        "65-128": 9,
+        "<=64": 11879
+      }
+    }
+  },
+  "eir": "/home/abc/gsim-sv-proto-p3/out/eir/npc.eir.json",
+  "format": "gsim-sv-p3-census",
+  "groups": "/home/abc/gsim-sv-proto-p3/out/eir/npc.groups.g320.json",
+  "groups_total": 518,
+  "static_tree_ops": 126536,
+  "version": 1,
+  "wide": {
+    "max_node_width": 1017,
+    "max_op_width": 1017,
+    "node_width_classes": {
+      "65-128": 55,
+      "<=64": 9257,
+      ">128": 6
+    },
+    "op_result_width_classes": {
+      "65-128": 271,
+      "<=64": 126231,
+      ">128": 34
+    },
+    "wide_active_per_cycle": 23.4,
+    "wide_groups": 31,
+    "wide_host_nodes": 70,
+    "wide_op_instances": 117,
+    "wide_ops_by_op": {
+      "concat": 5,
+      "mux": 5,
+      "sar": 1,
+      "shl": 19,
+      "slice": 83,
+      "zext": 4
+    }
+  }
+}

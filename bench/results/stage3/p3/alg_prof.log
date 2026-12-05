@@ -1,0 +1,17 @@
+HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168
+GSIM_PROFILE groups_checked=294132302 groups_active=156569955 ops_evaluated=34686274589
+======= Running MicroBench [input *test*] =======
+[qsort] Quick sort: * Passed.
+[queen] Queen placement: * Passed.
+[bf] Brainf**k interpreter: * Passed.
+[fib] Fibonacci number: * Passed.
+[sieve] Eratosthenes sieve: * Passed.
+[15pz] A* 15-puzzle search: * Passed.
+[dinic] Dinic's maxflow algorithm: * Passed.
+[lzip] Lzip compression: * Passed.
+[ssort] Suffix sort: * Passed.
+[md5] MD5 digest: * Passed.
+==================================================
+MicroBench PASS
+Scored time: 1.961 ms
+Total  time: 2.978 ms
