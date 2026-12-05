@@ -715,7 +715,7 @@ def _cse_nodes(eir, stats):
 def _roots(eir):
     roots = []
     for node in eir.get("nodes", []):
-        if node.get("kind") in VALUE_KINDS:
+        if node.get("kind") in VALUE_KINDS or node.get("kind") == "reg":
             roots.append((node, "expr", node["expr"]))
     for sink in eir.get("sinks", []):
         kind = sink.get("kind")
@@ -729,6 +729,12 @@ def _roots(eir):
             if sink.get("enable") is not None:
                 roots.append((sink, "enable", sink["enable"]))
     return roots
+
+
+def _get_root(container, slot):
+    if isinstance(slot, tuple):
+        return container[slot[0]][slot[1]]
+    return container[slot]
 
 
 def _set_root(container, slot, tree):
@@ -774,12 +780,14 @@ def _extract_repeats(eir, stats):
         if len(occ) < 2:
             continue
         ops = occ[0][3]
-        if (len(occ) - 1) * ops <= NODE_COST:
+        if ops < 2 or (len(occ) - 1) * ops <= NODE_COST:
+            continue
+        if ops < 4 and len(occ) < 4:
             continue
         candidates.append((ops, len(occ), sig, occ))
     candidates.sort(key=lambda x: (-x[0], -x[1], str(x[2])))
     claimed = []
-    for ops, count, sig, occ in candidates:
+    for ops, count, sig, occ in candidates[:256]:
         usable = []
         for item in occ:
             container, slot, path, _, tree = item
@@ -798,7 +806,8 @@ def _extract_repeats(eir, stats):
         node_id = _new_comb(eir, copy.deepcopy(sample))
         stats["extract_repeat"] += 1
         for container, slot, path, _, tree in usable:
-            replaced = _replace_at(tree, list(path), {"node": node_id})
+            root = _get_root(container, slot)
+            replaced = _replace_at(root, list(path), {"node": node_id})
             _set_root(container, slot, replaced)
             claimed.append((container, slot, path))
 
@@ -817,61 +826,60 @@ def _ref_counts(eir):
     return counts
 
 
+def _leaf_refs(eir):
+    refs = collections.defaultdict(list)
+
+    def walk(tree, container, slot, path):
+        if not isinstance(tree, dict):
+            return
+        if "node" in tree:
+            refs[tree["node"]].append((container, slot, tuple(path)))
+            return
+        for idx, arg in enumerate(tree.get("args", ())):
+            walk(arg, container, slot, path + [idx])
+
+    for container, slot, tree in _roots(eir):
+        walk(tree, container, slot, [])
+    return refs
+
+
 def _inline_single_use(eir, max_expr_ops, stats, inline_multi=False):
-    nodes = {n["id"]: n for n in eir.get("nodes", [])}
     required = _required_vars(eir)
     for _ in range(8):
-        counts = _ref_counts(eir)
+        refs = _leaf_refs(eir)
         changed = 0
         for node in sorted(eir.get("nodes", []), key=lambda n: n["id"]):
             if node.get("kind") != "comb":
                 continue
             if node.get("var") is not None and node["var"] in required:
                 continue
-            uses = counts.get(node["id"], 0)
+            occ = refs.get(node["id"], ())
+            uses = len(occ)
             if uses == 0:
                 continue
             ops = tree_ops(node["expr"])
-            if uses > 1:
-                if not inline_multi or (uses - 1) * ops > NODE_COST:
-                    continue
-            replaced = [0]
-
-            def subst(tree):
-                if not isinstance(tree, dict):
-                    return tree
-                if "node" in tree:
-                    if tree["node"] == node["id"]:
-                        replaced[0] += 1
-                        return copy.deepcopy(node["expr"])
-                    return tree
-                for idx, arg in enumerate(tree.get("args", ())):
-                    tree["args"][idx] = subst(arg)
-                return tree
-
-            touched = False
-            for other in eir.get("nodes", []):
-                if other is node or other.get("expr") is None:
-                    continue
-                new_tree = subst(other["expr"])
-                if new_tree is not other["expr"]:
-                    other["expr"] = new_tree
-                    touched = True
-                if tree_ops(other["expr"]) > max_expr_ops:
-                    other["expr"] = _bound_tree(other["expr"], eir, max_expr_ops,
-                                                stats)
-            for sink in eir.get("sinks", []):
-                if sink.get("kind") == "mem_write":
-                    for key in ("addr", "data", "enable"):
-                        if sink.get(key) is not None:
-                            sink[key] = subst(sink[key])
-                elif sink.get("kind") in ("fwrite", "display"):
-                    sink["args"] = [subst(a) for a in sink.get("args", ())]
-                    if sink.get("enable") is not None:
-                        sink["enable"] = subst(sink["enable"])
-            if replaced[0]:
-                stats["inline"] += replaced[0]
-                changed += 1
+            if uses > 1 and (not inline_multi
+                             or (uses - 1) * ops > NODE_COST):
+                continue
+            per_root = {}
+            for container, slot, path in occ:
+                per_root.setdefault((id(container), slot),
+                                    [container, slot, []])[2].append(path)
+            fits = True
+            for key, (container, slot, paths) in per_root.items():
+                root = _get_root(container, slot)
+                if tree_ops(root) + len(paths) * ops > max_expr_ops:
+                    fits = False
+                    break
+            if not fits:
+                continue
+            for container, slot, path in occ:
+                root = _get_root(container, slot)
+                root = _replace_at(root, list(path),
+                                   copy.deepcopy(node["expr"]))
+                _set_root(container, slot, root)
+            stats["inline"] += uses
+            changed += 1
         if not changed:
             break
 
