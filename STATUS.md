@@ -3,68 +3,75 @@
 Updated: 2026-12-05. Branch `e2-codegen`, worktree
 `/home/abc/gsim-sv-proto-s2e2`.
 
-## State
+## Final candidate (Gate 1/2)
 
-- Frozen contract copied: `docs/EIR.md`, `docs/STAGE2-PROGRAM.md`.
-- `gen/eir/codegen.py` emits a self-contained `model.h`/`model.cpp` with the
-  Stage 1 `GsimModel` ABI and `gsim_port_*` helpers.
-- Settle is a small number of large range functions (`settle_cN`) with every
-  group body inline (GSIM `subStep` style). `--settle-chunk N` selects words per
-  function (default 8; earlier measurements used 64).
-- 8-bit coarse active words, initialized per-word with the exact valid bit
-  mask.
-- Per-value width classes: `uint64_t` (<=64), `unsigned __int128` (<=128),
-  `GsimWideT<lanes>` (>128, lanes = ceil(width/64)).
-- Nodes evaluated in id order, sinks in array order inside each group; field
-  updates compare and activate direct-consumer groups; same-group nodes are
-  locals; single-use same-group comb nodes are inlined.
-- Registers write persistent next buffers. Commit-all is the reference path.
-  A compact per-class dirty list (`--dirty-regs`) exists but is a measured
-  loss here; do not use it.
-- Local CSE inside a group (`--cse-max-ops`, default 8) is implemented but a
-  measured loss on this design; use `--cse-max-ops 0` to disable.
-- Profile counters: primitive tree ops in evaluated expressions (op nodes
-  only, matching the EIR contract), plus groups checked/active.
-
-## Correctness
-
-- Fixture `tests/eir_codegen/fixtures/min.eir.json` (inputs, reg, comb
-  add/mux, mem_read, mem_write, fwrite) compiles and matches an independent
-  EIR reference on 40 cycles for cap 1/2/3/4/8, `--no-inline`, CSE on/off and
-  dirty on/off.
-- **200k UART prefix: PASS** (80 bytes, nonzero, exact prefix of the golden
-  UART) for fallback groups and E3 g64/g128/g192/g256/g320/g384.
-- **Full NPC: PASS** on g64 (8.950 s) and g320 (7.231 s), taskset -c 2:
-  UART 513 B sha `0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`,
+- EIR: E1 `out/eir/npc.eir.json` (M=9324, M_comb=6601, M_state=2717,
+  R=2707, M_sink=6, F=126536).
+- Groups: E3 `out/eir/g320.json` (518 groups, cap-ops 320, E3 cut_edges
+  23092; leaf-edge count 36144).
+- Codegen: 8-bit active words, inline group bodies in `settle_cN`
+  (`--settle-chunk 4`), per-value width classes, compact per-class dirty
+  register commit, CSE disabled (`--cse-max-ops 0`).
+- Full NPC, taskset -c 2: **5.987 / 5.995 / 6.012 s** (three runs; median
+  5.995 s) versus Verilator 12.963 s = **2.16x**. UART 513 B sha
+  `0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`,
   checksum `201d82f4a3363350`, halt pc `0x80003aa6`, good trap, cycles
   `1,510,403`.
+- Profile: groups_checked 194.7/cyc, groups_active 103.7/cyc,
+  ops 25,082/cyc (op-only tree ops per the EIR contract).
+- `.text` 1,479,203 B; model.cpp 8.1 MB / 35,643 lines; compile ~54 s CPU.
+- 200k UART prefix: PASS (80 B, nonzero, golden prefix); ~0.87 s.
 
-## Measurements (prefix 200k, taskset -c 2)
+Reproduce:
 
-| variant | groups | prefix wall | notes |
-|---|---:|---:|---|
-| fallback cap35 | 267 | 1.185 s | initial |
-| E3 g40 | 4333 | 1.424 s | smaller groups lose |
-| E3 g64 | 2498 | 1.186 s | full 8.950 s |
-| E3 g128 | 1217 | 1.103 s | |
-| E3 g192 | 795 | 1.032 s | |
-| E3 g256 | 615 | 1.046 s | |
-| E3 g320 | 518 | 0.989 s | full 7.231 s, best |
-| E3 g384 | 448 | not measured | compiled |
-| b2f2 + g40 | 3142 | 1.664 s | low-F loses |
-| b2f2 + g256 | 539 | 1.431 s | low-F loses |
-| none + g256 | 589 | 1.568 s | low-F loses |
-| g192 + old switch dirty | - | 1.63 s | discard |
-| g256 + CSE 8/16/all | 615 | 1.12 s | 12.9k ops saved, still slower |
+```sh
+python3 -m gen.eir.codegen \
+    --eir /home/abc/gsim-sv-proto-s2e1/out/eir/npc.eir.json \
+    --groups /home/abc/gsim-sv-proto-s2e3/out/eir/g320.json --cap 320 \
+    --out out/eir/model_final --profile --cse-max-ops 0 \
+    --settle-chunk 4 --dirty-regs
+g++ -O3 -std=c++17 -DGSIM_PROFILE -I out/eir/model_final \
+    out/eir/model_final/model.cpp bench/npc_main.cpp -o out/eir/npc_final
+taskset -c 2 out/eir/npc_final IMAGE --uart-out out/eir/uart_final.bin
+```
 
-g320 full profile: groups_checked 194.7/cyc, groups_active 103.7/cyc,
-ops 25,081/cyc with the old leaf-inclusive counter (op-only counter now
-emits a lower value). `.text` 1,234,835 B; model.cpp 46,375 lines (8.0 MB);
-compile 106 s; `.text` on the 8-word-chunk build 1,203,075 B, compile 59 s.
+## Correctness / fixtures
+
+- Fixture harness `tests/eir_codegen/run_tests.py` compares the compiled model
+  against an independent EIR reference (three-phase step, all nodes every
+  settle). It now prints wide ports lane-accurately and captures
+  stdout/stderr side effects.
+- 14/14 fixtures PASS: hand-written `min.eir.json` plus all E1 fixtures
+  (`alu, bits, dormant, mem, reg_reset, side_effect, signed, simple,
+  wide_65/71/128/129/1017`), cap 4, 30 cycles, CSE off.
+- Runs with cap 1/2/3/4/8, `--no-inline`, CSE on/off and dirty on/off also
+  pass the hand-written fixture.
+
+## Measured design choices
+
+| lever | result |
+|---|---|
+| grouping | larger wins: g64 1.186 s, g128 1.103, g192 1.032, g256 1.046, g320 0.989 prefix (non-dirty) |
+| low-F builders | lose: b2f2+g256 1.431 s, none+g256 1.568 s (more fields) |
+| dirty commit (switch form) | loss: 1.63 s and +0.4 MB `.text` |
+| dirty commit (compact per-class lists) | **win**: 0.88 s vs 1.00 s prefix; full 6.02 s |
+| settle chunk 64/8/4/2 | 1.006 / 0.985 / 0.973 / 0.992 s non-dirty prefix; chunk 4 best with dirty |
+| local CSE cap 8/16/all | 1.12 s vs 1.05 s; 12.9k ops saved but locals cost more |
+| settle chunk 4 + dirty | 6.02 s full, Gate 2 >2x |
+
+## Notes
+
+- `--groups auto` uses E3's grouper when importable, else a deterministic
+  contiguous fallback. E3's official artifact is passed explicitly for the
+  candidate.
+- Commit-all remains the default reference path. Dirty commit is opt-in and
+  was validated on the full NPC (exact UART/checksum/halt/cycles).
+- `--cse-max-ops` defaults to 8 in the CLI for experiments; the candidate
+  disables it.
 
 ## Next
 
-1. Finish chunk 4/2 prefix A/B; pick the best settle function split.
-2. Run E1's `out/eir/fixtures/*.eir.json` through the fixture harness.
-3. Full-run the best merge candidate (g320, best chunk, CSE off).
-4. Record idle/3-round wall and finalize the candidate.
+1. Hand the candidate command and artifacts to the lead/E4 for the official
+   3-round interleaved A/B.
+2. If E3 publishes a final `npc.groups.json` with the same g320 stats, use it
+   unchanged.

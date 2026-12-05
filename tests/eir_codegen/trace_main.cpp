@@ -79,9 +79,14 @@ int main(int argc, char** argv) {
     model.step();
     std::printf("%llu", cycle);
     for (std::size_t i = 0; i < compare.size(); ++i) {
-      std::printf(" %s=%llu", gsim_port_name(compare[i]),
-                  static_cast<unsigned long long>(
-                      gsim_port_get(model, compare[i])));
+      const int port = compare[i];
+      const int lanes = gsim_port_lane_count(port);
+      std::printf(" %s=0x", gsim_port_name(port));
+      for (int lane = lanes - 1; lane >= 0; --lane) {
+        std::printf("%016llx",
+                    static_cast<unsigned long long>(
+                        gsim_port_get_lane(model, port, lane)));
+      }
     }
     std::printf("\n");
     ++cycle;

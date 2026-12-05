@@ -289,6 +289,8 @@ class EirRef:
 
     def commit(self):
         self.emitted = []
+        self.emit_stdout = []
+        self.emit_stderr = []
         reg_order = sorted(
             (nid for nid in self.node_order if self.nodes[nid]["kind"] ==
              "reg"), key=lambda x: x)
@@ -314,7 +316,11 @@ class EirRef:
                 continue
             text = self.side_text.get(si, "")
             if s["kind"] == "display":
-                text = text + "\n"
+                self.emit_stdout.append(text + "\n")
+            elif int(s.get("fd", 1)) == 2:
+                self.emit_stderr.append(text)
+            else:
+                self.emit_stdout.append(text)
             self.emitted.append(text)
 
     def step(self):
@@ -324,19 +330,31 @@ class EirRef:
         self.cycle += 1
 
 
-def run_trace(obj, rows, compare):
-    """rows: list of dict name->value for all top inputs; compare: output names."""
+def run_trace_streams(obj, rows, compare):
+    """Return per-cycle trace lines plus exact stdout/stderr streams."""
     m = EirRef(obj)
     by_name = {v["name"]: v["id"] for v in obj["vars"]}
+    width_of = {v["name"]: v["width"] for v in obj["vars"]}
     lines = []
-    out_bytes = []
+    out_stdout = []
+    out_stderr = []
     for cycle, row in enumerate(rows):
         for name, value in row.items():
             m.set_input(by_name[name], value)
         m.step()
-        out_bytes.extend(m.emitted)
+        out_stdout.extend(m.emit_stdout)
+        out_stderr.extend(m.emit_stderr)
         parts = [str(cycle)]
         for name in compare:
-            parts.append("%s=%d" % (name, m.read_output(by_name[name])))
+            value = m.read_output(by_name[name])
+            lanes = max(1, (width_of[name] + 63) // 64)
+            parts.append("%s=0x%0*x" % (name, lanes * 16, value))
         lines.append(" ".join(parts))
-    return lines, "".join(out_bytes), m
+        out_stdout.append(" ".join(parts) + "\n")
+    return lines, "".join(out_stdout), "".join(out_stderr), m
+
+
+def run_trace(obj, rows, compare):
+    """Backward-compatible combined text view (stdout then stderr)."""
+    lines, out, err, m = run_trace_streams(obj, rows, compare)
+    return lines, out + err, m
