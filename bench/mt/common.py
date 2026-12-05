@@ -53,6 +53,12 @@ PUBLISHED_T1_WALL = 4.583
 PUBLISHED_T1 = {"clang++": 4.583, "g++": 5.063}
 GSIM_WALL = 2.870
 VERILATOR_T4_WALL = 7.01
+P7_FLAGS = ("--lazy-pre", "--commit-changed")
+GATE_RATIOS = (1.8, 1.98)
+
+
+def has_p7_flags(text: str | None) -> bool:
+    return bool(text) and all(flag in text for flag in P7_FLAGS)
 
 HIT_RE = re.compile(r"HIT\s+(GOOD|BAD)\s+TRAP")
 CYCLES_RE = re.compile(r"cycles\s*[= ]\s*([0-9][0-9,]*)")

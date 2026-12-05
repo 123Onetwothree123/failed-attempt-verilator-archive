@@ -1,16 +1,16 @@
 cxx=g++
 cxx_version=g++ (GCC) 16.2.1 20260810
 model=/home/abc/gsim-sv-proto-m3/out/mt/model_t1
-model_cpp_sha256=3fb68096a45b45fe087ef2925be3d3e8607437e5fda6b0c6315d7b113c82a113
-model_h_sha256=c8fdbd920672f1249c8566d3ca5e41e3df53f6f766520ec09db89b5d31d0e1a3
+model_cpp_sha256=da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398
+model_h_sha256=79ff965a17f597b8321f74f842e7b2bca9e81e7dedc9b9a8d20d7538080ef401
 stats_sha256=64bfe455085f0e5fe599d763da4a225d1af9b68e5ab307d383bffe93e1ef19f2
 binary=/home/abc/gsim-sv-proto-m3/out/mt/npc_t1_gcc
-binary_sha256=55cdbb1bcb2b01853c89c2ab00a3a38063c20c70581e9f504254e19f55f100ab
-text_bytes=1457185
+binary_sha256=265515d62df3824152b28d1238cccc2d968c0ed63af2a17f9c03a85e1911d2f7
+text_bytes=1421000
 groups=795
 eir=/home/abc/gsim-sv-proto-m3/out/eir/npc.eir.json
 eir_sha256=6da3283db3164f872afa6ad1eaae71fccb898a3193a61eba73f9a34de71df5d3
 groups_file=/home/abc/gsim-sv-proto-m3/out/eir/npc.groups.g192.json
 groups_sha256=2b112c92f6087747870d8113a38b9f09f4837686ff6b8caf8a771b9b36425128
 flags=-O3 -std=c++17
-generator=--cap 192 --activation maskor --dirty-regs
+generator=--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed

@@ -40,13 +40,14 @@ simulation and Verilator logs that the design numbers come from.
 
 ## M3 correctness and A/B
 
-`build_t1.sh` regenerates `out/mt/model_t1` from the tracked g192 EIR and
-builds the T=1 reference with `-O3 -std=c++17`.  `CXX=clang++` (default) writes
+`build_t1.sh` regenerates `out/mt/model_t1` from the tracked g192 EIR with
+`--dirty-regs --activation maskor --lazy-pre --commit-changed` (P7) and builds
+the T=1 reference with `-O3 -std=c++17`.  `CXX=clang++` (default) writes
 `out/mt/npc_t1` and `bench/results/mt/t1.build.meta`; `CXX=g++` writes
 `out/mt/npc_t1_gcc` and `t1_gcc.build.meta`; `T1_SKIP_CODEGEN=1` reuses the
 model.  The model source is compiler-independent and must stay
-`model.cpp` sha `3fb68096...` (the script fails otherwise); the clang binary is
-the P6 4.583 s Gate build, gcc is the 5.06 s cross-check.
+`model.cpp` sha `da14bec0...` (the script fails otherwise); the clang binary is
+the P7 Gate build, gcc is the cross-check.
 
 `check_mt.py` runs the 200k prefix and the full image, compares every G1 field
 and, on a mismatch, bisects with the prototype's max-cycles argument to the
@@ -61,6 +62,11 @@ source bytes.  Runs with `wall/user > 1.15` or `user/wall > T + 0.15` are
 retried; a point whose wall spread exceeds 3% is re-measured as a new
 interleaved batch.  Verilator points are refused unless the build meta/log
 declares the requested `--threads N` and the meta sha matches the binary.
+
+Every prototype point must declare both P7 flags (`--lazy-pre`,
+`--commit-changed`) in its build meta (`generator`, `flags` or `model_flags`)
+or via `--p7-flags [TAG:]T=FLAGS`; otherwise the run is refused with exit 3.
+`--skip-p7-check` is diagnostics-only.
 
 Points can carry a tag, so clang and gcc T=1 (and their T=4 MT builds) can be
 measured in one interleaved run: `--proto clang:1=out/mt/npc_t1 --proto

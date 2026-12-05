@@ -90,12 +90,20 @@ def read_meta(path: Path) -> dict:
 
 def compiler_from_meta(binary_sha: str | None, meta_dir: Path) -> tuple:
     if binary_sha is None or not meta_dir.is_dir():
-        return None, None, None
+        return None, None, None, None
     for meta in sorted(meta_dir.glob("*.build.meta")):
         data = read_meta(meta)
         if data.get("binary_sha256") == binary_sha and data.get("cxx"):
-            return data["cxx"], data.get("cxx_version"), str(meta)
-    return None, None, None
+            return data["cxx"], data.get("cxx_version"), str(meta), data
+    return None, None, None, None
+
+
+def p7_source(data: dict | None) -> str | None:
+    if not data:
+        return None
+    parts = [str(data.get(key, "")) for key in ("generator", "flags", "model_flags")]
+    text = " ".join(part for part in parts if part)
+    return text or None
 
 
 def build_points(args, cores: dict[int, str]) -> list[dict]:
@@ -124,6 +132,13 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
         for tag, thread, value in parse_points(args.verilator_model, "verilator")
     }
     compilers = dict(item.split("=", 1) for item in args.compiler)
+    p7_flags: dict[tuple[str, int], str] = {}
+    for item in args.p7_flags:
+        lhs, _, value = item.partition("=")
+        tag = "prototype"
+        if ":" in lhs:
+            tag, _, lhs = lhs.partition(":")
+        p7_flags[(tag, int(lhs))] = value
     env_all = dict(item.split("=", 1) for item in args.env)
     proto_env: dict[tuple[str, int], dict[str, str]] = {}
     for item in args.proto_env:
@@ -157,18 +172,22 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
         compiler = compilers.get(tag)
         version = None
         meta = None
+        source_flags = None
         if compiler is None or args.build_meta_dir.is_dir():
-            found, found_version, found_meta = compiler_from_meta(
+            found, found_version, found_meta, data = compiler_from_meta(
                 sha, args.build_meta_dir
             )
             version = found_version
             meta = found_meta
+            source_flags = p7_source(data)
             if compiler is None:
                 compiler = found
-            if meta is not None:
-                model_from_meta = read_meta(Path(meta)).get("model")
+            if data and data.get("model"):
+                model_from_meta = data["model"]
         if model is None and model_from_meta:
             model = Path(model_from_meta)
+        if (tag, thread) in p7_flags:
+            source_flags = p7_flags[(tag, thread)]
         add(
             {
                 "kind": "prototype",
@@ -182,6 +201,8 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
                 "binary_sha256": sha,
                 "text": mt.text_bytes(binary) if binary.is_file() else {},
                 "model_source": mt.model_source_size(model),
+                "source_flags": source_flags,
+                "p7_ok": mt.has_p7_flags(source_flags),
                 "env": {**env_all, **proto_env.get((tag, thread), {})},
                 "cores": cores[thread],
             }
@@ -206,6 +227,8 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
                 "binary_sha256": mt.sha256_file(binary) if binary.is_file() else None,
                 "text": mt.text_bytes(binary) if binary.is_file() else {},
                 "model_source": mt.model_source_size(model),
+                "source_flags": None,
+                "p7_ok": None,
                 "env": {},
                 "cores": cores[thread],
             }
@@ -411,6 +434,21 @@ def markdown(payload: dict) -> str:
         )
     lines += [
         "",
+        "## P7 flag verification",
+        "",
+        "| point | source flags | lazy-pre | commit-changed | ok |",
+        "|---|---|---|---|---|",
+    ]
+    for check in payload.get("p7_checks", []):
+        flags = check["source_flags"] or ""
+        lines.append(
+            f"| {check['label']} | `{flags or '-'}` | "
+            f"{'yes' if '--lazy-pre' in flags else 'no'} | "
+            f"{'yes' if '--commit-changed' in flags else 'no'} | "
+            f"{'yes' if check['ok'] else 'NO'} |"
+        )
+    lines += [
+        "",
         "## Timing",
         "",
         "| point | compiler | T | cores | wall min | wall median | wall max | "
@@ -495,6 +533,15 @@ def markdown(payload: dict) -> str:
                 )
         lines.append("- " + "; ".join(parts))
     if ctx["cycles"] is None:
+        clang_t1 = wall_for("prototype", 1, "clang++") or any_proto_t1
+        if clang_t1:
+            ladder = ", ".join(
+                f"{ratio_value:.2f}x -> {clang_t1 / ratio_value:.3f} s"
+                for ratio_value in ctx["gate_ratios"]
+            )
+            lines.append(
+                f"- gate ladder vs measured clang T=1 ({clang_t1:.3f} s): {ladder}"
+            )
         lines.append(
             f"- GSIM single-thread reference: {ctx['gsim']:.3f} s; "
             f"Verilator T=4 reference: {ctx['verilator_t4']:.3f} s"
@@ -555,6 +602,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--proto-model", action="append", default=[], metavar="[TAG:]T=DIR")
     parser.add_argument("--verilator-model", action="append", default=[], metavar="[TAG:]T=DIR")
     parser.add_argument("--compiler", action="append", default=[], metavar="TAG=CXX")
+    parser.add_argument(
+        "--p7-flags",
+        action="append",
+        default=[],
+        metavar="[TAG:]T=FLAGS",
+        help="declare the codegen flags when no build meta records them",
+    )
+    parser.add_argument(
+        "--skip-p7-check",
+        action="store_true",
+        help="diagnostics only: do not refuse points without --lazy-pre/--commit-changed",
+    )
+    parser.add_argument(
+        "--gate-ratios",
+        default=",".join(str(value) for value in mt.GATE_RATIOS),
+    )
     parser.add_argument(
         "--build-meta-dir",
         type=Path,
@@ -630,6 +693,27 @@ def main(argv: list[str] | None = None) -> int:
     ).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    violations = [
+        point for point in points
+        if point["kind"] == "prototype" and not point["p7_ok"]
+    ]
+    if violations and not args.skip_p7_check:
+        payload["status"] = "refused"
+        payload["stop"] = {
+            "reason": "prototype build declares no --lazy-pre/--commit-changed",
+            "points": [
+                {"label": point["label"], "binary": point["binary"],
+                 "source_flags": point["source_flags"]}
+                for point in violations
+            ],
+        }
+        write_outputs(payload)
+        print("REFUSED: " + payload["stop"]["reason"])
+        for point in violations:
+            print(f"  {point['label']}: flags={point['source_flags']!r}")
+        print(f"report: {out_dir / 'report.md'}")
+        return 3
+
     ctx = {
         "image": str(image),
         "rounds": args.rounds,
@@ -643,6 +727,9 @@ def main(argv: list[str] | None = None) -> int:
         "published": published,
         "gsim": args.gsim_seconds,
         "verilator_t4": args.verilator_t4_seconds,
+        "gate_ratios": [
+            float(value) for value in args.gate_ratios.split(",") if value
+        ],
         "prefix_sha": prefix_sha,
         "notes": args.notes,
     }
@@ -664,6 +751,11 @@ def main(argv: list[str] | None = None) -> int:
         "order": [point["label"] for point in points],
         "points": points,
         "verilator_checks": [],
+        "p7_checks": [
+            {"label": point["label"], "source_flags": point["source_flags"],
+             "ok": point["p7_ok"]}
+            for point in points if point["kind"] == "prototype"
+        ],
         "summary": {},
         "stop": None,
     }

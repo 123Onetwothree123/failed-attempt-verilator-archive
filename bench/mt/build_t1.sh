@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Build the frozen T=1 reference: Stage 4b maskor + g192 groups, plain -O3.
 #
-#   bench/mt/build_t1.sh                 # clang++ (Gate baseline)
+#   bench/mt/build_t1.sh                 # clang++ (Gate baseline, P7 flags)
 #   CXX=g++ bench/mt/build_t1.sh         # g++ cross-check
 #   CXX=g++ T1_SKIP_CODEGEN=1 bench/mt/build_t1.sh
 #
 # clang writes out/mt/npc_t1 and bench/results/mt/t1.build.meta; gcc writes
 # out/mt/npc_t1_gcc and bench/results/mt/t1_gcc.build.meta.  The model source
-# is compiler-independent and must stay sha 3fb68096...
+# is compiler-independent and must stay sha da14bec0... (P7: lazy-pre +
+# commit-changed on the g192 maskor model).
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -18,7 +19,7 @@ MODEL=${T1_MODEL_DIR:-$ROOT/out/mt/model_t1}
 RES=$ROOT/bench/results/mt
 EIR=${T1_EIR:-$ROOT/out/eir/npc.eir.json}
 GROUPS_FILE=${T1_GROUPS:-$ROOT/out/eir/npc.groups.g192.json}
-EXPECT_MODEL_CPP=${T1_EXPECT_MODEL_CPP:-3fb68096a45b45fe087ef2925be3d3e8607437e5fda6b0c6315d7b113c82a113}
+EXPECT_MODEL_CPP=${T1_EXPECT_MODEL_CPP:-da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398}
 
 case "$(basename "$CXX")" in
   clang*) TAG=clang ;;
@@ -38,7 +39,8 @@ mkdir -p "$MODEL" "$(dirname "$BIN")" "$RES"
 if [ "${T1_SKIP_CODEGEN:-0}" != "1" ]; then
   flock "$LOCK" taskset -c "$CPUS" python3 -m gen.eir.codegen \
     --eir "$EIR" --groups "$GROUPS_FILE" --cap 192 \
-    --activation maskor --dirty-regs --out "$MODEL" > "$MODEL.stats.log"
+    --activation maskor --dirty-regs --lazy-pre --commit-changed \
+    --out "$MODEL" > "$MODEL.stats.log"
 else
   test -f "$MODEL/model.cpp" && test -f "$MODEL/model.h"
 fi
@@ -68,7 +70,7 @@ flock "$LOCK" taskset -c "$CPUS" "$CXX" -O3 -std=c++17 -I "$MODEL" \
   echo "groups_file=$GROUPS_FILE"
   echo "groups_sha256=$(sha256sum "$GROUPS_FILE" | cut -d' ' -f1)"
   echo "flags=-O3 -std=c++17"
-  echo "generator=--cap 192 --activation maskor --dirty-regs"
+  echo "generator=--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed"
 } > "$META"
 
 cat "$META"

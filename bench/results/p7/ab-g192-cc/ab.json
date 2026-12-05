@@ -1,0 +1,83 @@
+{
+ "rounds": [
+  {
+   "baseline": {
+    "tag": "r0-base-a0",
+    "wall": 4.8967749630028266,
+    "user": 4.896148999999999,
+    "ratio": 1.0001278480297122,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r0-cand-a0",
+    "wall": 4.183608047002053,
+    "user": 4.183064,
+    "ratio": 1.0001300594497367,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r1-base-a1",
+    "wall": 4.9619576889963355,
+    "user": 4.9613900000000015,
+    "ratio": 1.0001144213610165,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r1-cand-a1",
+    "wall": 4.251342994000879,
+    "user": 4.250843999999998,
+    "ratio": 1.000117387041463,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r2-base-a2",
+    "wall": 4.904240941003081,
+    "user": 4.903765,
+    "ratio": 1.000097056242108,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r2-cand-a2",
+    "wall": 4.170542970998213,
+    "user": 4.17003,
+    "ratio": 1.0001230137428778,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r3-base-a3",
+    "wall": 4.9086508710024646,
+    "user": 4.908248,
+    "ratio": 1.000082080408827,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r3-cand-a3",
+    "wall": 4.172105921003094,
+    "user": 4.151105000000005,
+    "ratio": 1.0050591158265305,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  }
+ ],
+ "baseline_median": 4.906445906002773,
+ "candidate_median": 4.177856984002574,
+ "speedup_median": 1.1731954007374457,
+ "all_ok": true,
+ "isolated": true,
+ "attempts": 4,
+ "wall_user_max": 1.0050591158265305
+}
