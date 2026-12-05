@@ -134,17 +134,15 @@ Parallelize the weakly connected components of the group DAG, rest serial.
 Correctness is trivial, but the DAG has one component, so this is a
 fallback only (and should be reported as <= 1.0x on this image).
 
-Selection (2026-12-06 update): **B with a block-cyclic owner map**, not the
-static contiguous split. The contiguous activation-balanced partition leaves
-at least one slice idle on 77.5% of cycles and predicts 1.32x at T=4
-(pre-elided); block-cyclic K=32 (runs of 32 groups round-robin over the T
-slices) cuts per-cycle max/mean from 1.71 to 1.42, removes idle slices, and
-predicts **1.70x at T=4** (3.60 s) for K=32, with T=2 K=4 at 1.45x and T=8
-K=32 at 1.51x. The cost is 3,169 cross-slice fields (vs 1,925) and 142
-cross-slice activations/phase (vs 101); the wall model does not charge
-cache-line traffic, so 1.70x is an upper bound. G2 (3.40 s) is ~0.2 s away;
-G3 is comfortably met (3.60 s vs Verilator 7.01 s). M1 must still confirm the
-T=4 dedicated-core barrier (<= 262 ns for 1.6x).
+Selection (2026-12-06, g192 update): **B with a block-cyclic owner map,
+K=64 runs (run r -> slice r%4)**. On g192 + maskor, M1 re-scanned K:
+K=64 is best (T=4: 2.95 s / 1.70x serial commit with empty-pre elision,
+2.53 s / 1.98x with 4-thread commit; K=32 3.09 s, K=16 3.35 s, contiguous
+3.94 s). Slice sizes are 199/199/199/198 groups (1.1% static-op spread);
+owner SHA `ddfdb34a...` (795 bytes). Cross-slice fields rise to 3,835 and
+cross activations to 174.8/phase, so the cache-line cost is the main remaining
+risk; M2 must measure it and parallelize commit. T=2/T=8 also use K=64
+(T=2 1.63x, T=8 1.51x predicted).
 
 ## 3. Workflow and resources
 
