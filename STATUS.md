@@ -1,86 +1,139 @@
-# Stage 2 final status (frozen)
+# Stage 4b status: maskor default, second image, g192
 
-Frozen: 2026-12-05. Code point `master` @ `129fcea`; this docs/status commit
-follows on top. Stage 2 is frozen; no new optimization, workers, or A/B runs.
+Date: 2026-12-06. Worker: S4b lead. Worktree
+`/home/abc/gsim-sv-proto-s4b-lead`, branch `s4b-lead`, base master `b033698`.
 
-## Gate 2: PASS (plain `-O3`, 2.15x)
+## State
 
-Full NPC, same image, `taskset -c 2`, 3 interleaved rounds:
+**Complete.** `maskor` is now the default activation; the recommended group
+artifact is g192. Final plain `-O3` gate: **5.024 s, 2.540x Verilator,
+0.571x GSIM**, golden. Commit-path maskor was measured at -20.3% and removed.
 
-| simulator | wall median s | min/max s | speedup | cycles | UART |
-|---|---:|---:|---:|---:|---|
-| Verilator | 12.765 | 12.760/12.887 | 1.00x | 1,510,403 | correct |
-| GSIM | 2.871 | 2.864/2.887 | 4.45x | 1,510,403 | correct |
-| **Stage 2 plain** | **5.924** | 5.910/5.935 | **2.15x** | 1,510,403 | correct |
-| Stage 2 PGO (extra) | 4.344 | 4.319/4.382 | 2.96x | 1,510,403 | correct |
+## Frozen inputs
 
-Correctness (all runs): UART 513 B sha256
-`0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`,
-checksum `201d82f4a3363350`, halt PC `0x80003aa6`, halt code 0, 1,510,403
-cycles, good trap. 200k UART prefix: 80 B, byte-identical, 0.856 s.
+| file | sha256 |
+|---|---|
+| `out/eir/npc.eir.json` | `6da3283d...` |
+| `out/eir/npc.groups.g320.json` | `c152102b...` |
+| `out/eir/npc.groups.g192.json` (new) | `2b112c92...` |
+| `bench/data/microbench_variant_test4x.bin` | `607ab683...` |
+| `bench/data/microbench_variant_test4x.uart` | `9a43e64a...` |
 
-## Gate 1: IR/prefix/C met, A missed
+## 1. Second workload
 
-| item | result | verdict |
-|---|---:|---|
-| EIR M (nodes+sinks) | 9,324 | PASS (<=12k, target ~10k) |
-| 200k UART prefix | 80 B exact | PASS |
-| C (E3 unique cut edges) | 23,092 | PASS (<30k) |
-| A | 25,082 ops/cycle | FAIL (<=3k target) |
-| codegen boot / full NPC | PASS | PASS |
+Built from a copy of `am-kernels/benchmarks/microbench` (primary image
+untouched): `BENCHMARK_LIST={qsort,queen,fib,15pz}`, `REPEAT=4`,
+`ARCH=riscv64gc-npc`, `mainargs=test`.
 
-Final model: F=126,536 tree instances, M=9,324 (M_comb 6,601, M_state 2,717,
-R 2,707, sinks 6), 518 groups (cap 35 nodes / 320 ops), `.text` 1,410,415 B,
-model source 8,365,868 B, max RSS 136,436 KiB, G=194.7 checked / 103.7 active.
+| image | cycles | instructions | UART |
+|---|---:|---:|---:|
+| primary test (10 benchmarks) | 1,510,403 | 415,168 | 513 B |
+| variant (4 x4) | 1,685,195 | 508,168 | 310 B |
 
-## Remaining gap
+branch vs maskor on the variant: byte-identical UART (`9a43e64a...`), same
+cycles/instructions/trap.
 
-- **A did not fall; it rose.** Stage 1 A=10,189, Stage 2 A=25,082 (2.46x).
-  Fusion cut the wall/A per-op proxy from ~1.32 ns to ~0.16 ns (about 8x),
-  which is the whole win. The NPC's node activity is high, and inlining shared
-  values adds recomputation, so node-level fusion is a per-op-cost transform,
-  not an active-work reduction.
-- **vs GSIM**: GSIM is 2.871 s (4.45x); the prototype is 5.924 s (2.15x), i.e.
-  2.06x slower than GSIM. Closing that would need active-work reduction
-  (single-pass edge / node-level DCE / bit-level narrowing / further codegen),
-  not more grouping. Grouping plateaued at g192-g320; smaller groups, low-F/
-  high-M builders, local CSE and the old switch dirty commit were all measured
-  losses.
-- PGO reaches 4.344 s (2.96x), but the profile is workload-specific (trained
-  on the first 200k cycles of the same image); the 2.15x out-of-the-box result
-  does not depend on it.
+Field change-rate (P1 `--profile-nodes`, same EIR/groups):
 
-## Artifacts (mainline paths)
+| image | field evals/cyc | field changes/cyc | rate |
+|---|---:|---:|---:|
+| primary | 1,082.8 | 147.2 | 0.1359 |
+| variant | 1,085.0 | 144.3 | **0.1330** |
 
-- `/home/abc/gsim-sv-proto/STAGE2-REPORT.md`
-- `/home/abc/gsim-sv-proto/docs/EIR.md`, `STAGE2-PROGRAM.md`
-- `/home/abc/gsim-sv-proto/out/eir/npc.eir.json` (sha `6da3283d...`)
-- `/home/abc/gsim-sv-proto/out/eir/npc.groups.g320.json` (sha `c152102b...`)
-- `/home/abc/gsim-sv-proto/out/stage2/final/model_plain/`, `npc_plain2`,
-  `npc_pgo`
-- `/home/abc/gsim-sv-proto/bench/results/stage2/final-stage2/` (plain A/B,
-  raw rounds)
-- `/home/abc/gsim-sv-proto/bench/results/stage2/final-ab/` (PGO A/B)
-- `/home/abc/gsim-sv-proto/bench/results/stage2/final-ab-plain/` (manual plain)
+Isolated A/B (core 6, `bench.lock`, `wall/user <= 1.08`):
 
-## Branches / HEADs (pushed)
+| comparison | rounds | baseline s | maskor s | speedup |
+|---|---:|---:|---:|---:|
+| variant, maskor+g320 vs branch+g320 | 3 | 6.7953 | 5.9880 | 1.1414x |
+| variant, confirmation | 5 | 6.9205 | 6.0919 | 1.1363x |
+| primary, maskor+g192 vs branch+g320 | 3 | 5.9840 | 5.1188 | 1.1626x |
+| variant, maskor+g192 vs branch+g320 | 3 | 6.9926 | 5.8547 | 1.1914x |
 
-| branch | HEAD | state |
-|---|---|---|
-| `master` (mainline) | `129fcea` + docs | frozen Stage 2 |
-| `s2-lead` | `129fcea` | integration mirror |
-| `e1-eir` | `f919d66` | EIR schema/build/flatten/census |
-| `e2-codegen` | `f6b9511` | fused codegen, compact dirty |
-| `e3-opt` | `fef3b79` | grouping + opt |
-| `e4-bench` | `4de4360` | Stage 2 harness |
+## 2. Commit-path maskor (reverted)
 
-Stage 1 branches/worktrees are untouched.
+`--activation-commit=maskor` made the dirty reg commit branchless. The reg
+change branch is only 5.8-6.0% taken and predictable; the unconditional
+activation loop loses.
 
-## Tests
+| comparison | rounds | baseline s | candidate s | speedup |
+|---|---:|---:|---:|---:|
+| primary, maskor+g320 vs +commit-maskor | 3 | 5.2572 | 6.5993 | **0.7975x** |
 
-- `tests/run_all.py`: PASS 13 fixtures on mainline after the merge.
-- `tests/eir/run_tests.py`: 13 fixtures x policies/caps PASS (E1).
-- `tests/eir_codegen/run_tests.py --e1-fixtures --dirty-regs --cse-max-ops 0`:
-  14/14 PASS (E2).
-- `tests/eir_opt/test_group.py` + `test_opt.py`: 17 tests PASS (E3).
-- `bench/stage2_check.py bench/results/stage2/final-stage2`: PASS (131 checks).
+Code and flag removed; the negative result is recorded.
+
+## 3. Group rescan under maskor
+
+200k prefix, 3 interleaved rounds:
+
+| cap | prefix s | vs g320 |
+|---|---:|---:|
+| g64 | 0.7906 | 0.9275x |
+| g96 | 0.7804 | 0.9396x |
+| g128 | 0.7181 | 1.0212x |
+| g192 | 0.7003 | 1.0471x |
+| g256 | 0.7653 | 0.9582x |
+| g320 | 0.7333 | 1.0000x |
+
+Full NPC, 3 rounds vs g320:
+
+| cap | baseline s | candidate s | speedup |
+|---|---:|---:|---:|
+| g192 | 5.3729 | 5.1339 | **1.0469x** |
+| g128 | 5.3541 | 5.2699 | 1.0160x |
+
+New metrics (maskor, full image, profile):
+
+| cap | groups | C | A | G checked/active |
+|---|---:|---:|---:|---:|
+| g320 | 518 | 23,092 | 25,082.9 | 194.7 / 103.7 |
+| g192 | 795 | 24,553 | 21,549.8 | 266.0 / 136.5 |
+
+Adopted g192: `out/eir/npc.groups.g192.json`.
+
+## 4. Final gate
+
+`bench/results/stage4b/gate-clean/` (3 rounds, isolated core 6,
+`wall/user <= 1.08`):
+
+| simulator | wall median s | min/max | speedup |
+|---|---:|---:|---:|
+| Verilator | 12.761 | 12.724/12.920 | 1.00x |
+| GSIM | 2.870 | 2.868/2.887 | 4.45x |
+| **maskor+g192** | **5.024** | 5.016/5.060 | **2.540x** |
+
+`.text` 1,457,185 B, model source 8,971,538 B, RSS 136,396 KiB (from the
+Stage 4 build). Correctness: prefix 80 B sha `1d40202d...`, full 513 B sha
+`0a299bbf...`, GOOD TRAP `0x80003aa6`, 1,510,403 cycles.
+
+## 5. Default switch
+
+Conditions met: two images no regression (1.141x/1.191x), full correctness,
+13/13 EIR fixtures PASS, default output equals the maskor+g192 gate model
+(binary sha `55cdbb1b...`) and is golden. `--activation` now defaults to
+`maskor`; `--activation=branch` remains available. Default codegen output is
+no longer byte-identical to Stage 2 `branch` by design.
+
+## Commands
+
+```sh
+python3 -m gen.eir.group --eir out/eir/npc.eir.json \
+    --out out/eir/npc.groups.g192.json --cap 35 --cap-ops 192
+python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
+    --groups out/eir/npc.groups.g192.json --cap 320 \
+    --out out/stage4b/default-model --dirty-regs
+g++ -O3 -std=c++17 -I out/stage4b/default-model \
+    out/stage4b/default-model/model.cpp bench/npc_main.cpp \
+    -o out/stage4b/npc_default
+python3 bench/s4b_groupscan.py --models 'g64=...,...,g320=...' --rounds 3
+python3 bench/s4_ab_trial.py --baseline ... --candidate ... --rounds 3 --cpu 6
+```
+
+## Raw results
+
+- `bench/results/stage4b/img2-ab/`, `img2-ab-confirm/`
+- `bench/results/stage4b/commit-ab-img1/`
+- `bench/results/stage4b/groupscan/prefix/`, `full-g192/`, `full-g128/`
+- `bench/results/stage4b/cumulative-img1/`, `cumulative-img2/`
+- `bench/results/stage4b/gate-clean/` (final gate)
+- `bench/results/stage4b/gate-matrix/` (contended; kept only as a discarded
+  attempt)

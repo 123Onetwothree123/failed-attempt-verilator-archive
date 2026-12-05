@@ -292,7 +292,7 @@ def _load_groups(path, eir, cap):
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
-                 settle_words=_WORDS_PER_FUNC, activation="branch"):
+                 settle_words=_WORDS_PER_FUNC, activation="maskor"):
         self.eir = eir
         self.profile = profile
         self.inline_enabled = inline
@@ -1894,7 +1894,7 @@ class _Emitter:
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
-             settle_words=_WORDS_PER_FUNC, activation="branch"):
+             settle_words=_WORDS_PER_FUNC, activation="maskor"):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
@@ -1920,7 +1920,7 @@ def main(argv=None):
     p.add_argument("--cse-max-ops", type=int, default=0)
     p.add_argument("--settle-chunk", type=int, default=_WORDS_PER_FUNC)
     p.add_argument("--activation", choices=("branch", "maskor", "hybrid"),
-                   default="branch")
+                   default="maskor")
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,

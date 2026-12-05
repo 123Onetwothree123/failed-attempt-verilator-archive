@@ -16,7 +16,7 @@ GOLDEN = ("0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d150620"
           "7b76e5e")
 IMAGE = ("/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/"
          "build/microbench-riscv64gc-npc.bin")
-LOCK = "/home/abc/gsim-probe/build.lock"
+LOCK = "/home/abc/gsim-probe/bench.lock"
 
 
 def run(binary, args, tag, outdir):
@@ -48,8 +48,12 @@ def main():
     ap.add_argument("--image", default=IMAGE)
     ap.add_argument("--timeout", type=float, default=300.0)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--golden-uart", type=Path, default=None)
     ap.add_argument("--contention-ratio", type=float, default=1.15)
     args = ap.parse_args()
+    global GOLDEN
+    if args.golden_uart is not None:
+        GOLDEN = hashlib.sha256(args.golden_uart.read_bytes()).hexdigest()
     args.out.mkdir(parents=True, exist_ok=True)
     lock = open(LOCK, "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
