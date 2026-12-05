@@ -292,7 +292,7 @@ def _load_groups(path, eir, cap):
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
-                 settle_words=_WORDS_PER_FUNC, activation="branch",
+                 settle_words=_WORDS_PER_FUNC, activation="maskor",
                  pass_profile=False, lazy_pre=False, dispatch="chain"):
         self.eir = eir
         self.profile = profile
@@ -2095,7 +2095,7 @@ class _Emitter:
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
-             settle_words=_WORDS_PER_FUNC, activation="branch",
+             settle_words=_WORDS_PER_FUNC, activation="maskor",
              pass_profile=False, lazy_pre=False, dispatch="chain"):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
@@ -2123,7 +2123,7 @@ def main(argv=None):
     p.add_argument("--cse-max-ops", type=int, default=0)
     p.add_argument("--settle-chunk", type=int, default=_WORDS_PER_FUNC)
     p.add_argument("--activation", choices=("branch", "maskor", "hybrid"),
-                   default="branch")
+                   default="maskor")
     p.add_argument("--pass-profile", action="store_true")
     p.add_argument("--lazy-pre", action="store_true")
     p.add_argument("--dispatch", choices=("chain", "switch", "goto"),
