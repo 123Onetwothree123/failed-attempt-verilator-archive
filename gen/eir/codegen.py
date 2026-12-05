@@ -292,7 +292,8 @@ def _load_groups(path, eir, cap):
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
-                 settle_words=_WORDS_PER_FUNC, profile_mt="none"):
+                 settle_words=_WORDS_PER_FUNC, profile_mt="none",
+                 activation="maskor"):
         self.eir = eir
         self.profile = profile
         self.profile_mt = profile_mt
@@ -301,6 +302,7 @@ class _Model:
         self.policy = policy
         self.cse_max_ops = cse_max_ops
         self.settle_words = settle_words
+        self.activation = activation
         self.groups = groups
         self.n_groups = len(groups)
         self.n_words = max(1, (self.n_groups + _ACTIVE_WIDTH - 1) //
@@ -1161,7 +1163,7 @@ class _Emitter:
             return self._finish(expr, ccls, ccls, width)
         raise ValueError("unknown tree op %r" % name)
 
-    def _activate_lines(self, gid, targets):
+    def _activation_masks(self, gid, targets):
         cw = gid // _ACTIVE_WIDTH
         same = 0
         words = {}
@@ -1171,6 +1173,10 @@ class _Emitter:
                 same |= 1 << (tg % _ACTIVE_WIDTH)
             else:
                 words[tw] = words.get(tw, 0) | (1 << (tg % _ACTIVE_WIDTH))
+        return same, words
+
+    def _activate_lines(self, gid, targets):
+        same, words = self._activation_masks(gid, targets)
         out = []
         if self.m.profile_mt != "none":
             for tg in targets:
@@ -1179,6 +1185,37 @@ class _Emitter:
             out.append("f |= 0x%02X;" % same)
         for tw in sorted(words):
             out.append("active_[%d] |= 0x%02X;" % (tw, words[tw]))
+        return out
+
+    def _field_change_lines(self, c, fi, gid, nid):
+        m = self.m
+        arr = _arr_of(c)
+        targets = m.node_ext.get(nid, [])
+        indent = "  "
+        if m.activation == "branch":
+            out = ["%sif (_n != %s[%d]) { %s[%d] = _n;"
+                   % (indent, arr, fi, arr, fi)]
+            for s in self._activate_lines(gid, targets):
+                out.append(indent + "  " + s)
+            out.append(indent + "} }")
+            return out
+        same, words = self._activation_masks(gid, targets)
+        out = ["%s%s _old = %s[%d];" % (indent, _type_of(c), arr, fi),
+               "%s%s[%d] = _n;" % (indent, arr, fi),
+               "%suint64_t _t = (uint64_t)(_n != _old);" % indent]
+        if same:
+            out.append("%sf |= (uint8_t)(0x%02X & (0 - _t));" % (indent, same))
+        if words and m.activation == "hybrid":
+            out.append("%sif (_t) {" % indent)
+            for tw in sorted(words):
+                out.append("%s  active_[%d] |= 0x%02X;"
+                           % (indent, tw, words[tw]))
+            out.append("%s}" % indent)
+        else:
+            for tw in sorted(words):
+                out.append("%sactive_[%d] |= (uint8_t)(0x%02X & (0 - _t));"
+                           % (indent, tw, words[tw]))
+        out.append("%s}" % indent)
         return out
 
     def _set_active_lines(self, targets):
@@ -1242,12 +1279,8 @@ class _Emitter:
                 c, fi = m.field_idx[nid]
                 lines.append("{ uint64_t _a = %s;" % addr)
                 lines.append("  %s _n = %s;" % (_type_of(c), val))
-                lines.append("  if (_n != %s[%d]) { %s[%d] = _n;"
-                             % (_arr_of(c), fi, _arr_of(c), fi))
-                for s in self._activate_lines(m.group_of_node[nid],
-                                              m.node_ext.get(nid, [])):
-                    lines.append("    " + s)
-                lines.append("  } }")
+                lines.extend(self._field_change_lines(
+                    c, fi, m.group_of_node[nid], nid))
             else:
                 lines.append("{ uint64_t _a = %s;" % addr)
                 lines.append("  l%d = %s;" % (nid, val))
@@ -1261,12 +1294,8 @@ class _Emitter:
         if m.field.get(nid):
             c, fi = m.field_idx[nid]
             lines.append("{ %s _n = %s;" % (_type_of(c), expr))
-            lines.append("  if (_n != %s[%d]) { %s[%d] = _n;"
-                         % (_arr_of(c), fi, _arr_of(c), fi))
-            for s in self._activate_lines(m.group_of_node[nid],
-                                          m.node_ext.get(nid, [])):
-                lines.append("    " + s)
-            lines.append("  } }")
+            lines.extend(self._field_change_lines(
+                c, fi, m.group_of_node[nid], nid))
         else:
             lines.append("l%d = %s;" % (nid, expr))
 
@@ -2009,14 +2038,15 @@ class _Emitter:
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
-             settle_words=_WORDS_PER_FUNC, profile_mt="none"):
+             settle_words=_WORDS_PER_FUNC, profile_mt="none",
+             activation="maskor"):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
     model = _Model(eir, groups, profile=profile, inline=inline,
                    dirty_regs=dirty_regs, policy=policy,
                    cse_max_ops=cse_max_ops, settle_words=settle_words,
-                   profile_mt=profile_mt)
+                   profile_mt=profile_mt, activation=activation)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -2034,6 +2064,8 @@ def main(argv=None):
     p.add_argument("--dirty-regs", action="store_true")
     p.add_argument("--cse-max-ops", type=int, default=0)
     p.add_argument("--settle-chunk", type=int, default=_WORDS_PER_FUNC)
+    p.add_argument("--activation", choices=("branch", "maskor", "hybrid"),
+                   default="maskor")
     p.add_argument("--profile-mt", choices=("none", "full", "count"),
                    default="none")
     args = p.parse_args(argv)
@@ -2042,7 +2074,8 @@ def main(argv=None):
                      inline=not args.no_inline, dirty_regs=args.dirty_regs,
                      policy=args.policy, cse_max_ops=args.cse_max_ops,
                      settle_words=args.settle_chunk,
-                     profile_mt=args.profile_mt)
+                     profile_mt=args.profile_mt,
+                     activation=args.activation)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
