@@ -566,9 +566,9 @@ for each settle phase:
 - T=2: K=4 (four runs of ~130 groups, two per slice), static 64.2/62.3 k,
   1.37x raw. T=8: K=32, static 14.3-17.4 k, 1.28x raw.
 - Cross-slice fields: T=4 K=32 3,169 (3,146 <=64-bit, 21 class-1, 2 wide);
-  T=2 K=4 2,352; T=8 K=32 3,348. The 16 class-1 fields at T=4 are mostly
-  66-bit (16-byte atomics); the 138/1017-bit fields need same-slice placement
-  or the seqlock fallback.
+  T=2 K=4 2,352; T=8 K=32 3,348. At T=4 the 21 class-1 fields are 17x 66-bit,
+  3x 71-bit and 1x 127-bit (16-byte atomics); the 138/1017-bit fields need
+  same-slice placement or the seqlock fallback.
 - A run boundary may split an 8-group activity word. That is fine because
   each slice owns a private active-word array; the generator emits the group
   -> (slice, local word, bit) map. Do not reuse the contiguous "word owned by
