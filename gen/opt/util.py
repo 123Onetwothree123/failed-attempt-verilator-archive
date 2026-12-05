@@ -129,6 +129,7 @@ def rebuild(d, drop_unused_vars=False):
         new_ops.append(o)
     d["ops"] = new_ops
 
+    vrenum = None
     if drop_unused_vars:
         used = set()
         for o in new_ops:
@@ -149,12 +150,20 @@ def rebuild(d, drop_unused_vars=False):
         d["outputs"] = [vrenum[x] for x in d.get("outputs", ())]
         d["vars"] = keep
 
+    old_drivers = {x["var"]: x["op"] for x in d.get("drivers", ())}
     drivers = {}
     for o in new_ops:
         if o.get("dst") is not None:
             if o["dst"] in drivers:
                 raise ValueError("var %d has two drivers" % o["dst"])
             drivers[o["dst"]] = o["id"]
+    kept = {v["id"] for v in d["vars"]}
+    for vid, oid in old_drivers.items():
+        if oid not in op_renum:
+            continue
+        nv = vrenum[vid] if vrenum is not None and vid in vrenum else vid
+        if nv in kept and nv not in drivers:
+            drivers[nv] = op_renum[oid]
     d["drivers"] = [{"var": v, "op": drivers[v]}
                     for v in sorted(drivers)]
     d["version"] = 1
