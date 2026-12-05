@@ -14,17 +14,19 @@ bit-identical; performance is compared at the same thread count.
 | GSIM (single-thread, no MT) | 2.870 | 4.45x | 1,510,403 | golden |
 | T=1 prototype, GCC `-O3` | 5.063 | 2.52x | 1,510,403 | golden |
 | T=1 prototype, clang `-O3` (P6) | 4.583 | 2.79x | 1,510,403 | golden |
-| T=1 prototype, GCC + P7 (lazy-pre+commit-changed) | 4.1616 | 3.03x | 1,510,403 | golden |
-| **T=1 prototype, clang + P7 (gate)** | **3.945** | **3.24x** | 1,510,403 | golden |
+| T=1 prototype, GCC + P7 | 4.1788 | 3.01x | 1,510,403 | golden |
+| **T=1 prototype, clang + P7 (Gate)** | **3.9015** | **3.27x** | 1,510,403 | golden |
+| **T=1 prototype, GCC + P7 + PGO (release)** | **2.9758** | **4.29x** | 1,510,403 | golden, workload-specific |
 
 The MT target is to beat the same-thread-count Verilator (G3) and reach
-T=4 <= T1/1.8 (**2.19 s** at 3.945 s; **1.99 s** for 1.98x). GSIM is
-2.870 s, so MT needs >=1.375x to beat it. A 1.5x MT result is ~2.63 s --
+T=4 <= T1/1.8 (**2.168 s** at 3.9015 s; **1.97 s** for 1.98x). GSIM is
+2.870 s, so MT needs >=1.36x to beat it. A 1.5x MT result is ~2.60 s --
 it beats Verilator T=4 and GSIM but not G2. P7 changes the commit candidate
 table (24 candidates/step instead of 583), so MT adopts the producer-side
-candidate list; parallel commit is deprioritized. The clean lead run was
-3.945 s (user 3.878, wall/user 1.017); two other rounds waited on
-`build.lock` (user 3.84/3.89), so the wall is not reliable there.
+candidate list; parallel commit is deprioritized. PGO is the release
+candidate (GCC `-fprofile-generate` -> 200k-cycle train -> `-fprofile-use
+-fprofile-correction`), with the profile trained on the MT binary; PGO is
+workload-specific and reported separately, never as the plain default.
 
 ## 2. Measurements that drove the design
 
@@ -66,6 +68,10 @@ candidate list; parallel commit is deprioritized. The clean lead run was
 - **Pre-edge**: skipped when `in_dirty_` is clear (T>1 uses the P7 flag).
 - **T=1**: the original generated code path, byte-identical to the P7 g192
   source (`model.cpp` sha `da14bec0...` with lazy-pre+commit-changed).
+- **PGO (release candidate)**: GCC `-fprofile-generate` -> train 200k cycles
+  on the MT binary -> `-fprofile-use -fprofile-correction`. Reported as a
+  separate column from clang plain; the profile is workload-specific to the
+  first 200k cycles of the same image. Clang PGO is a no-op and is not used.
 
 ## 4. Gate (to fill)
 
