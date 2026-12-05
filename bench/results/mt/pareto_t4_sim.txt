@@ -1,0 +1,11 @@
+min ideal {'cuts': [-32], 'fields': 3695, 'base_s': 2.4454573159283215, 'work': 8363.141929035482, 'ideal': 6224.8015, 'pass_hist': {'1': 135, '2': 883, '3': 694, '4': 177, '5': 51, '6': 41, '7': 17, '8': 2}, 'post_passes': 2.6635, 'imb': 1.309617907062105, 'static_base': 1.9818221211736}
+[-64] fields 3835 base 2.315 work 8075 passes 2.43 imb 1.29
+[-32] fields 3695 base 2.445 work 8363 passes 2.66 imb 1.31
+[-16] fields 3322 base 2.697 work 9834 passes 2.63 imb 1.65
+[-96] fields 3864 base 2.755 work 9712 passes 2.87 imb 1.36
+[-48] fields 3691 base 2.955 work 10884 passes 2.84 imb 1.59
+[104, 296, 600] fields 2292 base 3.167 work 12862 passes 2.42 imb 1.74
+[120, 296, 600] fields 2248 base 3.167 work 12862 passes 2.42 imb 1.74
+[88, 296, 648] fields 1961 base 3.17 work 12940 passes 2.38 imb 1.75
+[104, 280, 600] fields 2189 base 3.172 work 12888 passes 2.42 imb 1.73
+[120, 280, 600] fields 2145 base 3.172 work 12888 passes 2.42 imb 1.73

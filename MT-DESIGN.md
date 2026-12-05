@@ -1,22 +1,26 @@
-# MT design: measurements and selected scheme
+# MT design: measurements and final negative result
 
 Date: 2026-12-05/06. Owner: M1. Worktree `/home/abc/gsim-sv-proto-m1`, branch
-`m1-design`, base `47c82eb`. Scope: measurement and design only; no parallel
-model code. Inputs are the frozen Stage 2 code point
+`m1-design`, base `47c82eb`. **Final status: MT is a negative result; T=1 is
+retained (section 0.6).** Scope: measurement and design only; no parallel model
+code. Inputs are the frozen Stage 2 code point
 (`out/eir/npc.eir.json` sha `6da3283d...`, `npc.groups.g320.json` sha
 `c152102b...`) and the frozen T=1 model regenerated from them (source sha
 `b8889a79...`).
 
-**Current (clang 23 + P7, section 0).** T=1 is **3.902 s** (3.899/3.902/3.913,
-`wall/user` 1.014, model sha `da14bec0...`); GCC 16 is 5.063 s, clang without
-P7 4.583 s. The g192 K=64 design is unchanged: **2.30 s pre-elided (1.99x)**
-with a **0.817 s** barrier budget. Before cross traffic it meets the 1.8x
-target (2.546 s); the measured clang cross-slice cost (1.787 us/phase =
-2.71 s) raises T=4 to **5.01 s full / 4.00 s optimized drain / 3.74 s
-edge-only**, so **G2 is not met and the design is communication-bound**. The
-K=64 widefix owner is published (`owner_map_t4_k64_widefix.json`); the base
-K=64 is 0.14 s faster but keeps two wide atomics. Stop the current T=4
-design or reduce cross-slice edges by ~10x.
+**Final result (clang 23 + P7, section 0; 2026-12-06).** The MT design is a
+**negative result**. T=1 is **3.902 s** (3.899/3.902/3.913, model sha
+`da14bec0...`); the best T=2 run is the nearly-unsplit skew map at **5.024 s
+(0.777x)**, the bitmap defer build is **11.640 s (0.335x)**, and the best
+plain-field case is **9.825 s (0.397x)**. K=64 is unchanged (2.30 s
+work+barrier before cross traffic), but the measured barrier (477 ns,
+3.17/cycle = 2.29 s over the full image) and the cross-slice field cache-line
+traffic dominate: removing the field atomics saves only 9.6%, and the pending
+bitmap does not recover the wall. The static T=4 floor (work 1.434 + barrier
+0.817 + serial 0.058 = 2.305 s) is already above G2 (2.17 s), and no T=2 point
+reaches the 1.15x gate. **Keep T=1; MT is stopped.** The measured and derived
+tables are consolidated in section 0.6; the published T=4 owner is
+`owner_map_t4_k64_widefix.json`.
 
 **Historical (g320, superseded by section 0).** Option A is dead by construction (90 dependency levels, 90-115
 barriers per settle phase even after wave merging). Option C has no
@@ -27,8 +31,9 @@ round-robin over 4 slices gives **1.51x raw / 1.70x pre-elided** (4.04 s /
 3.60 s), the best measured scheme. Stratified word round-robin reaches 1.34x
 raw; the hot-cone grouping is the worst (1.14x). G3 is comfortably met (GSIM
 3.60-4.04 s vs Verilator T=4 7.01 s); G2 (3.40 s) is close but not guaranteed
-because the cross-slice cache-line cost is not in the model. M2 should use
-block-cyclic K=32 at T=4, K=4 at T=2, K=32 at T=8.
+because the cross-slice cache-line cost is not in the model. The historical
+g320 recommendation was block-cyclic K=32 at T=4, K=4 at T=2, K=32 at T=8;
+it is superseded by the measured negative result in section 0.6.
 
 The frozen T=1 model is exactly one settle pass: every recorded activation
 targets a later group and no active bit is ever left over (0/203,827 pre and
@@ -37,13 +42,13 @@ pre-edge settle evaluates 3.3e-5 of all ops; the post-edge settle is 99.997%.
 
 ## 0. Current baseline: maskor + g192 (2026-12-06)
 
-This section supersedes the g320/6.111 s study in sections 1-13. The Stage 4b
-default is `--activation maskor` + `--groups npc.groups.g192.json --cap 192`;
-the T=1 full-NPC baseline is **5.024 s** (Stage 4b gate, core 6; same-day
-core-3 measurement 5.019 s). The g192
-artifact is sha `2b112c92...` (795 groups, 100 activity words). The generated
-default model from this branch is byte-identical to the Stage 4b g192 model
-(`cmp`, sha `3fb68096...`), and the 200 k prefix is golden.
+This section supersedes the g320/6.111 s study in sections 1-13. The default is
+`--activation maskor` + `--groups npc.groups.g192.json --cap 192`. The g192
+artifact is sha `2b112c92...` (795 groups, 100 activity words). The current
+T=1 clang+P7 model is sha `da14bec0...` and runs in **3.902 s** (section 0.2);
+the pre-P7 Stage 4b baseline was 5.024 s (core 6; same-day core-3 5.019 s).
+The Stage 4b g192 model was byte-identical to this tree before P7 (sha
+`3fb68096...`), and the 200 k prefix is golden.
 
 ### 0.1 Model and profile
 
@@ -130,8 +135,9 @@ perturbs the block-cyclic balance, but it removes both wide-field atomics.
 
 Barrier + pass budget: K=64 post passes 2.429/step × 1.514M × 222 ns =
 **0.817 s** (35% of the 2.30 s base). K=32 0.896 s, K=16 0.878 s, K=96 0.955 s.
-The 1.8x target (4.583/1.8 = **2.546 s**) is met by the base K=64 (2.30 s) and
-the widefix (2.44 s) before cross-slice traffic; the 1.98x point
+The old 1.8x target (G2, 4.583/1.8 = **2.546 s**; withdrawn, see section 0.6)
+is met by the base K=64 (2.30 s) and the widefix (2.44 s) before cross-slice
+traffic; the 1.98x point
 (4.583/1.98 = **2.315 s**) is met by the base K=64 (2.30 s) but not the
 widefix (2.44 s). A 2.10 s target is not met even before cross traffic, since
 work (1.434 s) + barrier (0.817 s) already exceed it. The barrier alone is
@@ -151,8 +157,9 @@ work (1.434 s) + barrier (0.817 s) already exceed it. The barrier alone is
   (3,810 class-0 + 25 class-1); **zero wide cross fields**.
 - Cost: base K=64 pre 2.30 s vs widefix 2.44 s (+0.14 s) due to the partition
   perturbation; this is the price of removing the two libatomic wide fields.
-  M2 should use `owner_map_t4_k64_widefix.json` (top-level `owner`) or
-  `bench/mt/partitions.json` (`--partition auto`; T=4 entry updated).
+  The reference T=4 owner is `owner_map_t4_k64_widefix.json` (top-level
+  `owner`), also in `bench/mt/partitions.json`; T=4 is not deployed after the
+  negative result in section 0.6.
 - Class-1 warning: 25 cross class-1 fields, 13.98 M / 410.8 M (3.4%) of pair
   activations; the top two are 66-bit fields (writer 36 -> 15 readers,
   5.95 M; writer 35 -> 15 readers, 5.76 M). They are 16-byte atomics; if
@@ -184,81 +191,166 @@ Corrected T=4 (add the edge/drain cost to the P7 pre-elided base):
 | opt drain (1.119 us) | +1.694 | 3.999 | 1.15x | 4.137 | 1.11x | no |
 | edge only (0.948 us) | +1.435 | 3.740 | 1.23x | 3.878 | 1.18x | no |
 
-**The P7 flags reduce the serial part but do not change the verdict: the
-cross-slice traffic dominates.** Without it, K=64 meets the 1.8x target
-(2.30 s < 2.546 s); with the measured clang traffic it is 3.74-5.01 s, below
-the single-thread baseline. G2 is not met in any case. The barrier alone is
-0.82 s; the edge+drain is 1.79 us/phase (2.7 s), larger than the 1.43 s of
-active work. M2 needs an order of magnitude fewer cross-slice edges (much
-coarser slices) or a different execution model, or should stop. The widefix
-owner is published for reference; it does not change the verdict.
+**The P7 flags reduce the serial part but do not change the decoding: the
+cross-slice traffic dominates.** Without it, K=64 meets the old G2 (2.30 s <
+2.546 s); with the measured clang traffic it is 3.74-5.01 s, below the
+single-thread baseline. G2 is withdrawn; under the revised 1.15x gate the
+question is whether the bitmap can cut the cross cost (section 0.6). The
+barrier alone is 0.82 s; the edge+drain is 1.79 us/phase (2.7 s), larger than
+the 1.43 s of active work. The widefix owner is published for reference.
 
-### 0.6 T=2/T=4 partition Pareto (M2-calibrated cross cost)
+### 0.6 Final result: MT is not viable
 
-M2's measured T=2 poll wall is **10.871 s (0.36x)** for K=64 with 2,810
-cross fields; the pre-P7 diagnostics are: T=1 prefix 0.716 s, 26 fields
-(794+1 skew) 0.777 s, 2,172 fields (halves) 1.301 s, 2,810 fields (K=64)
-1.523 s. The cross cost is therefore calibrated to the measured T=2 point, not
-to the optimistic 2.1 us/phase microbench:
+This section is the citable summary: baseline, M1 measurements, K scan, owner
+map, bitmap experiment, cost decomposition and the final negative conclusion.
+It supersedes the earlier predicted Pareto; the measured full-run numbers are
+authoritative.
 
-`k_field = (10.871 - 2.359) / 2810 = 3.029 ms per cross field` over the full
-image, i.e. **2.0 ns per cross field per cycle**. The K=64 model base
-(work+barrier+serial) is 2.359 s. Wall = base + k_field * cross_fields.
+#### 0.6.1 Baseline and measurement sources
 
-**T=2 Pareto** (all contiguous word cuts, K=16/32/48/64/96 and the 794+1 skew;
-the model base uses the P7 calibration and 100 ns T=2 barrier):
+| item | value | source |
+|---|---:|---|
+| T=1 clang 23 + P7 | **3.902 s** (3.899/3.902/3.913) | `out/mt/g192_p7_clang_t1.{1,2,3}` |
+| T=1 user / wall-user | 3.848 s / 1.014 | same |
+| T=1 model source sha | `da14bec0...` | P7 gate model |
+| T=1 GCC 16 / clang non-P7 | 5.063 / 4.583 s | P6/P7 reports |
+| T=2 atomic K=64 | **10.871 s (0.359x)** | M2 `STATUS.md`, poll, golden |
+| T=2 bitmap defer | **11.640 s (0.335x)** | M2 `STATUS.md`, 3 runs, golden |
+| T=2 plain-field | **9.825 s (0.397x)** | M2 `STATUS.md`; no field atomics |
+| T=2 best (skew) | **5.024 s (0.777x)** | M2 `STATUS.md`; 26 fields |
+| barrier | **477 ns/call, 3.17/cycle** | M2: 1,290,292 calls = 617.5 ms on the 1.52 s prefix (40%); full-image 2.29 s (21%) |
 
-| partition | cross fields | base s | cross s | wall s | speedup | passes | max/mean |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| skew | 26 | 3.85 | 0.08 | 3.93 | 0.99 | 1.02 | 1.99 |
-| cut792 | 30 | 3.85 | 0.09 | 3.95 | 0.99 | 1.03 | 1.98 |
-| cut8 | 77 | 3.79 | 0.23 | 4.03 | 0.97 | 1.02 | 1.92 |
-| cut784 | 87 | 3.87 | 0.26 | 4.13 | 0.94 | 1.26 | 1.94 |
-| cut16 | 193 | 3.78 | 0.58 | 4.37 | 0.89 | 1.50 | 1.86 |
-| cut24 | 278 | 3.67 | 0.84 | 4.51 | 0.87 | 1.24 | 1.79 |
-| cut776 | 222 | 3.86 | 0.67 | 4.54 | 0.86 | 1.62 | 1.89 |
-| cut768 | 282 | 3.79 | 0.85 | 4.65 | 0.84 | 1.67 | 1.84 |
-| cut32 | 392 | 3.63 | 1.19 | 4.81 | 0.81 | 1.68 | 1.70 |
-| cut760 | 364 | 3.76 | 1.10 | 4.87 | 0.80 | 1.83 | 1.77 |
-| cut40 | 446 | 3.59 | 1.35 | 4.94 | 0.79 | 1.82 | 1.67 |
-| cut72 | 548 | 3.31 | 1.66 | 4.97 | 0.78 | 1.85 | 1.50 |
-| K64 | 2810 | 2.36 | 8.51 | 10.87 | 0.36 | 1.89 | 1.08 |
-| K16 | 2734 | 2.66 | 8.28 | 10.95 | 0.36 | 2.26 | 1.12 |
-| K48 | 2871 | 2.52 | 8.70 | 11.22 | 0.35 | 2.23 | 1.10 |
-| K32 | 2979 | 3.40 | 9.02 | 12.42 | 0.31 | 2.44 | 1.09 |
-| K96 | 3045 | 3.44 | 9.22 | 12.66 | 0.31 | 2.70 | 1.10 |
+M2 did not attempt T=4, T=8 or PGO after the T=2 result; there is no T=4
+measurement. All T=2 full runs are golden (UART/checksum/halt/cycles).
 
-The **best T=2 partition is the 794+1 skew: 26 cross fields, predicted wall
-3.93 s, speedup 0.99x**. It is essentially serial (one slice has 794 groups),
-so the parallel gain is zero; every real split adds more cross cost than it
-saves (the balanced cuts with ~550-1,000 fields are 4.9-6.3 s, 0.6-0.8x).
-**T=2 cannot reach 1.2x; it is communication-bound. MT stop.**
+#### 0.6.2 K scan and owner map
 
-**T=4 Pareto.** A static scan of 18,429 contiguous triples (word-aligned
-cuts, every 16 groups) plus the block-cyclic K maps:
+The clang+P7 rescan keeps **K=64** (64 runs of 12-13 groups, run r -> slice
+r%4): base **2.305 s** pre-elided (1.99x), 2.429 post passes, barrier 0.817 s,
+work 1.434 s, serial 0.058 s. K=32 is 2.44 s, K=16 2.67 s, K=96 2.74 s.
+The widefix owner moves groups 55/668/144 -> 2 and 726 -> 1; both wide fields
+(1017-bit field 299 and 138-bit field 1461) become intra-slice, at a cost of
++0.14 s (2.443 s). Final file: `bench/results/mt/owner_map_t4_k64_widefix.json`
+(795 entries, top-level `owner`); `bench/mt/partitions.json` T=4 points to it.
+The base K=64 is 0.13-0.14 s faster but keeps two wide atomics.
 
-- 3,332 triples have static active-ops balance < 1.5; only 6 have cross fields
-  < 500.
-- The **minimum cross fields among balance < 1.5 is 1,421** (cuts 8/200/584,
-  static balance 1.449).
-- The **minimum balance among cross fields < 500 is 3.56** (cuts 8/24/40,
-  450 fields). There is **no partition with cross<500 and balance<1.5**, so
-  T=4 1.8x (2.546 s) is unreachable.
+The K scan is a model result, not a measured MT run; it establishes the
+work+barrier floor used in 0.6.5. M2's actual T=2 builds use the K=64 owner.
 
-| T=4 candidate | cross fields | static max/mean | slice active ops | predicted wall (per-field) | speedup |
-|---|---:|---:|---|---:|---:|
-| best wall (cuts 8/760/776) | 394 | 3.64 | [415, 19,579, 873, 627] | 5.59 | 0.70x |
-| balanced (cuts 152/664/744) | 986 | 1.88 | [7,274, 10,106, 2,614, 1,500] | 5.69 | 0.69x |
-| K=16 | 3,314 | 1.29 | [6,140, 6,949, 4,855, 3,550] | 12.40 | 0.31x |
-| K=32 | 3,672 | 1.13 | [4,850, 6,061, 5,560, 5,024] | 13.48 | 0.29x |
-| K=64 | 3,783 | 1.07 | [4,590, 5,754, 5,667, 5,484] | 13.82 | 0.28x |
-| K=96 | 3,789 | 1.13 | [6,098, 5,320, 4,705, 5,371] | 13.82 | 0.28x |
+#### 0.6.3 Measured T=2 Pareto
 
-With the M2-calibrated per-field cost, the best T=4 partition is the low-cross
-imbalanced cut at **5.59 s (0.70x)**; the balanced candidates are 5.69 s
-(0.69x). The K=64 13.82 s is the M2 truth for this cost model (the clang
-microbench 5.01 s is the optimistic lower bound). **No T=4 candidate reaches
-1.8x; the barrier + cross traffic make the MT design a net loss.**
+M2 measured the full image for four owner maps (clang, golden for every point):
+
+| owner map | cross fields | cross pairs | full wall | vs T=1 |
+|---|---:|---:|---:|---:|
+| skew: one group in slice 1 | 26 | 51 | **5.024 s** | **0.777x** |
+| tail 50: last 50 groups in slice 1 | 447 | 3,254 | 6.518 s | 0.599x |
+| contiguous halves | 2,172 | 16,379 | 9.044 s | 0.431x |
+| M1 K=64 | 2,810 | 17,851 | 10.871 s | 0.359x |
+
+The best T=2 point is the nearly-unsplit skew at **0.777x**, still 28% slower
+than T=1. No partition reaches 1.05x, let alone 1.15x. The skew is effectively
+serial (one group in slice 1), so its result is the no-parallel-gain limit: the
+barrier and cross-field traffic cost more than the ~5% work reduction.
+
+The earlier per-field model was too optimistic for this map. Calibrated at
+3.029 ms/field on K=64, it predicts 3.93 s (0.99x) for the 26-field skew; the
+measured full run is 5.024 s (0.777x). The 26 fields are the hottest/wide
+fields (the 1017-bit field and the two hot 66-bit class-1 fields), so a
+per-field average is not transferable across partitions. The measured full-run
+Pareto above is authoritative.
+
+#### 0.6.4 Cost decomposition
+
+K=64 atomic, 10.871 s, using the 477 ns barrier and the model's slowest-slice
+work (11,285 ops/cycle = 2.018 s):
+
+| component | seconds | share |
+|---|---:|---:|
+| barrier (3.17/cycle x 477 ns) | 2.290 | 21.1% |
+| active work (slowest slice, model) | 2.018 | 18.6% |
+| serial (pre/commit) | 0.058 | 0.5% |
+| cross-slice field cache-line traffic + extra pass cost | **6.506** | **59.8%** |
+
+The barrier is 40% of the 1.52 s prefix (617.5 ms / 1,290,292 calls), but 21%
+of the full 10.871 s run. The dominant term is the cross-slice field traffic,
+not the barrier and not the RMW.
+
+Evidence that the RMW is not the main cost:
+
+- plain-field (no field atomics) is **9.825 s**, only **9.6%** faster than
+  10.871 s; the atomics are ~1.05 s.
+- bitmap defer removes the per-word inbox RMW but is **11.640 s (0.335x)**
+  (runs 11.681/11.617/11.641), about 7% worse than the 10.871 s atomic build;
+  the pending stores/loads add ~0.77 s and the field cache-line traffic
+  remains.
+- `is_lock_free`: `atomic<uint64_t>` is lock-free; `atomic<gs_u128>` and
+  `atomic<W3/W4/W16>` are not (libatomic). Disabling non-class-0 atomics was
+  neutral on K=64, so the wide/class-1 atomics are not the measured bottleneck.
+
+The skew decomposition is even more direct: work 3.645 s, barrier 0.740 s
+(1.02 passes/cycle), serial 0.058 s, cross traffic 0.581 s = 5.024 s. The 26
+hot fields cost ~22 ms/field, not 3.029 ms/field; the nearly-serial split
+still loses because the barrier alone (0.74 s) is larger than the 0.2 s work
+saving.
+
+#### 0.6.5 Static G2/T=4 proof
+
+The T=4 K=64 floor is **2.305 s** = work 1.434 s + barrier 0.817 s + serial
+0.058 s, before any cross-slice traffic. G2 is 1.8x = **2.167 s**. Therefore
+**T=4 cannot meet G2 even with zero cross traffic**; the static floor alone is
+0.138 s above the gate. This is the formal end of the G2/T=4 path.
+
+The structural scan agrees: of 18,429 contiguous T=4 triples, 3,332 have
+static active-ops balance < 1.5, but only 6 have cross fields < 500. The
+minimum cross at balance < 1.5 is **1,421** (cuts 8/200/584); the minimum
+balance at cross < 500 is **3.56** (cuts 8/24/40, 450 fields). There is no
+partition with cross < 500 and balance < 1.5, so the low-cross/high-balance
+corner that a 1.8x design would need does not exist.
+
+#### 0.6.6 Bitmap cost sensitivity: what would have been needed
+
+The atomic cost is 3.029 ms per cross field (calibrated on the measured K=64
+point). For the 1.15x gate (3.393 s), the model required:
+
+| target | T=2 k threshold | reduction | T=4 k threshold | reduction |
+|---|---:|---:|---:|---:|
+| 1.15x | 0.518 ms/field | **5.85x** | 0.281 ms/field | **10.8x** |
+| 1.3x | 0.229 ms/field | 13.2x | 0.179 ms/field | 16.9x |
+| 1.5x | 0.086 ms/field | 35.1x | 0.075 ms/field | 40.6x |
+
+At the optimistic 10x (0.3 ms/field) the model predicted T=2 3.20 s / 1.22x
+and T=4 3.47 s / 1.13x. The measured bitmap is 11.640 s / 0.335x, so the
+required 5.85x/10.8x reduction was **not** achieved; even the best plain-field
+case (9.825 s, 0.397x) is far from the threshold. The per-field threshold is
+therefore informative only as a design bound: the actual bottleneck is the
+barrier plus cross-slice cache-line traffic, which the bitmap does not remove.
+
+#### 0.6.7 Final scheme table
+
+| scheme | measured result | verdict |
+|---|---|---|
+| A level-synchronous + wave merge | 90+ levels, >200 barriers/cycle | eliminated by construction |
+| B slice + fixed-point (contiguous, block-cyclic, skew) | best T=2 **5.024 s / 0.777x** (skew, 26 fields); K=64 10.871 s / 0.359x; bitmap 11.640 s / 0.335x; plain-field 9.825 s / 0.397x | **negative; no speedup** |
+| C independent components | 794+1, one real component | no parallelism |
+| D fine-grained wavefront (gates) | one-pass bound 1.27x T=4 | not competitive; not built |
+
+#### 0.6.8 Conclusion
+
+**Synchronization and cross-core communication cost more than the parallel
+gain.** The best T=2 point is 0.777x, the bitmap is 0.335x, and the best
+plain-field case is 0.397x; T=4 is statically above G2 and was not built. The
+available parallelism granularity of this EIR (795 groups, 136 active
+groups/cycle, 175 cross-slice edges/phase at K=64) is too fine for a
+barrier-per-pass, cache-coherent shared-memory MT execution. **Keep T=1; stop
+the MT design.**
+
+If the program is continued, the only credible direction is a different
+execution model: coarser mtasks (many groups per task with internal data
+locality), hot-group replication to remove cross-slice edges, or a
+producer/consumer dataflow without a per-pass barrier. That requires redoing
+the grouping and the codegen; it is out of scope for this EIR and is not
+recommended on the current partition.
 
 ## 1. What was measured and how (g320 study, historical)
 
@@ -661,6 +753,27 @@ the same-day 12.60 s reference on the same cores.
 
 ## 8. Scheme comparison and selection
 
+### 8.1 Current selection (g192 + P7): no MT scheme selected
+
+| scheme | measured result | verdict |
+|---|---|---|
+| A level-synchronous + wave merge | 90+ levels, >200 barriers/cycle | eliminated by construction |
+| B slice + fixed-point (contiguous, block-cyclic, skew) | best T=2 **5.024 s / 0.777x** (skew, 26 fields); K=64 10.871 s / 0.359x; bitmap 11.640 s / 0.335x; plain-field 9.825 s / 0.397x | **negative; no speedup** |
+| C independent components | 794+1, one real component | no parallelism |
+| D fine-grained wavefront (gates) | one-pass bound 1.27x T=4 | not competitive; not built |
+
+**Selection: none. Keep T=1.** The revised 1.15x gate (3.393 s) is not reached
+by any measured T=2 point; the best is 5.024 s (0.777x). T=4 is statically
+above G2 (work+barrier 2.305 s > 2.17 s) and was not built. The bottleneck is
+synchronization plus cross-slice field cache-line traffic; removing the RMW
+(bitmap 0.335x, plain-field 0.397x) does not recover the wall. The owner maps
+remain published for reference; they are not a recommended deployment. The
+only credible continuation is a different execution model (coarser mtasks,
+hot-group replication, or dataflow without a per-pass barrier), which requires
+redoing grouping and codegen.
+
+### 8.2 Historical g320 comparison
+
 | scheme | measured basis | verdict |
 |---|---|---|
 | **A level-synchronous + wave merge** | 90 levels; 115 waves at 320 ops/thread; 115 barriers/phase | dead: ~230 barriers/cycle, >76 s of barrier time |
@@ -669,7 +782,7 @@ the same-day 12.60 s reference on the same cores.
 | **C independent components** | 1 weakly connected component | no parallelism (<=1.0x) |
 | D fine-grained wavefront (gates) | one-pass bound: 1.27x T=4, 1.44x T=8 | not better than B'; see section 10 |
 
-**Selection: B with the block-cyclic K=32 partition at T=4**, not the
+**Historical selection (g320): B with the block-cyclic K=32 partition at T=4**, not the
 contiguous one. The measured expectation is 1.51x raw or 1.70x with the empty
 pre settle elided, versus 1.20x/1.32x for contiguous. G3 is met; G2 (1.8x,
 3.40 s) is missed by ~0.2 s in the optimistic pre-elided model and more once
@@ -678,13 +791,15 @@ dedicated T=4 barrier to stay at or below 262 ns (300 ns gives 1.52x). Section
 9 specifies the algorithm; section 9.7 adds the block-cyclic owner map. Section 10 lists what D would
 need.
 
-### 8.1 Top risks and mitigations
+### 8.3 Top risks and mitigations
+
 
 The g192/Clang+P7 real-layout measurement in section 0.5 supersedes the
 estimates below: the full-layout extra is **1.787 us/phase** (0.948 edge +
 0.839 drain), so 174.8 edges/phase costs 2.71 s and T=4 becomes 5.01 s full /
 4.00 s optimized drain / 3.74 s edge-only. The 0.4-1.0 us thresholds are both
-crossed; the K=64 design fails.
+crossed; the K=64 design fails G2, and the revised 1.15x gate also fails
+(measured T=2 best 0.777x). The final negative result is in section 0.6.
 
 1. **Cross-core cache-line traffic is not in the wall model.** Each cross-slice
    activation writes a field and a pending bit; the consumer reads them. The

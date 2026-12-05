@@ -84,6 +84,7 @@ def main(argv=None) -> int:
         if lo else None,
         "k": [r for r in rows if r["cuts"][0] <= 0],
         "top_wall": sorted(rows, key=lambda r: r["wall"])[:20],
+        "all": rows,
     }
     args.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
     print(json.dumps({k: v for k, v in doc.items() if k != "top_wall"},
