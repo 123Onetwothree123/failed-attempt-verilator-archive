@@ -1,6 +1,6 @@
 {
   "schema": "gsim-sv-mt-ab-v2",
-  "created": "2026-12-05T17:50:33.981509+00:00",
+  "created": "2026-12-05T17:55:24.719348+00:00",
   "status": "ok",
   "context": {
     "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
@@ -13,20 +13,25 @@
     "idle_timeout": 600.0,
     "timeout": 900.0,
     "published": {
-      "clang++": 4.583,
-      "g++": 5.063
+      "clang++": 3.9015,
+      "g++": 4.1788,
+      "gcc-pgo": 2.9758
     },
     "gsim": 2.87,
     "verilator_t4": 7.01,
+    "gate_ratios": [
+      1.8,
+      1.98
+    ],
     "prefix_sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
     "notes": ""
   },
   "host": {
     "nproc": 24,
     "loadavg": [
-      1.0869140625,
-      1.24951171875,
-      1.60107421875
+      2.32470703125,
+      1.58642578125,
+      1.62158203125
     ]
   },
   "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
@@ -42,8 +47,9 @@
     "exit_code": 0
   },
   "published": {
-    "clang++": 4.583,
-    "g++": 5.063
+    "clang++": 3.9015,
+    "g++": 4.1788,
+    "gcc-pgo": 2.9758
   },
   "prefix": {
     "bytes": 80,
@@ -86,6 +92,26 @@
       },
       "source_flags": "--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed -O3 -std=c++17",
       "p7_ok": true,
+      "pgo": false,
+      "pgo_training": null,
+      "meta": {
+        "cxx": "clang++",
+        "cxx_version": "clang version 23.1.5",
+        "model": "/home/abc/gsim-sv-proto-m3/out/mt/model_t1",
+        "model_cpp_sha256": "da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398",
+        "model_h_sha256": "79ff965a17f597b8321f74f842e7b2bca9e81e7dedc9b9a8d20d7538080ef401",
+        "stats_sha256": "64bfe455085f0e5fe599d763da4a225d1af9b68e5ab307d383bffe93e1ef19f2",
+        "binary": "/home/abc/gsim-sv-proto-m3/out/mt/npc_t1",
+        "binary_sha256": "b5bf25fdeefe92b5c7ef1b36d5b979faad7ff17d7453681d06e58cd2db9a2149",
+        "text_bytes": "1017687",
+        "groups": "795",
+        "eir": "/home/abc/gsim-sv-proto-m3/out/eir/npc.eir.json",
+        "eir_sha256": "6da3283db3164f872afa6ad1eaae71fccb898a3193a61eba73f9a34de71df5d3",
+        "groups_file": "/home/abc/gsim-sv-proto-m3/out/eir/npc.groups.g192.json",
+        "groups_sha256": "2b112c92f6087747870d8113a38b9f09f4837686ff6b8caf8a771b9b36425128",
+        "flags": "-O3 -std=c++17",
+        "generator": "--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed"
+      },
       "env": {},
       "cores": "3"
     },
@@ -114,6 +140,26 @@
       },
       "source_flags": "--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed -O3 -std=c++17",
       "p7_ok": true,
+      "pgo": false,
+      "pgo_training": null,
+      "meta": {
+        "cxx": "g++",
+        "cxx_version": "g++ (GCC) 16.2.1 20260810",
+        "model": "/home/abc/gsim-sv-proto-m3/out/mt/model_t1",
+        "model_cpp_sha256": "da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398",
+        "model_h_sha256": "79ff965a17f597b8321f74f842e7b2bca9e81e7dedc9b9a8d20d7538080ef401",
+        "stats_sha256": "64bfe455085f0e5fe599d763da4a225d1af9b68e5ab307d383bffe93e1ef19f2",
+        "binary": "/home/abc/gsim-sv-proto-m3/out/mt/npc_t1_gcc",
+        "binary_sha256": "265515d62df3824152b28d1238cccc2d968c0ed63af2a17f9c03a85e1911d2f7",
+        "text_bytes": "1421000",
+        "groups": "795",
+        "eir": "/home/abc/gsim-sv-proto-m3/out/eir/npc.eir.json",
+        "eir_sha256": "6da3283db3164f872afa6ad1eaae71fccb898a3193a61eba73f9a34de71df5d3",
+        "groups_file": "/home/abc/gsim-sv-proto-m3/out/eir/npc.groups.g192.json",
+        "groups_sha256": "2b112c92f6087747870d8113a38b9f09f4837686ff6b8caf8a771b9b36425128",
+        "flags": "-O3 -std=c++17",
+        "generator": "--cap 192 --activation maskor --dirty-regs --lazy-pre --commit-changed"
+      },
       "env": {},
       "cores": "3"
     },
@@ -135,6 +181,9 @@
       "model_source": null,
       "source_flags": null,
       "p7_ok": null,
+      "pgo": false,
+      "pgo_training": null,
+      "meta": null,
       "env": {},
       "cores": "3"
     }
@@ -173,12 +222,12 @@
             "-c",
             "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/clang-t1/run1/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1 /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/clang-t1/run1/uart.bin"
           ],
-          "wall_s": 3.9234092235565186,
-          "outer_wall_s": 3.9249956569983624,
-          "lock_wait_s": 0.0015864334418438375,
-          "user_s": 3.87325,
-          "sys_s": 0.040003,
-          "rss_kb": 136084,
+          "wall_s": 3.9281604290008545,
+          "outer_wall_s": 3.9301767840006505,
+          "lock_wait_s": 0.0020163549997960217,
+          "user_s": 3.856684,
+          "sys_s": 0.059989999999999995,
+          "rss_kb": 135956,
           "exit_code": 0,
           "timed_out": false,
           "trap": "good",
@@ -208,8 +257,8 @@
           "index": 1,
           "attempt": 1,
           "sanity": {
-            "wall_over_user": 1.0129501642177805,
-            "user_over_wall": 0.9872153984714728,
+            "wall_over_user": 1.0185331307934107,
+            "user_over_wall": 0.9818040962703158,
             "wall_user_ok": true,
             "cpu_width_ok": true,
             "parallel_used": null
@@ -225,12 +274,12 @@
             "-c",
             "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/clang-t1/run2/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1 /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/clang-t1/run2/uart.bin"
           ],
-          "wall_s": 3.942025661468506,
-          "outer_wall_s": 3.9439205689996015,
-          "lock_wait_s": 0.0018949075310956687,
-          "user_s": 3.886913,
-          "sys_s": 0.052537,
-          "rss_kb": 135956,
+          "wall_s": 3.908963441848755,
+          "outer_wall_s": 3.9107698959996924,
+          "lock_wait_s": 0.0018064541509374976,
+          "user_s": 3.854092,
+          "sys_s": 0.051955999999999995,
+          "rss_kb": 136068,
           "exit_code": 0,
           "timed_out": false,
           "trap": "good",
@@ -260,8 +309,8 @@
           "index": 2,
           "attempt": 1,
           "sanity": {
-            "wall_over_user": 1.0141790313980545,
-            "user_over_wall": 0.9860192027649117,
+            "wall_over_user": 1.014237190458545,
+            "user_over_wall": 0.9859626617989542,
             "wall_user_ok": true,
             "cpu_width_ok": true,
             "parallel_used": null
@@ -277,12 +326,12 @@
             "-c",
             "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/clang-t1/run3/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1 /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/clang-t1/run3/uart.bin"
           ],
-          "wall_s": 3.9622395038604736,
-          "outer_wall_s": 3.9647183929992025,
-          "lock_wait_s": 0.002478889138728846,
-          "user_s": 3.915755,
-          "sys_s": 0.047984,
-          "rss_kb": 136084,
+          "wall_s": 3.910099506378174,
+          "outer_wall_s": 3.9119537270016735,
+          "lock_wait_s": 0.0018542206234997138,
+          "user_s": 3.848578,
+          "sys_s": 0.051993,
+          "rss_kb": 135948,
           "exit_code": 0,
           "timed_out": false,
           "trap": "good",
@@ -312,8 +361,8 @@
           "index": 3,
           "attempt": 1,
           "sanity": {
-            "wall_over_user": 1.0118711471633117,
-            "user_over_wall": 0.9882681236671375,
+            "wall_over_user": 1.0159855163071072,
+            "user_over_wall": 0.9842659998095139,
             "wall_user_ok": true,
             "cpu_width_ok": true,
             "parallel_used": null
@@ -324,11 +373,11 @@
         }
       ],
       "wall_s": {
-        "median": 3.942025661468506,
-        "min": 3.9234092235565186,
-        "max": 3.9622395038604736
+        "median": 3.910099506378174,
+        "min": 3.908963441848755,
+        "max": 3.9281604290008545
       },
-      "variance_pct": 0.9850336765562758,
+      "variance_pct": 0.4909590439011945,
       "variance_ok": true,
       "valid": true,
       "discarded_batches": []
@@ -343,12 +392,12 @@
             "-c",
             "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/gcc-t1/run1/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1_gcc /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/gcc-t1/run1/uart.bin"
           ],
-          "wall_s": 4.103618860244751,
-          "outer_wall_s": 4.10548578799353,
-          "lock_wait_s": 0.001866927748778835,
-          "user_s": 4.047898,
-          "sys_s": 0.051982999999999994,
-          "rss_kb": 136320,
+          "wall_s": 4.15081262588501,
+          "outer_wall_s": 4.153440891997889,
+          "lock_wait_s": 0.0026282661128789186,
+          "user_s": 4.09923,
+          "sys_s": 0.047966999999999996,
+          "rss_kb": 136348,
           "exit_code": 0,
           "timed_out": false,
           "trap": "good",
@@ -378,8 +427,8 @@
           "index": 1,
           "attempt": 1,
           "sanity": {
-            "wall_over_user": 1.013765381500411,
-            "user_over_wall": 0.9864215313014163,
+            "wall_over_user": 1.0125834915057241,
+            "user_over_wall": 0.9875728849904394,
             "wall_user_ok": true,
             "cpu_width_ok": true,
             "parallel_used": null
@@ -395,12 +444,12 @@
             "-c",
             "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/gcc-t1/run2/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1_gcc /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/gcc-t1/run2/uart.bin"
           ],
-          "wall_s": 4.144932508468628,
-          "outer_wall_s": 4.146801360002428,
-          "lock_wait_s": 0.0018688515337998979,
-          "user_s": 4.079787,
-          "sys_s": 0.051982999999999994,
-          "rss_kb": 136416,
+          "wall_s": 4.113518953323364,
+          "outer_wall_s": 4.115314971000771,
+          "lock_wait_s": 0.0017960176774067804,
+          "user_s": 4.061402,
+          "sys_s": 0.052003,
+          "rss_kb": 136352,
           "exit_code": 0,
           "timed_out": false,
           "trap": "good",
@@ -430,8 +479,8 @@
           "index": 2,
           "attempt": 1,
           "sanity": {
-            "wall_over_user": 1.0159678700061126,
-            "user_over_wall": 0.9842830954821272,
+            "wall_over_user": 1.0128322567732433,
+            "user_over_wall": 0.9873303237654325,
             "wall_user_ok": true,
             "cpu_width_ok": true,
             "parallel_used": null
@@ -447,12 +496,12 @@
             "-c",
             "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/gcc-t1/run3/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1_gcc /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/gcc-t1/run3/uart.bin"
           ],
-          "wall_s": 4.1635823249816895,
-          "outer_wall_s": 4.1654325220006285,
-          "lock_wait_s": 0.0018501970189390704,
-          "user_s": 4.105343,
-          "sys_s": 0.055948,
-          "rss_kb": 136352,
+          "wall_s": 4.15543794631958,
+          "outer_wall_s": 101.36853735800105,
+          "lock_wait_s": 97.21309941168147,
+          "user_s": 4.084535,
+          "sys_s": 0.055936,
+          "rss_kb": 136384,
           "exit_code": 0,
           "timed_out": false,
           "trap": "good",
@@ -482,8 +531,8 @@
           "index": 3,
           "attempt": 1,
           "sanity": {
-            "wall_over_user": 1.0141862263352146,
-            "user_over_wall": 0.9860122076529506,
+            "wall_over_user": 1.0173588783838503,
+            "user_over_wall": 0.9829373107635073,
             "wall_user_ok": true,
             "cpu_width_ok": true,
             "parallel_used": null
@@ -494,11 +543,11 @@
         }
       ],
       "wall_s": {
-        "median": 4.144932508468628,
-        "min": 4.103618860244751,
-        "max": 4.1635823249816895
+        "median": 4.15081262588501,
+        "min": 4.113518953323364,
+        "max": 4.15543794631958
       },
-      "variance_pct": 1.446669266976614,
+      "variance_pct": 1.0098984650572638,
       "variance_ok": true,
       "valid": true,
       "discarded_batches": []
@@ -513,12 +562,12 @@
             "-c",
             "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/verilator-t1/run1/stdout.start; exec taskset -c 3 /home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin"
           ],
-          "wall_s": 12.675768852233887,
-          "outer_wall_s": 12.677791891001107,
-          "lock_wait_s": 0.0020230387672199868,
-          "user_s": 12.600267,
-          "sys_s": 0.051946,
-          "rss_kb": 139216,
+          "wall_s": 12.70096731185913,
+          "outer_wall_s": 12.702852125003119,
+          "lock_wait_s": 0.00188481314398814,
+          "user_s": 12.645892,
+          "sys_s": 0.044002,
+          "rss_kb": 139124,
           "exit_code": 0,
           "timed_out": false,
           "trap": "good",
@@ -548,8 +597,8 @@
           "index": 1,
           "attempt": 1,
           "sanity": {
-            "wall_over_user": 1.0059920835196496,
-            "user_over_wall": 0.994043607680604,
+            "wall_over_user": 1.0043551939127056,
+            "user_over_wall": 0.9956636915514533,
             "wall_user_ok": true,
             "cpu_width_ok": true,
             "parallel_used": null
@@ -565,12 +614,12 @@
             "-c",
             "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/verilator-t1/run2/stdout.start; exec taskset -c 3 /home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin"
           ],
-          "wall_s": 12.756147623062134,
-          "outer_wall_s": 12.75800090899429,
-          "lock_wait_s": 0.001853285932156723,
-          "user_s": 12.688227,
-          "sys_s": 0.055978,
-          "rss_kb": 139220,
+          "wall_s": 12.700780868530273,
+          "outer_wall_s": 12.702600794000318,
+          "lock_wait_s": 0.0018199254700448364,
+          "user_s": 12.626671,
+          "sys_s": 0.056006999999999994,
+          "rss_kb": 139224,
           "exit_code": 0,
           "timed_out": false,
           "trap": "good",
@@ -600,8 +649,8 @@
           "index": 2,
           "attempt": 1,
           "sanity": {
-            "wall_over_user": 1.005353042868963,
-            "user_over_wall": 0.9946754596239276,
+            "wall_over_user": 1.0058693117552737,
+            "user_over_wall": 0.9941649360541366,
             "wall_user_ok": true,
             "cpu_width_ok": true,
             "parallel_used": null
@@ -617,12 +666,12 @@
             "-c",
             "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/ab-self-p7-full/batch-1/verilator-t1/run3/stdout.start; exec taskset -c 3 /home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin"
           ],
-          "wall_s": 12.755344152450562,
-          "outer_wall_s": 12.757045096004731,
-          "lock_wait_s": 0.0017009435541694984,
-          "user_s": 12.689565,
-          "sys_s": 0.060002,
-          "rss_kb": 139208,
+          "wall_s": 12.660470724105835,
+          "outer_wall_s": 121.422130414001,
+          "lock_wait_s": 108.76165968989517,
+          "user_s": 12.618286,
+          "sys_s": 0.040003,
+          "rss_kb": 139200,
           "exit_code": 0,
           "timed_out": false,
           "trap": "good",
@@ -652,8 +701,8 @@
           "index": 3,
           "attempt": 1,
           "sanity": {
-            "wall_over_user": 1.0051837200448213,
-            "user_over_wall": 0.9948430123355061,
+            "wall_over_user": 1.0033431421752397,
+            "user_over_wall": 0.9966679971839029,
             "wall_user_ok": true,
             "cpu_width_ok": true,
             "parallel_used": null
@@ -664,11 +713,11 @@
         }
       ],
       "wall_s": {
-        "median": 12.755344152450562,
-        "min": 12.675768852233887,
-        "max": 12.756147623062134
+        "median": 12.700780868530273,
+        "min": 12.660470724105835,
+        "max": 12.70096731185913
       },
-      "variance_pct": 0.6301576019240898,
+      "variance_pct": 0.3188511649203986,
       "variance_ok": true,
       "valid": true,
       "discarded_batches": []

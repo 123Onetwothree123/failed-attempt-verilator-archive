@@ -49,12 +49,14 @@ CORES = {
 DEFAULT_VERILATOR_ROOT = ROOT / "out" / "mt" / "verilator"
 DEFAULT_PROTO_T1 = ROOT / "out" / "mt" / "npc_t1"
 DEFAULT_PROTO_MODEL_T1 = ROOT / "out" / "mt" / "model_t1"
-PUBLISHED_T1_WALL = 4.583
-PUBLISHED_T1 = {"clang++": 4.583, "g++": 5.063}
+PUBLISHED_T1_WALL = 3.9015
+PUBLISHED_T1 = {"clang++": 3.9015, "g++": 4.1788, "gcc-pgo": 2.9758}
 GSIM_WALL = 2.870
 VERILATOR_T4_WALL = 7.01
-P7_FLAGS = ("--lazy-pre", "--commit-changed")
+GATE_RATIO = 1.8
 GATE_RATIOS = (1.8, 1.98)
+P7_FLAGS = ("--lazy-pre", "--commit-changed")
+PGO_MARKERS = ("-fprofile-use", "-fprofile-generate", "profile-use", "pgo")
 
 
 def has_p7_flags(text: str | None) -> bool:
@@ -95,6 +97,14 @@ def parse_cores(items: list[str]) -> dict[int, str]:
     cores = dict(CORES)
     cores.update(parse_mapping(items, "--cores"))
     return cores
+
+
+def check_core_count(thread: int, cores: str) -> None:
+    count = len([item for item in cores.split(",") if item.strip()])
+    if thread >= 8 and count < 8:
+        raise SystemExit(
+            f"T={thread} requires at least 8 dedicated cores, got {cores!r}"
+        )
 
 
 def model_source_size(path: Path | None) -> dict | None:

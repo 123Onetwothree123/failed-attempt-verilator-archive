@@ -75,3 +75,10 @@ gcc:1=out/mt/npc_t1_gcc ...`.  The compiler is read from the matching
 table; speedups are against the same compiler's T=1.  Published references
 default to clang 4.583 s and gcc 5.063 s (P6), with `--published NAME=SECONDS`
 to override.
+
+G1 also requires bit-identical T=8 runs.  That is a correctness check, not a
+timing point: `check_mt.py --bin 8=PATH` runs the 200k prefix and the full
+image once each, on all eight cores `3,4,5,8,9,10,11,12` under `bench.lock`
+(fewer than eight cores is refused).  The T=8 wall is reported as a single
+run, never as a 3-round median; `ab_mt.py` refuses multi-round T=8 unless
+`--allow-t8-rounds` is given.  If M2 has no T=8 binary, G1 T=8 is uncovered.

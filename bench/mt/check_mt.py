@@ -288,6 +288,11 @@ def markdown(payload: dict) -> str:
                     )
                 else:
                     lines.append(f"- bisect: {bisect_result.get('reason')}")
+    if payload.get("options", {}).get("t8_single_run"):
+        lines.append(
+            "- T=8 is a G1-only single run (prefix + full once, 8 dedicated "
+            "cores); it is not a 3-round timing point."
+        )
     if payload.get("stop"):
         lines += ["", "## Stopped", "", json.dumps(payload["stop"], indent=2)]
     return "\n".join(lines) + "\n"
@@ -323,6 +328,8 @@ def main(argv: list[str] | None = None) -> int:
 
     bins = mt.parse_mapping(args.bin, "--bin") or {1: str(mt.DEFAULT_PROTO_T1)}
     cores = mt.parse_cores(args.cores)
+    for thread in bins:
+        mt.check_core_count(thread, cores[thread])
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out_dir = (
         args.out_dir or mt.ROOT / "bench" / "results" / "mt" / f"check-{stamp}"
@@ -349,6 +356,7 @@ def main(argv: list[str] | None = None) -> int:
         "prefix": {"bytes": mt.PREFIX_BYTES, "sha256": mt.PREFIX_SHA256},
         "options": {
             "prefix_cycles": args.prefix_cycles,
+            "t8_single_run": any(thread >= 8 for thread in bins),
             "skip_prefix": args.skip_prefix,
             "skip_full": args.skip_full,
             "bisect": not args.no_bisect,

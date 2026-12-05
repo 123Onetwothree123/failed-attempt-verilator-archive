@@ -132,6 +132,7 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
         for tag, thread, value in parse_points(args.verilator_model, "verilator")
     }
     compilers = dict(item.split("=", 1) for item in args.compiler)
+    pgo_tags = set(args.pgo)
     p7_flags: dict[tuple[str, int], str] = {}
     for item in args.p7_flags:
         lhs, _, value = item.partition("=")
@@ -188,6 +189,26 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
             model = Path(model_from_meta)
         if (tag, thread) in p7_flags:
             source_flags = p7_flags[(tag, thread)]
+        meta_blob = ""
+        if data:
+            meta_blob = " ".join(
+                str(data.get(key, ""))
+                for key in ("kind", "pgo", "flags", "generator", "model_flags")
+            ).lower()
+        pgo = (
+            tag in pgo_tags
+            or tag.lower().endswith("-pgo")
+            or (data is not None and str(data.get("pgo", "")).lower()
+                in ("1", "true", "yes"))
+            or any(marker in meta_blob for marker in mt.PGO_MARKERS)
+        )
+        pgo_training = None
+        if data:
+            pgo_training = (
+                data.get("train_cycles")
+                or data.get("pgo_train_cycles")
+                or data.get("profile_dir")
+            )
         add(
             {
                 "kind": "prototype",
@@ -203,6 +224,9 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
                 "model_source": mt.model_source_size(model),
                 "source_flags": source_flags,
                 "p7_ok": mt.has_p7_flags(source_flags),
+                "pgo": pgo,
+                "pgo_training": pgo_training,
+                "meta": data,
                 "env": {**env_all, **proto_env.get((tag, thread), {})},
                 "cores": cores[thread],
             }
@@ -229,6 +253,9 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
                 "model_source": mt.model_source_size(model),
                 "source_flags": None,
                 "p7_ok": None,
+                "pgo": False,
+                "pgo_training": None,
+                "meta": None,
                 "env": {},
                 "cores": cores[thread],
             }
@@ -381,26 +408,36 @@ def markdown(payload: dict) -> str:
     summaries = payload["summary"]
     published = ctx["published"]
 
-    def wall_for(kind: str, thread: int, compiler) -> float | None:
+    def wall_for(kind: str, thread: int, compiler, tag=None) -> float | None:
         values = []
         for point in points:
             summary = summaries.get(point["label"])
             if summary is None or point["kind"] != kind or point["thread"] != thread:
                 continue
-            if compiler is not None and point["compiler"] != compiler:
+            if tag is not None and point["tag"] != tag:
+                continue
+            if tag is None and compiler is not None and point["compiler"] != compiler:
                 continue
             median = summary["wall_s"]["median"]
             if median is not None:
                 values.append(median)
         return statistics.median(values) if values else None
 
+    def compiler_label(point: dict) -> str:
+        name = point["compiler"] or "-"
+        if point.get("pgo"):
+            return f"{name} (PGO, workload-specific)"
+        return name
+
     any_proto_t1 = wall_for("prototype", 1, None)
     any_verilator_t1 = wall_for("verilator", 1, None)
 
-    def published_for(compiler) -> float | None:
-        if not compiler:
-            return None
-        return published.get(compiler) or published.get(Path(compiler).name)
+    def published_for(point) -> float | None:
+        for key in (point["tag"], point["compiler"],
+                    Path(point["compiler"]).name if point["compiler"] else None):
+            if key and key in published:
+                return published[key]
+        return None
 
     def ratio(value, base) -> str:
         if value is None or base in (None, 0):
@@ -417,7 +454,12 @@ def markdown(payload: dict) -> str:
         f"- lock: `{ctx['lock']}`; one simulator at a time",
         f"- rounds: {ctx['rounds']}; {scope}",
         "- published T=1 references: "
-        + ", ".join(f"{name} {value:.3f} s" for name, value in published.items()),
+        + ", ".join(
+            f"{name} {value:.3f} s"
+            + (" (Gate)" if name == "clang++" else "")
+            + (" (workload-specific)" if "pgo" in name else "")
+            for name, value in published.items()
+        ),
         f"- references: GSIM {ctx['gsim']:.3f} s, "
         f"Verilator T=4 {ctx['verilator_t4']:.3f} s",
         "",
@@ -470,16 +512,16 @@ def markdown(payload: dict) -> str:
         wall_user = wall_stats([run["sanity"]["wall_over_user"] for run in runs])["median"]
         lock_wait = wall_stats([run["lock_wait_s"] for run in runs])["median"]
         median = wall["median"]
-        own_base = wall_for(point["kind"], 1, point["compiler"])
+        own_base = wall_for(point["kind"], 1, None, tag=point["tag"])
         if own_base is None:
-            own_base = wall_for(point["kind"], 1, None)
+            own_base = wall_for(point["kind"], 1, point["compiler"])
         same = wall_for("verilator", point["thread"], None)
         published_base = (
-            published_for(point["compiler"]) if ctx["cycles"] is None else None
+            published_for(point) if ctx["cycles"] is None else None
         )
         golden = "ok" if all(run["golden_ok"] for run in runs) else "MISMATCH"
         lines.append(
-            f"| {label} | {point['compiler'] or '-'} | {point['thread']} | "
+            f"| {label} | {compiler_label(point)} | {point['thread']} | "
             f"{point['cores']} | {fmt(wall['min'])} | {fmt(median)} | "
             f"{fmt(wall['max'])} | {fmt(summary['variance_pct'], 2)} | "
             f"{fmt(user)} | {fmt(sys_)} | {fmt(rss, 0)} | "
@@ -497,15 +539,19 @@ def markdown(payload: dict) -> str:
         if not summary or summary["wall_s"]["median"] is None:
             continue
         median = summary["wall_s"]["median"]
-        compiler = point["compiler"] or "unknown"
+        compiler = compiler_label(point)
         parts = [f"{compiler} T={point['thread']}: {fmt(median)} s"]
-        base = wall_for("prototype", 1, point["compiler"]) or any_proto_t1
+        base = (
+            wall_for("prototype", 1, None, tag=point["tag"])
+            or wall_for("prototype", 1, point["compiler"])
+            or any_proto_t1
+        )
         if base:
             parts.append(f"{base / median:.3f}x vs same-compiler T=1")
         same = wall_for("verilator", point["thread"], None)
         if same:
             parts.append(f"{same / median:.3f}x vs Verilator T={point['thread']}")
-        pub = published_for(point["compiler"])
+        pub = published_for(point)
         if pub and ctx["cycles"] is None:
             parts.append(f"{pub / median:.3f}x vs published {pub:.3f} s")
         if ctx["gsim"] and ctx["cycles"] is None:
@@ -529,11 +575,41 @@ def markdown(payload: dict) -> str:
             if proto_median:
                 parts.append(
                     f"{median / proto_median:.3f}x vs {proto['label']} "
-                    f"({proto['compiler'] or 'unknown'})"
+                    f"({compiler_label(proto)})"
                 )
         lines.append("- " + "; ".join(parts))
     if ctx["cycles"] is None:
-        clang_t1 = wall_for("prototype", 1, "clang++") or any_proto_t1
+        pgo_points = [point for point in points if point.get("pgo")]
+        if pgo_points:
+            src = ", ".join(
+                f"{point['label']} trained on {point['pgo_training']}"
+                if point.get("pgo_training") else point["label"]
+                for point in pgo_points
+            )
+            lines.append(
+                "- PGO points are workload-specific (same image, 200k-cycle "
+                f"training): {src}"
+            )
+            if not any(
+                point.get("pgo") and point["kind"] == "prototype"
+                and point["thread"] == 1
+                for point in points
+            ):
+                lines.append(
+                    "- no T=1 PGO point in this run; the PGO column uses the "
+                    "published 2.9758 s from P6's same-day cross-validation"
+                )
+        pub_clang = published.get("clang++")
+        if pub_clang:
+            lines.append(
+                f"- Gate (clang plain): T=4 <= {pub_clang:.4f}/"
+                f"{mt.GATE_RATIO:.1f} = {pub_clang / mt.GATE_RATIO:.3f} s"
+            )
+        clang_t1 = (
+            wall_for("prototype", 1, None, tag="clang")
+            or wall_for("prototype", 1, "clang++")
+            or any_proto_t1
+        )
         if clang_t1:
             ladder = ", ".join(
                 f"{ratio_value:.2f}x -> {clang_t1 / ratio_value:.3f} s"
@@ -610,6 +686,18 @@ def main(argv: list[str] | None = None) -> int:
         help="declare the codegen flags when no build meta records them",
     )
     parser.add_argument(
+        "--pgo",
+        action="append",
+        default=[],
+        metavar="TAG",
+        help="mark a point tag as GCC PGO (workload-specific)",
+    )
+    parser.add_argument(
+        "--allow-t8-rounds",
+        action="store_true",
+        help="allow multi-round T=8 A/B (G1 only needs one run)",
+    )
+    parser.add_argument(
         "--skip-p7-check",
         action="store_true",
         help="diagnostics only: do not refuse points without --lazy-pre/--commit-changed",
@@ -679,6 +767,17 @@ def main(argv: list[str] | None = None) -> int:
         name, _, value = item.partition("=")
         published[name] = float(value)
     points = build_points(args, cores)
+    for point in points:
+        mt.check_core_count(point["thread"], point["cores"])
+    if (
+        any(point["thread"] >= 8 for point in points)
+        and args.rounds > 1
+        and not args.allow_t8_rounds
+    ):
+        raise SystemExit(
+            "T=8 is a G1-only single-run check (check_mt.py); use --rounds 1 "
+            "or --allow-t8-rounds for an explicit experiment"
+        )
     for point in points:
         if point["kind"] == "verilator" and point["model_source"] is None:
             obj_root = args.verilator_objdir_root / f"t{point['thread']}"
