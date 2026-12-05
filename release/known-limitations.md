@@ -39,6 +39,10 @@
   No cell regressed, and no cell is below the 5% threshold. The same-image
   diagonal is 26.7-27.8% over GCC plain, so cross-image training is not worse
   in any consistent way.
+- The final gate uses each image's own 200k profile: PGO is 27.47 / 26.97 /
+  27.86% faster than GCC plain and 23.50 / 22.15 / 24.55% faster than clang
+  plain on A / B / C. Every image x config cell passed correctness and stayed
+  within 3% of the previous gate.
 - Therefore PGO is labelled **weak workload-specific** for this release: it
   does not need the exact test image, but it is still a profile of this NPC
   core and benchmark family. Do not treat it as a portable default for a
@@ -46,8 +50,15 @@
 - PGO compile cost is about 147 s CPU (two full model compiles plus training),
   versus 13.95 s for clang plain.
 - PGO remains a backup, not the default. The plain release is clang because it
-  beats GCC plain by 6.64% on the P7 model without a profile, and because a
-  profile still has to be trained and maintained.
+  beats GCC plain by 4.38-6.19% on the final three images without a profile,
+  and because a profile still has to be trained and maintained.
+
+## Multi-threading
+
+- MT is a negative result and is not part of this release. The best measured
+  point was T=2 skew at 0.780x of the clang P7 T=1 wall; the runtime barrier
+  and cross-slice field traffic cost more than the available parallelism.
+  Details and correctness evidence are in `MT-REPORT.md`.
 
 ## Performance caveats
 

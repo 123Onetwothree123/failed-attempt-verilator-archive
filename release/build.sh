@@ -56,9 +56,9 @@ locked() {
 
 if [ "$REGEN" = 1 ] || [ ! -f "$MODEL/model.cpp" ]; then
   mkdir -p "$MODEL"
-  python3 -m gen.eir.codegen --eir "$EIR" --groups "$GROUP_FILE" --cap 192 \
-    --out "$MODEL" --dirty-regs --activation=maskor --lazy-pre \
-    --commit-changed
+  (cd "$ROOT" && python3 -m gen.eir.codegen --eir "$EIR" --groups "$GROUP_FILE" \
+    --cap 192 --out "$MODEL" --dirty-regs --activation=maskor --lazy-pre \
+    --commit-changed)
 fi
 
 BIN=$OUT/npc

@@ -1,0 +1,10 @@
+======= Running MicroBench [input *test*] =======
+[qsort] Quick sort: **** Passed.
+[queen] Queen placement: **** Passed.
+[fib] Fibonacci number: **** Passed.
+[15pz] A* 15-puzzle search: **** Passed.
+==================================================
+MicroBench PASS
+Scored time: 2.935 ms
+Total  time: 3.365 ms
+HIT GOOD TRAP at pc = 0x800017a6, cycles = 1685195

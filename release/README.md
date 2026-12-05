@@ -50,12 +50,12 @@ See `release/benchmark.md`. Headline (primary image, 1,510,403 cycles):
 
 | build | wall s | vs Verilator GCC | vs Verilator clang | vs GSIM |
 |---|---:|---:|---:|---:|
-| release plain (clang) | 3.9006 | 3.248x | 2.565x | 0.729x |
-| release PGO (GCC) | 2.9946 | 4.231x | 3.342x | 0.950x |
+| release plain (clang) | 3.8809 | 3.239x | 2.558x | 0.728x |
+| release PGO (GCC) | 2.9688 | 4.234x | 3.344x | 0.952x |
 
 The Verilator clang baseline is a fair-compiler rebuild of the Verilator
 generated C++ model with `clang++ -O3`; see `release/verilator_clang.sh`.
-It runs in 10.0065 s versus 12.6707 s for the prebuilt GCC Verilator binary.
+It runs in 9.9288 s versus 12.5687 s for the prebuilt GCC Verilator binary.
 The prototype-to-Verilator-clang ratio is therefore lower than the commonly
 quoted prototype-to-prebuilt ratio; both are reported.
 
@@ -63,11 +63,12 @@ All three tested images pass UART/checksum/cycle correctness:
 
 | image | cycles | plain clang | GCC PGO | best reference ratio (clang / PGO) |
 |---|---:|---:|---:|---:|
-| microbench | 1,510,403 | PASS | PASS | 2.565x / 3.342x |
-| microbench variant | 1,685,195 | PASS | PASS | 2.501x / 3.240x |
-| CoreMark 5 iter | 5,889,515 | PASS | PASS | 2.612x / 3.510x |
+| microbench | 1,510,403 | PASS | PASS | 2.558x / 3.344x |
+| microbench variant | 1,685,195 | PASS | PASS | 2.513x / 3.229x |
+| CoreMark 5 iter | 5,889,515 | PASS | PASS | 2.599x / 3.444x |
 
-No tested image regressed by more than 3% against either release build.
+No tested image regressed by more than 3% against either release build. The
+final gate and full tables are in `RELEASE.md` and `release/benchmark.md`.
 
 ## Files
 
