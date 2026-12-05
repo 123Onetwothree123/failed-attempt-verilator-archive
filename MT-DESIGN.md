@@ -237,7 +237,15 @@ per-cycle barrier count is 1 + post passes.
 
 T=2 (best active balanced): 1/2 passes 1321/18679, work 19,667, wall 5.42 s,
 **1.13x**. T=8 (best active balanced): 1146/6683/9078/3025/68, work 10,503,
-wall 5.34 s, **1.15x** (barrier 420 ns).
+wall 5.34 s, **1.15x** with a 420 ns barrier extrapolation; at 500 ns it falls
+to 1.06x, so T=8 is barrier-dominated and needs the dedicated-core
+measurement.
+
+Barrier sensitivity at T=4 (active balanced, optimistic; everything else
+fixed): 0 ns -> 3.96 s (1.54x), 100 ns -> 4.47 s (1.37x), 220 ns -> 5.07 s
+(1.20x), 250 ns -> 5.22 s (1.17x). The stop-rule verdict holds for the measured
+98-165 ns T=2/T=3 barrier and for any plausible dedicated-core T=4 value; only
+a barrier below ~130 ns would cross 1.3x.
 
 The selected partition is the activation-balanced one: it minimises the
 sum of full-image cross-slice activation weights subject to every slice's
