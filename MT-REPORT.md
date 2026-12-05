@@ -88,6 +88,25 @@ workload-specific and reported separately, never as the plain default.
 
 ## 4. Gate (to fill)
 
+### 4.1 Interim measurement log (2026-12-06)
+
+- T=2 with the per-word atomic inbox (K=64, 2,810 cross fields): **10.871 s,
+  0.359x** (golden, both defer and poll). Counters: 2.04 passes/cycle,
+  14.7 non-zero exchanges/cycle, 22 batching `fetch_or`s/cycle, 142.6 group
+  evaluations/cycle (only 1.16x the T=1 evaluation count). The slowdown is
+  not extra work; it is ~37 cross-core atomic RMWs per cycle.
+- A skewed T=2 partition (26 cross fields) is ~1.09x on the prefix but is
+  essentially serial (794+1 groups), so it cannot scale.
+- M1's Pareto with the measured 3.029 ms/cross-field (atomic version):
+  T=2 best 0.99x, T=4 best 0.70x. Static T=4 analysis: no partition has
+  both cross <500 fields and balance <1.5; G2 (2.17 s) is below the
+  work+barrier floor (2.30 s) even with zero cross traffic.
+- M2 is testing a 795-bit double-buffered plain pending bitmap, which
+  replaces the per-word atomic RMWs with ~4-8 cache-line transfers per pass.
+  M1 is recomputing the Pareto at 0.1-1.5 ms/cross-field. The final gate
+  number depends on that experiment; if the bitmap cannot reach 1.3x at T=4,
+  the program stops with a communication-bound negative result.
+
 | T | prototype wall s | speedup vs T=1 | vs Verilator T | golden prefix/full |
 |---:|---:|---:|---:|---|
 | 1 | | 1.00x | | |
