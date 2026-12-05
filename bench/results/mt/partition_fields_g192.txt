@@ -1,0 +1,60 @@
+active_bal_t2:defer                      fields= 1689 cls={'0': 1684, '1': 3, '3': 1, '16': 1} reads=5378
+active_bal_t2:optimistic                 fields= 1689 cls={'0': 1684, '1': 3, '3': 1, '16': 1} reads=5378
+active_bal_t4:defer                      fields= 1950 cls={'0': 1943, '1': 5, '3': 1, '16': 1} reads=5585
+active_bal_t4:optimistic                 fields= 1950 cls={'0': 1943, '1': 5, '3': 1, '16': 1} reads=5585
+active_bal_t8:defer                      fields= 2957 cls={'0': 2937, '1': 18, '3': 1, '16': 1} reads=9407
+active_bal_t8:optimistic                 fields= 2957 cls={'0': 2937, '1': 18, '3': 1, '16': 1} reads=9407
+blockcyclic_t2_k16:defer                 fields= 2734 cls={'0': 2712, '1': 21, '16': 1} reads=6801
+blockcyclic_t2_k16:optimistic            fields= 2734 cls={'0': 2712, '1': 21, '16': 1} reads=6801
+blockcyclic_t2_k24:defer                 fields= 2567 cls={'0': 2555, '1': 11, '16': 1} reads=6306
+blockcyclic_t2_k24:optimistic            fields= 2567 cls={'0': 2555, '1': 11, '16': 1} reads=6306
+blockcyclic_t2_k32:defer                 fields= 2979 cls={'0': 2957, '1': 20, '3': 1, '16': 1} reads=7280
+blockcyclic_t2_k32:optimistic            fields= 2979 cls={'0': 2957, '1': 20, '3': 1, '16': 1} reads=7280
+blockcyclic_t2_k48:defer                 fields= 2871 cls={'0': 2850, '1': 19, '4': 1, '16': 1} reads=6426
+blockcyclic_t2_k48:optimistic            fields= 2871 cls={'0': 2850, '1': 19, '4': 1, '16': 1} reads=6426
+blockcyclic_t2_k64:defer                 fields= 2810 cls={'0': 2784, '1': 24, '3': 1, '16': 1} reads=6397
+blockcyclic_t2_k64:optimistic            fields= 2810 cls={'0': 2784, '1': 24, '3': 1, '16': 1} reads=6397
+blockcyclic_t2_k8:defer                  fields= 2335 cls={'0': 2316, '1': 18, '16': 1} reads=5814
+blockcyclic_t2_k8:optimistic             fields= 2335 cls={'0': 2316, '1': 18, '16': 1} reads=5814
+blockcyclic_t4_k16:defer                 fields= 3322 cls={'0': 3300, '1': 21, '16': 1} reads=9154
+blockcyclic_t4_k16:optimistic            fields= 3322 cls={'0': 3300, '1': 21, '16': 1} reads=9154
+blockcyclic_t4_k24:defer                 fields= 3285 cls={'0': 3263, '1': 20, '3': 1, '16': 1} reads=8824
+blockcyclic_t4_k24:optimistic            fields= 3285 cls={'0': 3263, '1': 20, '3': 1, '16': 1} reads=8824
+blockcyclic_t4_k32:defer                 fields= 3695 cls={'0': 3671, '1': 22, '3': 1, '16': 1} reads=9790
+blockcyclic_t4_k32:optimistic            fields= 3695 cls={'0': 3671, '1': 22, '3': 1, '16': 1} reads=9790
+blockcyclic_t4_k48:defer                 fields= 3691 cls={'0': 3665, '1': 24, '4': 1, '16': 1} reads=9467
+blockcyclic_t4_k48:optimistic            fields= 3691 cls={'0': 3665, '1': 24, '4': 1, '16': 1} reads=9467
+blockcyclic_t4_k64:defer                 fields= 3835 cls={'0': 3808, '1': 25, '3': 1, '16': 1} reads=9768
+blockcyclic_t4_k64:optimistic            fields= 3835 cls={'0': 3808, '1': 25, '3': 1, '16': 1} reads=9768
+blockcyclic_t4_k8:defer                  fields= 3340 cls={'0': 3319, '1': 19, '3': 1, '16': 1} reads=9079
+blockcyclic_t4_k8:optimistic             fields= 3340 cls={'0': 3319, '1': 19, '3': 1, '16': 1} reads=9079
+blockcyclic_t8_k16:defer                 fields= 3754 cls={'0': 3730, '1': 22, '3': 1, '16': 1} reads=10638
+blockcyclic_t8_k16:optimistic            fields= 3754 cls={'0': 3730, '1': 22, '3': 1, '16': 1} reads=10638
+blockcyclic_t8_k24:defer                 fields= 3732 cls={'0': 3710, '1': 20, '3': 1, '16': 1} reads=10655
+blockcyclic_t8_k24:optimistic            fields= 3732 cls={'0': 3710, '1': 20, '3': 1, '16': 1} reads=10655
+blockcyclic_t8_k32:defer                 fields= 3919 cls={'0': 3895, '1': 22, '3': 1, '16': 1} reads=10862
+blockcyclic_t8_k32:optimistic            fields= 3919 cls={'0': 3895, '1': 22, '3': 1, '16': 1} reads=10862
+blockcyclic_t8_k48:defer                 fields= 3914 cls={'0': 3886, '1': 25, '3': 1, '4': 1, '16': 1} reads=10702
+blockcyclic_t8_k48:optimistic            fields= 3914 cls={'0': 3886, '1': 25, '3': 1, '4': 1, '16': 1} reads=10702
+blockcyclic_t8_k64:defer                 fields= 4123 cls={'0': 4096, '1': 25, '3': 1, '16': 1} reads=11010
+blockcyclic_t8_k64:optimistic            fields= 4123 cls={'0': 4096, '1': 25, '3': 1, '16': 1} reads=11010
+blockcyclic_t8_k8:defer                  fields= 3347 cls={'0': 3326, '1': 19, '3': 1, '16': 1} reads=9116
+blockcyclic_t8_k8:optimistic             fields= 3347 cls={'0': 3326, '1': 19, '3': 1, '16': 1} reads=9116
+group_count_t2:defer                     fields= 2189 cls={'0': 2184, '1': 3, '3': 1, '16': 1} reads=4255
+group_count_t2:optimistic                fields= 2189 cls={'0': 2184, '1': 3, '3': 1, '16': 1} reads=4255
+group_count_t4:defer                     fields= 2535 cls={'0': 2530, '1': 3, '3': 1, '16': 1} reads=6466
+group_count_t4:optimistic                fields= 2535 cls={'0': 2530, '1': 3, '3': 1, '16': 1} reads=6466
+group_count_t8:defer                     fields= 3412 cls={'0': 3391, '1': 19, '3': 1, '16': 1} reads=9621
+group_count_t8:optimistic                fields= 3412 cls={'0': 3391, '1': 19, '3': 1, '16': 1} reads=9621
+static_ops_t2:defer                      fields= 2189 cls={'0': 2184, '1': 3, '3': 1, '16': 1} reads=4255
+static_ops_t2:optimistic                 fields= 2189 cls={'0': 2184, '1': 3, '3': 1, '16': 1} reads=4255
+static_ops_t4:defer                      fields= 2681 cls={'0': 2676, '1': 3, '3': 1, '16': 1} reads=8197
+static_ops_t4:optimistic                 fields= 2681 cls={'0': 2676, '1': 3, '3': 1, '16': 1} reads=8197
+static_ops_t8:defer                      fields= 3382 cls={'0': 3361, '1': 19, '3': 1, '16': 1} reads=9533
+static_ops_t8:optimistic                 fields= 3382 cls={'0': 3361, '1': 19, '3': 1, '16': 1} reads=9533
+stratified_word_t2:defer                 fields= 2959 cls={'0': 2931, '1': 26, '3': 1, '16': 1} reads=6949
+stratified_word_t2:optimistic            fields= 2959 cls={'0': 2931, '1': 26, '3': 1, '16': 1} reads=6949
+stratified_word_t4:defer                 fields= 3939 cls={'0': 3909, '1': 28, '3': 1, '16': 1} reads=10244
+stratified_word_t4:optimistic            fields= 3939 cls={'0': 3909, '1': 28, '3': 1, '16': 1} reads=10244
+stratified_word_t8:defer                 fields= 4213 cls={'0': 4183, '1': 28, '3': 1, '16': 1} reads=11533
+stratified_word_t8:optimistic            fields= 4213 cls={'0': 4183, '1': 28, '3': 1, '16': 1} reads=11533

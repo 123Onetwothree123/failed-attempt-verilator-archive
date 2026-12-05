@@ -1,0 +1,92 @@
+{
+ "pair_cross_ns": 6.442,
+ "pair_same_ns": 6.391,
+ "local_ns": 11.011,
+ "four_spread_ns": 14.656,
+ "four_hot_ns": 9.875,
+ "four_spread_phase_us": 2.579,
+ "four_hot_phase_us": 1.738,
+ "edges_per_phase": 174.8,
+ "phases": 1514230.0,
+ "base_pre_c1_s": 2.95,
+ "base_pre_c4_s": 2.533,
+ "t1_wall_s": 5.019,
+ "pair_cross_correction": {
+  "extra_s": 1.705,
+  "wall_pre_c1_s": 4.655,
+  "wall_pre_c4_s": 4.238,
+  "speedup_c1": 1.078,
+  "speedup_c4": 1.184,
+  "g2_c1": false,
+  "g2_c4": false
+ },
+ "four_spread_correction": {
+  "extra_s": 3.879,
+  "wall_pre_c1_s": 6.829,
+  "wall_pre_c4_s": 6.412,
+  "speedup_c1": 0.735,
+  "speedup_c4": 0.783,
+  "g2_c1": false,
+  "g2_c4": false
+ },
+ "four_hot_correction": {
+  "extra_s": 2.614,
+  "wall_pre_c1_s": 5.564,
+  "wall_pre_c4_s": 5.147,
+  "speedup_c1": 0.902,
+  "speedup_c4": 0.975,
+  "g2_c1": false,
+  "g2_c4": false
+ },
+ "real_layout": {
+  "layout": {
+   "inbox": "4x4x104 uint64 (~13 KB) + fields[5201] (~41 KB), alignas(64)"
+  },
+  "schedule": {
+   "phases": 20000,
+   "edges_per_phase": 174.7,
+   "source": "g192 K=64 trace"
+  },
+  "mode_us": {
+   "barrier": 0.392158,
+   "drain": 1.21735,
+   "total": 1.959997
+  },
+  "extra_us_per_phase": {
+   "total_over_barrier": 1.567839,
+   "edge_only": 0.7426470000000002,
+   "drain": 0.8251919999999999,
+   "drain_optimized_active_words": 0.16813286999999996
+  },
+  "owned_word_exchanges_per_phase": 160.0,
+  "active_target_words": 32.6,
+  "t1_wall_s": 5.019,
+  "full_drain": {
+   "extra_s": 2.374,
+   "wall_pre_c1_s": 5.324,
+   "wall_pre_c4_s": 4.907,
+   "speedup_c1": 0.943,
+   "speedup_c4": 1.023,
+   "g2_c1": false,
+   "g2_c4": false
+  },
+  "optimized_drain": {
+   "extra_s": 1.379,
+   "wall_pre_c1_s": 4.329,
+   "wall_pre_c4_s": 3.912,
+   "speedup_c1": 1.159,
+   "speedup_c4": 1.283,
+   "g2_c1": false,
+   "g2_c4": false
+  },
+  "edge_only": {
+   "extra_s": 1.125,
+   "wall_pre_c1_s": 4.074,
+   "wall_pre_c4_s": 3.658,
+   "speedup_c1": 1.232,
+   "speedup_c4": 1.372,
+   "g2_c1": false,
+   "g2_c4": false
+  }
+ }
+}
