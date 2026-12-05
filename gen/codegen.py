@@ -47,6 +47,12 @@ _CXX_KEYWORDS = {
 }
 
 _ACTIVE_WIDTH = 64
+_ENABLE_CHAINS = False
+_ENABLE_DIRTY_COMMIT = True
+_ENABLE_FUSION = True
+_FORCE_GLOBAL_LANES = False
+_ENABLE_CTZ = True
+_LANES_OVERRIDE = None
 
 
 def clsv(width):
@@ -54,6 +60,8 @@ def clsv(width):
         return 0
     if width <= 128:
         return 1
+    if _LANES_OVERRIDE is not None:
+        return _LANES_OVERRIDE
     return (width + 63) // 64
 
 
@@ -169,6 +177,8 @@ class _Model:
         widths = [64] + [v.width for v in ir.vars] + [o.width for o in ir.ops]
         self.max_width = max(widths) if widths else 64
         self.lanes = max(2, (self.max_width + 63) // 64)
+        global _LANES_OVERRIDE
+        _LANES_OVERRIDE = self.lanes if _FORCE_GLOBAL_LANES else None
         self.classes = sorted({0, 1} | {clsv(w) for w in widths})
 
         self._collect_unsupported()
@@ -192,6 +202,11 @@ class _Model:
         self._build_ports()
         self._build_side_effects()
         self._build_activation()
+        if _ENABLE_CHAINS:
+            self._build_chains()
+        else:
+            self.chain = {}
+            self.absorbed = set()
         self._build_materialize()
 
     def _collect_unsupported(self):
@@ -336,6 +351,66 @@ class _Model:
                     gs.add(sg)
             self.ext_succ_groups[oid] = sorted(gs)
 
+    def _eq_const(self, oid):
+        o = self.ir.op(oid)
+        if o.op != "eq" or len(o.args) != 2:
+            return None
+        a, b = o.args
+        if self.ir.op(a).op == "const":
+            return (b, int(self.ir.op(a).value or 0))
+        if self.ir.op(b).op == "const":
+            return (a, int(self.ir.op(b).value or 0))
+        return None
+
+    def _build_chains(self):
+        self.chain = {}
+        self.absorbed = set()
+        for oid in sorted(self.data_op_ids, reverse=True):
+            if oid in self.absorbed:
+                continue
+            o = self.ir.op(oid)
+            if o.op != "mux":
+                continue
+            ec = self._eq_const(o.args[0])
+            if ec is None or self.op_cls[ec[0]] != 0:
+                continue
+            sel = ec[0]
+            gid = self.group_of[oid]
+            cases = []
+            chain_ops = []
+            default = None
+            cur = o
+            while True:
+                ec2 = self._eq_const(cur.args[0])
+                if ec2 is None or ec2[0] != sel:
+                    break
+                if cur.width != o.width or self.op_cls[cur.id] != self.op_cls[oid]:
+                    break
+                if cur.id != oid:
+                    if (cur.id in self.absorbed
+                            or len(self.succ[cur.id]) != 1
+                            or self.group_of[cur.id] != gid
+                            or cur.id in self.top_output_driver):
+                        break
+                cases.append((ec2[1], cur.args[1]))
+                chain_ops.append(cur.id)
+                nxt = cur.args[2]
+                default = nxt
+                if self.ir.op(nxt).op != "mux":
+                    break
+                cur = self.ir.op(nxt)
+            if len(cases) < 3:
+                continue
+            seen = set()
+            kept = []
+            for k, arm in cases:
+                if k in seen:
+                    continue
+                seen.add(k)
+                kept.append((k, arm))
+            self.chain[oid] = {"sel": sel, "cases": kept, "default": default}
+            self.absorbed.update(chain_ops[1:])
+
     def _build_materialize(self):
         sinks = ("reg_next", "mem_write", "fwrite", "display", "finish",
                  "unsupported")
@@ -348,6 +423,9 @@ class _Model:
         self.materialize = {}
         for oid in self.data_op_ids:
             o = self.ir.op(oid)
+            if not _ENABLE_FUSION:
+                self.materialize[oid] = True
+                continue
             if self.field[oid] or o.op in sinks or o.op in ("var", "mem_read"):
                 self.materialize[oid] = True
             elif self.uses[oid] == 0:
@@ -361,6 +439,10 @@ class _Model:
                 else:
                     self.materialize[oid] = _default_materialize(
                         o, self.uses[oid], wc, self.same_group[oid])
+        for oid in self.chain:
+            self.materialize[oid] = True
+        for oid in self.absorbed:
+            self.materialize[oid] = False
         self.n_materialized = sum(
             1 for oid in self.data_op_ids
             if self.materialize[oid] and not self.field[oid])
@@ -1032,6 +1114,8 @@ def _generate_source(m):
         if m.field[oid]:
             c, idx = m.field_idx[oid]
             return "%s[%d]" % (_arr_of(c), idx)
+        if oid in m.absorbed:
+            raise AssertionError("absorbed mux %d read" % oid)
         if m.materialize[oid]:
             return "l%d" % oid
         return inline(oid)
@@ -1287,6 +1371,35 @@ def _generate_source(m):
         value = getattr(o, field)
         return int(value) if value is not None else 0
 
+    def emit_chain_op(oid, ch):
+        o = ir.op(oid)
+        ccls = m.op_cls[oid]
+        w = o.width
+        dcls = max([ccls] + [clsv(ir.op(a).width) for a in o.args])
+
+        def arm(aid):
+            return _finish(_cvt(read(aid), clsv(ir.op(aid).width), dcls),
+                           dcls, ccls, w)
+
+        sel = _cvt(read(ch["sel"]), m.op_cls[ch["sel"]], 0)
+        if m.field[oid]:
+            c, fi = m.field_idx[oid]
+            arr = _arr_of(c)
+            add("  { %s _n;" % _type_of(c))
+            target = "_n"
+        else:
+            target = "l%d" % oid
+        add("  switch (%s) {" % sel)
+        for k, a in ch["cases"]:
+            add("    case %dULL: %s = %s; break;" % (k, target, arm(a)))
+        add("    default: %s = %s; break;" % (target, arm(ch["default"])))
+        add("  }")
+        if m.field[oid]:
+            add("  if (_n != %s[%d]) { %s[%d] = _n;" % (arr, fi, arr, fi))
+            for s in activate_in_group(m.group_of[oid], m.ext_succ_groups[oid]):
+                add("    %s" % s)
+            add("  } }")
+
     for gid, members in enumerate(m.groups):
         add("inline void GsimModel::g%d(uint64_t& f) {" % gid)
         add("  (void)f;")
@@ -1295,11 +1408,18 @@ def _generate_source(m):
             o = ir.op(oid)
             if o.op in ("reg_next", "mem_write", "fwrite", "display", "finish"):
                 continue
+            if oid in m.absorbed:
+                continue
             if not m.field[oid] and m.materialize[oid] and m.uses[oid] > 0:
                 local_ops.append(oid)
         for oid in local_ops:
             add("  %s l%d;" % (_type_of(m.op_cls[oid]), oid))
         for oid in members:
+            if oid in m.absorbed:
+                continue
+            if oid in m.chain:
+                emit_chain_op(oid, m.chain[oid])
+                continue
             o = ir.op(oid)
             name = o.op
             if name == "var":
@@ -1324,8 +1444,9 @@ def _generate_source(m):
                 ac = m.op_cls[o.args[0]]
                 expr = _cvt(_mask_expr(arg, ac, rv.width), ac, rc)
                 ri = m.reg_op_slot[oid]
-                add("  if (!dirty_pending_[%d]) { dirty_pending_[%d] = 1; "
-                    "dirty_regs_[n_dirty_++] = %d; }" % (ri, ri, ri))
+                if _ENABLE_DIRTY_COMMIT:
+                    add("  if (!dirty_pending_[%d]) { dirty_pending_[%d] = 1; "
+                        "dirty_regs_[n_dirty_++] = %d; }" % (ri, ri, ri))
                 add("  reg_next_buf%d_[%d] = %s;" % (c, idx, expr))
             elif name == "mem_read":
                 mv = ir.var(o.mem)
@@ -1413,43 +1534,62 @@ def _generate_source(m):
             add("  if (active_[%d]) {" % w)
         add("    uint64_t f = active_[%d];" % w)
         add("    active_[%d] = 0;" % w)
-        add("    while (f) {")
-        add("      switch (__builtin_ctzll(f)) {")
-        for b in range(n_valid):
-            gid = w * _ACTIVE_WIDTH + b
-            low = 0 if b == 63 else ((1 << (b + 1)) - 1)
-            mask = (~low) & ((1 << 64) - 1)
-            if m.profile:
-                add("        case %d: f &= f - 1; profile_groups_active_++; "
-                    "profile_ops_evaluated_ += %d; g%d(f); f &= 0x%XULL; break;"
-                    % (b, len(m.groups[gid]), gid, mask))
-            else:
-                add("        case %d: f &= f - 1; g%d(f); f &= 0x%XULL; break;"
-                    % (b, gid, mask))
-        add("        default: f = 0; break;")
-        add("      }")
-        add("    }")
+        if _ENABLE_CTZ:
+            add("    while (f) {")
+            add("      switch (__builtin_ctzll(f)) {")
+            for b in range(n_valid):
+                gid = w * _ACTIVE_WIDTH + b
+                low = 0 if b == 63 else ((1 << (b + 1)) - 1)
+                mask = (~low) & ((1 << 64) - 1)
+                if m.profile:
+                    add("        case %d: f &= f - 1; profile_groups_active_++; "
+                        "profile_ops_evaluated_ += %d; g%d(f); f &= 0x%XULL; "
+                        "break;" % (b, len(m.groups[gid]), gid, mask))
+                else:
+                    add("        case %d: f &= f - 1; g%d(f); f &= 0x%XULL; "
+                        "break;" % (b, gid, mask))
+            add("        default: f = 0; break;")
+            add("      }")
+            add("    }")
+        else:
+            for b in range(n_valid):
+                gid = w * _ACTIVE_WIDTH + b
+                if m.profile:
+                    add("    if (f & 0x%XULL) { profile_groups_active_++; "
+                        "profile_ops_evaluated_ += %d; g%d(f); }"
+                        % (1 << b, len(m.groups[gid]), gid))
+                else:
+                    add("    if (f & 0x%XULL) g%d(f);" % (1 << b, gid))
         add("  }")
     add("}")
     add("")
 
     add("void GsimModel::commit() {")
-    add("  for (uint32_t _di = 0; _di < n_dirty_; ++_di) {")
-    add("    switch (dirty_regs_[_di]) {")
-    for ri, (_opid, reg) in enumerate(m.reg_ops):
-        c, idx = m.reg_slot[reg]
-        add("      case %d: {" % ri)
-        add("        dirty_pending_[%d] = 0;" % ri)
-        add("        %s _nv = reg_next_buf%d_[%d];" % (_type_of(c), c, idx))
-        add("        if (_nv != reg%d_[%d]) {" % (c, idx))
-        add("          reg%d_[%d] = _nv;" % (c, idx))
-        for s in activate_groups(m.reg_reader_groups.get(reg, [])):
-            add("          %s" % s)
-        add("        }")
-        add("      } break;")
-    add("    }")
-    add("  }")
-    add("  n_dirty_ = 0;")
+    if _ENABLE_DIRTY_COMMIT:
+        add("  for (uint32_t _di = 0; _di < n_dirty_; ++_di) {")
+        add("    switch (dirty_regs_[_di]) {")
+        for ri, (_opid, reg) in enumerate(m.reg_ops):
+            c, idx = m.reg_slot[reg]
+            add("      case %d: {" % ri)
+            add("        dirty_pending_[%d] = 0;" % ri)
+            add("        %s _nv = reg_next_buf%d_[%d];" % (_type_of(c), c, idx))
+            add("        if (_nv != reg%d_[%d]) {" % (c, idx))
+            add("          reg%d_[%d] = _nv;" % (c, idx))
+            for s in activate_groups(m.reg_reader_groups.get(reg, [])):
+                add("          %s" % s)
+            add("        }")
+            add("      } break;")
+        add("    }")
+        add("  }")
+        add("  n_dirty_ = 0;")
+    else:
+        for _opid, reg in m.reg_ops:
+            c, idx = m.reg_slot[reg]
+            add("  { %s _nv = reg_next_buf%d_[%d]; if (_nv != reg%d_[%d]) { "
+                "reg%d_[%d] = _nv;" % (_type_of(c), c, idx, c, idx, c, idx))
+            for s in activate_groups(m.reg_reader_groups.get(reg, [])):
+                add("    %s" % s)
+            add("  } }")
     for v in m.mem_vars:
         add("  bool _mw_%d = false;" % v.id)
     for wi, oid in enumerate(m.mem_write_ops):
@@ -1503,7 +1643,7 @@ def _generate_source(m):
         add("  reg%d_.fill(%s);" % (c, _zero_of(c)))
         add("  reg_next_buf%d_.fill(%s);" % (c, _zero_of(c)))
         add("  mem_write_data%d_.fill(%s);" % (c, _zero_of(c)))
-    add("  active_.fill(0xFF);")
+    add("  active_.fill(~0ULL);")
     add("  n_dirty_ = 0;")
     add("  dirty_pending_.fill(0);")
     add("  mem_write_en_.fill(0);")
