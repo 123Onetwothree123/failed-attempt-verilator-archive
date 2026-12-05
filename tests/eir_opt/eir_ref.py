@@ -7,11 +7,13 @@ tested against the frozen contract even before E1's artifacts exist.
 
 import copy
 import json
+import os
 import sys
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 
-ROOT = "/home/abc/gsim-sv-proto-s2e3"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
