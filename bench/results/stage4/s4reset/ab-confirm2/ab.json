@@ -1,0 +1,86 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "baseline": {
+    "tag": "r0-base",
+    "wall": 124.42599900200003,
+    "cpu": 5.905787999999999,
+    "ratio": 21.06848383348675,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "stdout": "",
+    "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+   },
+   "candidate": {
+    "tag": "r0-cand",
+    "wall": 5.826738565003325,
+    "cpu": 5.826091000000001,
+    "ratio": 1.0001111491398476,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "stdout": "",
+    "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+   }
+  },
+  {
+   "round": 1,
+   "baseline": {
+    "tag": "r1-base",
+    "wall": 6.375821381996502,
+    "cpu": 5.962280000000001,
+    "ratio": 1.069359604378946,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "stdout": "",
+    "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+   },
+   "candidate": {
+    "tag": "r1-cand",
+    "wall": 299.8441059569959,
+    "cpu": 5.805348999999998,
+    "ratio": 51.64962622522712,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "stdout": "",
+    "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+   }
+  },
+  {
+   "round": 2,
+   "baseline": {
+    "tag": "r2-base",
+    "wall": 6.555078051002056,
+    "cpu": 5.9100230000000025,
+    "ratio": 1.109145945963671,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "stdout": "",
+    "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+   },
+   "candidate": {
+    "tag": "r2-cand",
+    "wall": 5.754802627001482,
+    "cpu": 5.752590000000001,
+    "ratio": 1.0003846314445286,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "stdout": "",
+    "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+   }
+  }
+ ],
+ "baseline_median": 6.555078051002056,
+ "candidate_median": 5.826738565003325,
+ "speedup_median": 1.1390621843824302,
+ "baseline_minmax": [
+  6.375821381996502,
+  124.42599900200003
+ ],
+ "candidate_minmax": [
+  5.754802627001482,
+  299.8441059569959
+ ],
+ "all_ok": true,
+ "isolated": false
+}

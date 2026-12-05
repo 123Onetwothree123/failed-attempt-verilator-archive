@@ -292,11 +292,12 @@ def _load_groups(path, eir, cap):
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
-                 settle_words=_WORDS_PER_FUNC):
+                 settle_words=_WORDS_PER_FUNC, reset_slowpath_measure=False):
         self.eir = eir
         self.profile = profile
         self.inline_enabled = inline
         self.dirty_regs = dirty_regs
+        self.reset_slowpath_measure = reset_slowpath_measure
         self.policy = policy
         self.cse_max_ops = cse_max_ops
         self.settle_words = settle_words
@@ -318,6 +319,7 @@ class _Model:
         self._index_ports()
         self._index_activation()
         self._index_reg_act()
+        self._index_reset_slowpath()
         self._compute_stats()
 
     def _index_vars(self):
@@ -653,6 +655,40 @@ class _Model:
             enc = [(tw << 8) | mask for tw, mask in sorted(words.items())]
             self.reg_act[nid] = enc
 
+    def _index_reset_slowpath(self):
+        self.reset_regs = []
+        self.reset_set = set()
+        self.reset_field = None
+        self.reset_low = False
+        if not self.reset_slowpath_measure:
+            return
+        eir = self.eir
+        reset_name = eir.obj.get("reset")
+        reset_var = None
+        for v in eir.vars:
+            if v["kind"] == "input" and v["name"] == reset_name:
+                reset_var = v["id"]
+        if reset_var is None or reset_var not in self.input_name:
+            return
+        reset_nodes = {n["id"] for n in eir.nodes
+                       if n["kind"] == "input" and n["var"] == reset_var}
+        for nid in self.reg_nodes:
+            expr = eir.node(nid)["expr"]
+            if expr.get("op") != "mux":
+                continue
+            args = expr["args"]
+            if len(args) != 3 or args[0].get("node") not in reset_nodes:
+                continue
+            if "const" not in args[1]:
+                continue
+            _vid, c, idx = self.reg_slot[nid]
+            width = int(eir.var(_vid)["width"])
+            init = _const_value(args[1]["const"])
+            self.reset_regs.append((nid, c, idx, width, init))
+            self.reset_set.add(nid)
+        self.reset_field = self.input_name[reset_var]
+        self.reset_low = not bool(eir.obj.get("reset_active_high", True))
+
     def _compute_stats(self):
         eir = self.eir
         cross = 0
@@ -722,7 +758,10 @@ class _Model:
         n = self.eir.node(nid)
         if n["kind"] == "input":
             return 0
-        return self.profile_ops.get(nid, 0)
+        weight = self.profile_ops.get(nid, 0)
+        if self.reset_slowpath_measure and nid in self.reset_set:
+            weight -= 1
+        return weight
 
     def sink_emit_weight(self, sid):
         total = 0
@@ -1208,8 +1247,11 @@ class _Emitter:
         if n["kind"] == "reg":
             vid, c, idx = m.reg_slot[nid]
             v = self.eir.var(vid)
-            ac = clsv(self.eir.tree_width(n["expr"]))
-            val = self._cvt(self._mask(self._read_tree(n["expr"], ctx),
+            expr = n["expr"]
+            if m.reset_slowpath_measure and nid in m.reset_set:
+                expr = expr["args"][2]
+            ac = clsv(self.eir.tree_width(expr))
+            val = self._cvt(self._mask(self._read_tree(expr, ctx),
                                        ac, int(v["width"])), ac, c)
             if ctx is not None:
                 lines.extend(ctx.pre)
@@ -1582,6 +1624,20 @@ class _Emitter:
                 for s in self._activation(m.reg_readers.get(nid, [])):
                     add("      " + s)
                 add("    } }")
+        if m.reset_slowpath_measure and m.reset_regs:
+            cond = ("!in_%s" % m.reset_field) if m.reset_low else \
+                ("in_%s" % m.reset_field)
+            add("  if (%s) {" % cond)
+            for nid, c, idx, width, init in m.reset_regs:
+                add("    { %s _nv = %s;"
+                    % (_type_of(c), _lit(init, width, c)))
+                add("      if (_nv != reg%d_[%d]) { reg%d_[%d] = _nv;"
+                    % (c, idx, c, idx))
+                for enc in m.reg_act[nid]:
+                    add("        active_[%d] |= 0x%02X;"
+                        % (enc >> 8, enc & 0xFF))
+                add("      } }")
+            add("  }")
         for v in m.mem_vars:
             add("  bool _mw_%d = false;" % v["id"])
         for sid in m.mem_writes:
@@ -1866,13 +1922,14 @@ class _Emitter:
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
-             settle_words=_WORDS_PER_FUNC):
+             settle_words=_WORDS_PER_FUNC, reset_slowpath_measure=False):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
     model = _Model(eir, groups, profile=profile, inline=inline,
                    dirty_regs=dirty_regs, policy=policy,
-                   cse_max_ops=cse_max_ops, settle_words=settle_words)
+                   cse_max_ops=cse_max_ops, settle_words=settle_words,
+                   reset_slowpath_measure=reset_slowpath_measure)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -1890,12 +1947,14 @@ def main(argv=None):
     p.add_argument("--dirty-regs", action="store_true")
     p.add_argument("--cse-max-ops", type=int, default=0)
     p.add_argument("--settle-chunk", type=int, default=_WORDS_PER_FUNC)
+    p.add_argument("--reset-slowpath-measure", action="store_true")
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
                      inline=not args.no_inline, dirty_regs=args.dirty_regs,
                      policy=args.policy, cse_max_ops=args.cse_max_ops,
-                     settle_words=args.settle_chunk)
+                     settle_words=args.settle_chunk,
+                     reset_slowpath_measure=args.reset_slowpath_measure)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
