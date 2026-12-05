@@ -149,9 +149,11 @@ more time on it). E2 must measure A on any amp candidate before choosing it.
 
 ## Blockers / caveats
 
-- The full-NPC `opt.py` run is quadratic in inline/extract (single-use
-  replacement scans every node per candidate). The lead said abort and do not
-  rerun; opt remains fixture-only evidence.
+- The first full-NPC `opt.py` run was aborted (quadratic inline/extract). It is
+  not rerun per the lead. The code now uses a per-node occurrence index for
+  inlining (no full scan per candidate) and caps repeat extraction at 256
+  candidates, but that is **unverified on the full NPC**; opt evidence remains
+  fixture-only.
 - No activity simulator (lead: do not spend more time on it). The amp variants
   are structural only; E2 must measure A.
 - Grouping currently includes all six NPC sinks and all reg/mem_read nodes;
