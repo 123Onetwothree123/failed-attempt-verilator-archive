@@ -1,0 +1,112 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "baseline": {
+    "tag": "r0-base",
+    "wall": 4.998682473000372,
+    "cpu": 4.997912,
+    "ratio": 1.000154158976863,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r0-cand",
+    "wall": 4.922516846003418,
+    "cpu": 4.921734000000001,
+    "ratio": 1.0001590589827523,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  },
+  {
+   "round": 1,
+   "baseline": {
+    "tag": "r1-base",
+    "wall": 5.020567204002873,
+    "cpu": 5.019824999999999,
+    "ratio": 1.0001478545572553,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r1-cand",
+    "wall": 4.970938988000853,
+    "cpu": 4.970343,
+    "ratio": 1.0001199088273893,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  },
+  {
+   "round": 2,
+   "baseline": {
+    "tag": "r2-base",
+    "wall": 5.087765029995353,
+    "cpu": 5.0870890000000015,
+    "ratio": 1.0001328913245575,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r2-cand",
+    "wall": 4.9369753769933595,
+    "cpu": 4.936363,
+    "ratio": 1.000124054287207,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  },
+  {
+   "round": 3,
+   "baseline": {
+    "tag": "r3-base",
+    "wall": 5.041900971002178,
+    "cpu": 5.041171,
+    "ratio": 1.000144801872854,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r3-cand",
+    "wall": 4.957854580999992,
+    "cpu": 4.957245999999995,
+    "ratio": 1.0001227659470595,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  },
+  {
+   "round": 4,
+   "baseline": {
+    "tag": "r4-base",
+    "wall": 5.034696046001045,
+    "cpu": 5.0340060000000015,
+    "ratio": 1.00013707691271,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r4-cand",
+    "wall": 4.868356662002043,
+    "cpu": 4.865482999999998,
+    "ratio": 1.0005906221442034,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  }
+ ],
+ "baseline_median": 5.034696046001045,
+ "candidate_median": 4.9369753769933595,
+ "speedup_median": 1.016952169255685,
+ "baseline_minmax": [
+  4.998682473000372,
+  5.087765029995353
+ ],
+ "candidate_minmax": [
+  4.868356662002043,
+  4.970938988000853
+ ],
+ "all_ok": true,
+ "isolated": true
+}
