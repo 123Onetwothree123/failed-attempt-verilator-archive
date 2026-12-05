@@ -89,6 +89,9 @@ run_one() {
   local bin dir
   bin=$(bin_for "$n")
   dir="$OUT/t$n"
+  if [ ! -x "$bin" ] && [ "$n" = "1" ] && [ -x "$ORIG" ]; then
+    bin="$ORIG"
+  fi
   check_free
   if [ ! -x "$bin" ]; then
     echo "missing $bin" >&2

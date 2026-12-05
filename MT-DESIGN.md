@@ -69,18 +69,18 @@ Full-image totals: 37,883,796,357 primitive ops over 1,514,230 step calls
 (25,018.5 ops/cycle; the Step 2 `A` of 25,082 differs only by cycle count).
 156,565,491 group evaluations post-edge (4,464 pre-edge); the evaluated-group
 count equals the active-group count because the frozen model never re-enters a
-group. 326,413,247 cross-group activation records; 2,644 of the 518x518 group
-pairs ever fire. Per group: every group is evaluated at least once, max
+group. 326,413,814 cross-group activation records (567 of them in the first
+pre-edge settle); 2,644 of the 518x518 group pairs ever fire. Per group: every group is evaluated at least once, max
 1,510,406, mean 302,259 evaluations.
 
 Pass distribution: **1 pass for 100% of pre and post settle calls**, on both
 the 200 k prefix and the full image. There is no 2-pass or 3-pass case in the
 frozen model, and no reverse activation.
 
-The pre-edge settle is structurally one cycle of work (the RAM-init loop sets
-inputs) plus a scan of the activity words; its op cost is negligible but the
-scan is 1.78% of the serial wall per Stage 3. In MT it is one barrier per
-cycle unless M2 elides it when no input changed.
+Pre-edge activations come only from the RAM-init input setters (3,807 cycles)
+and a handful of other input changes; the other 1.51 M pre-edge calls still
+scan the 65 activity words, which is the 1.78% serial cost measured in Stage 3.
+In MT it is one barrier per cycle unless M2 elides it when no input changed.
 
 ## 3. Group DAG (task 2)
 
@@ -160,8 +160,10 @@ Static-ops-balanced contiguous partitions (8-group-word aligned):
 
 So a static partition puts 61% of the value group pairs across a boundary at
 T=4, and 2,512 fields need cross-slice access. Of those, only 5 are wider than
-64 bits (3 x 128-bit, 1 x 192-bit, 1 x 1024-bit), so a 64-bit atomic field is
-the dominant case and is a plain load/store on x86.
+64 bits (widths 71, 71, 127, 138, 1017), so a relaxed 64-bit atomic field is
+the dominant case and is a plain load/store on x86. The selected
+activation-balanced partition has 6 wider fields (71, 71, 71, 127, 138,
+1017).
 
 ## 5. Barrier cost (task 4)
 
@@ -247,10 +249,11 @@ one or two slices, which is why even the balanced partition needs 2-3 passes.
 ### 6.2 Why the passes cost so much, and the one-pass bound
 
 The unit of re-evaluation is a whole group (~250 ops). In the optimistic model
-almost every phase has at least one late cross-slice edge, so 80% of phases run
+almost every phase has at least one late cross-slice edge, so 93% of phases run
 2-3 passes and the deferred groups are evaluated twice. The ideal one-pass
-work at T=4 is 10,538 ops/cycle; the actual schedule spends 15,033. That gap is
-the difference between 1.54x (work only, no barrier) and 1.20x.
+work at T=4 is 10,538 ops/cycle; the actual schedule spends 15,033. The actual
+work alone, with a free barrier, is 1.54x; the barrier brings it to 1.20x. The
+ideal single-pass, zero-barrier ceiling is 2.06x.
 
 A fine-grained wavefront ("gates": each group waits for its cross-slice
 producers with per-slice progress words instead of a barrier per pass) keeps
@@ -285,8 +288,8 @@ T=4 means Verilator's mtask split for this design tops out at four tasks; the
 per-thread scaling numbers cannot be improved by adding threads.
 
 Caveat: M1 was restricted to cores 3/4/5, so Verilator T=4 is oversubscribed
-(4 threads on 3 cores) and its 1.77x is a lower bound; the MT-PROGRAM allows
-`3,4,5,8` for T=4. M3 must re-run the T=4/T=8 Verilator points on dedicated
+(4 threads on 3 cores) and its 1.70x (1.77x against the older 13.10 s Stage 3
+reference) is a lower bound; the MT-PROGRAM allows `3,4,5,8` for T=4. M3 must re-run the T=4/T=8 Verilator points on dedicated
 cores. Even so, the projected GSIM T=4 (5.07 s) is below Verilator T=4 on the
 same three cores (7.40 s), so G3 looks reachable while G2 does not. The T=8
 binary is byte-identical to T=4, so this design exposes at most four Verilator
@@ -299,7 +302,7 @@ mtasks; more threads cannot help.
 | **A level-synchronous + wave merge** | 90 levels; 115 waves at 320 ops/thread; 115 barriers/phase | dead: ~230 barriers/cycle, >76 s of barrier time |
 | **B contiguous slices + fixed-point** | replay: 1.20x at T=4 (5.07 s), 1.13x T=2, 1.15x T=8 | implementable; misses 1.8x gate and the 1.3x stop rule at the measured barrier |
 | **C independent components** | 1 weakly connected component | no parallelism (<=1.0x) |
-| D fine-grained wavefront (gates) | one-pass bound: 1.27x T=4, 1.44x T=8 | research option; see section 7, still below the stop rule at T=4 |
+| D fine-grained wavefront (gates) | one-pass bound: 1.27x T=4, 1.44x T=8 | research option; see section 10, still below the stop rule at T=4 |
 
 **Selection: B with the activation-balanced partition**, because it is the only
 scheme with real (if modest) parallelism and a bounded implementation. The
@@ -313,9 +316,9 @@ the lead overrides the stop rule; section 10 lists what D would need.
 
 1. **Cross-core cache-line traffic is not in the wall model.** Each cross-slice
    activation writes a field and a pending bit; the consumer reads them. The
-   replay counts ~101 cross-slice activations per pass at T=4, but charges no
+   replay counts ~101 cross-slice activations per phase at T=4, but charges no
    cache-line transfer. A transfer is 40-100 ns on this host; if even 30 per
-   cycle are cold, that is +0.9-3.0 us/cycle, which would erase the remaining
+   cycle are cold, that is +1.2-3.0 us/cycle, which would erase the remaining
    gain. Mitigation: before M2 commits, build a two-slice spike that measures
    one real cross-slice group edge end to end; pad pending words and fields by
    owner; keep the six hot supernodes (135-140) in one slice; abandon if the
@@ -403,11 +406,12 @@ for each settle phase:
 
 - Each field whose writer and any reader are in different slices is emitted as
   `std::atomic<T>` with `memory_order_relaxed` load/store. On x86-64 a relaxed
-  atomic of an aligned 64-bit value is a plain `mov`; class 1 (128-bit) and the
-  two wide fields are not lock-free. Keep those five fields in the same slice
-  as all their readers (partition constraint) or protect them with a small
-  seqlock. The selected partition at T=4 has 2,488 class-0 fields and 5 wider
-  ones.
+  atomic of an aligned 64-bit value is a plain `mov`; a class-1 value is 16
+  bytes (71/127-bit fields use a 16-byte atomic, not a plain mov) and the
+  138/1017-bit fields are not lock-free. Keep the six wide fields in the same
+  slice as all their readers (partition constraint) or protect them with a
+  small seqlock. The selected partition at T=4 has 1,919 class-0 fields and 6
+  wider ones (71, 71, 71, 127, 138, 1017 bits).
 - No atomic is needed for a field read and written by the same slice.
 - The barrier is the phase-level happens-before: writers release before
   arrival, readers acquire after the barrier. Cross-slice activations that are
@@ -473,8 +477,8 @@ non-default flag and already verified byte-identical in the default mode.
 3. `model.h` (N>1 only): slice index, barrier, inbox words, thread handles,
    destructor; keep `GsimModel` ABI.
 4. Cross-slice field emission: `std::atomic<T>` relaxed for the fields in
-   `stats.partition.cross_fields`; assert the five wide fields are not cross-
-   slice (partition invariant).
+   `stats.partition.cross_fields`; assert the six wide fields are either
+   same-slice or use the documented fallback.
 5. Commit: per-slice dirty lists merged serially; no change for N=1.
 6. `stats.json`: `threads`, `partition.ranges`, `cross_fields`, `cross_pairs`,
    `pass_model`.
@@ -517,8 +521,12 @@ python3 bench/mt/sim_partition.py --dag bench/results/mt/dag.json \
 g++ -O3 -std=c++17 -pthread bench/mt/barrier_bench.cpp -o out/mt/barrier_bench
 taskset -c 3,4,5 ./out/mt/barrier_bench 3,4,5 > bench/results/mt/barrier.csv
 
+# full-image count trace (for the per-cycle means and pair histogram)
+taskset -c 3 env GSIM_MT_TRACE=out/mt/trace_full_count.bin GSIM_MT_MODE=count \
+  ./out/mt/npc_prof <image> 2000000
+
 bench/mt/verilator_mt.sh build 2 4 8
-bench/mt/verilator_mt.sh run 1 2 4 8 3
+bench/mt/verilator_mt.sh run 1 2 4 8 3   # T=1 uses the original binary
 ```
 
 All builds/benchmarks ran under `flock /home/abc/gsim-probe/build.lock`, one
