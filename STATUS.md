@@ -5,7 +5,7 @@ Updated: 2026-12-05. Branch `s2-lead` (worktree
 
 ## Result
 
-**Gate 2 PASS with plain `-O3`: 5.924 s median, 2.16x Verilator.** Full NPC
+**Gate 2 PASS with plain `-O3`: 5.924 s median, 2.15x Verilator.** Full NPC
 correctness bit-identical (UART 513 B sha `0a299bbf...`, checksum
 `201d82f4a3363350`, halt `0x80003aa6`, 1,510,403 cycles). A PGO build reaches
 4.344 s (2.96x) but is reported separately as a build optimization.
@@ -19,7 +19,7 @@ G=195/104, `.text` 1,410,415 B, model 8.37 MB, RSS 136,436 KiB.
 |---|---:|---:|
 | Verilator | 12.765 | 1.00x |
 | GSIM | 2.871 | 4.45x |
-| Stage 2 prototype | **5.924** | **2.16x** |
+| Stage 2 prototype | **5.924** | **2.15x** |
 
 Gate 1: EIR M 9,324 (<=12k PASS), 200k prefix PASS, C 23,092 (<30k PASS),
 A 25,082 (<=3k FAIL). Fusion cut per-op cost ~8x, not active work; see report.

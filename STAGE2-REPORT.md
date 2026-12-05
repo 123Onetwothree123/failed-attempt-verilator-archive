@@ -1,7 +1,7 @@
 # Stage 2 report: expression-tree IR and fused codegen
 
 Date: 2026-12-05. Owner: lead. Base: Stage 1 `f98969a` (docs `5a29f9c`).
-Status: **Gate 2 met with the plain `-O3` build (2.16x Verilator); a PGO build
+Status: **Gate 2 met with the plain `-O3` build (2.15x Verilator); a PGO build
 reaches 2.96x. Gate 1's IR/size/prefix gates are met; its A target is not.**
 
 ## 1. Headline
@@ -17,7 +17,7 @@ reaches 2.96x. Gate 1's IR/size/prefix gates are met; its A target is not.**
 | `.text` | 1,557,096 B | **1,410,415 B** | -9% |
 | model source | 9.19 MB | 8.37 MB | -9% |
 | full NPC wall | 20.345 s | **5.924 s** | **3.43x** |
-| speedup vs Verilator | 0.64x | **2.16x** | |
+| speedup vs Verilator | 0.64x | **2.15x** | |
 
 Final 3-round interleaved A/B (`taskset -c 2`, same image, plain `-O3`):
 
@@ -25,7 +25,7 @@ Final 3-round interleaved A/B (`taskset -c 2`, same image, plain `-O3`):
 |---|---:|---:|---:|---:|---|
 | Verilator | 12.765 | 12.760/12.887 | 1.00x | 1,510,403 | correct |
 | GSIM | 2.871 | 2.864/2.887 | 4.45x | 1,510,403 | correct |
-| Stage 2 prototype | **5.924** | 5.910/5.935 | **2.16x** | 1,510,403 | correct |
+| Stage 2 prototype | **5.924** | 5.910/5.935 | **2.15x** | 1,510,403 | correct |
 
 A profile-guided build (PGO trained on the first 200k cycles, then the full
 image) reaches **4.344 s median = 2.96x** in a separate 3-round A/B. PGO is an
@@ -77,7 +77,7 @@ Profile on the full image: A = 25,082 primitive ops/cycle, G = 194.7 checked /
 
 **Gate 2**
 
-- Full NPC **>2x Verilator**: **PASS** at **2.16x** with plain `-O3`, and
+- Full NPC **>2x Verilator**: **PASS** at **2.15x** with plain `-O3`, and
   **2.96x** with PGO. Correctness bit-identical, 3 interleaved rounds.
 
 Per the Stage 1 stop rule (`>2x`), Stage 2 does not stop; the EIR backend is a
@@ -184,7 +184,7 @@ Artifacts:
 - EIR: `out/eir/npc.eir.json` (sha `6da3283d...`), groups
   `out/eir/npc.groups.g320.json` (sha `c152102b...`).
 - Model/binary: `out/stage2/final/model_plain/`, `npc_plain2` (sha `9f762bba...`).
-- Primary A/B: `bench/results/stage2/final-stage2/` (PASS, 2.16x).
+- Primary A/B: `bench/results/stage2/final-stage2/` (PASS, 2.15x).
 - PGO A/B: `bench/results/stage2/final-ab/` (PASS, 2.96x).
 
 ## 8. Branches / worktrees
@@ -207,7 +207,7 @@ Stage 1 branches/worktrees are untouched.
 - `C` is reported two ways: E3's unique producer-consumer group cut (23,092)
   and E2's per-leaf insertion count (36,144). Gate 1 uses the former.
 - The PGO result is workload-specific (trained on the first 200k cycles of the
-  same image). The plain `-O3` 2.16x result does not depend on PGO.
+  same image). The plain `-O3` 2.15x result does not depend on PGO.
 - The EIR is a derived layer; the v1 IR remains the extractor output and the
   reference semantics. `gen/eir/flatten.py` lowers EIR back to v1 for
   differential testing.
