@@ -11,10 +11,10 @@ extended only with builder/flatten/census implementation details (sections
 `tests/eir/run_tests.py` are implemented.  Fixture EIRs and the full NPC EIR
 are materialized.
 
-Milestone B is in progress: fixture build -> flatten -> `gen/interp.py`
-cycle-by-cycle equivalence is green for all 13 fixtures under policies
-`none`/`cheap`/`cost` and caps 8/16/64.  The NPC 2,000-cycle prefix trace
-comparison is running; the 20-cycle prefix already passes.
+Milestone B is green: fixture build -> flatten -> `gen/interp.py`
+cycle-by-cycle equivalence passes for all 13 fixtures under policies
+`none`/`cheap`/`cost` and caps 8/16/64, and the NPC 2,000-cycle prefix trace
+comparison passes (`EXIT=0`).
 
 ## Artifacts
 
@@ -23,6 +23,8 @@ comparison is running; the 20-cycle prefix already passes.
 - Fixture EIRs: `/home/abc/gsim-sv-proto-s2e1/out/eir/fixtures/*.eir.json`
 - Policy sweep: `/home/abc/gsim-sv-proto-s2e1/out/eir/sweep.json`
 - Parameter sweep: `/home/abc/gsim-sv-proto-s2e1/out/eir/sweep2.json`
+- NPC prefix evidence: `/home/abc/gsim-sv-proto-s2e1/out/eir/npc-prefix-2000.json`
+- NPC prefix log: `/home/abc/gsim-sv-proto-s2e1/out/eir/npc-prefix-2000.log`
 
 Exact NPC command:
 
@@ -141,25 +143,42 @@ and `--max-expr-ops {8,16,64}` is built, schema-validated, flattened, lowered
 through `ir/validate.py` + `gen/opt/util.py`, and compared cycle-by-cycle
 against the original v1 IR using `gen/interp.py` for 32 deterministic cycles
 (top outputs, registers, memories, side-effect text, finish flag).  The suite
-also covers dirty negatives (bad ids, cycles, bad refs, missing reg expr, bad
-memory, duplicate state/driver nodes, output mismatch) and build determinism.
+also covers dirty negatives (bad ids, cycles, bad refs, missing state/reg
+nodes, bad reg expr, bad memory, duplicate state/driver nodes, sink errors,
+output mismatch) and build determinism.
+
+NPC prefix command:
+
+```sh
+python3 tests/eir/run_tests.py \
+    --npc /home/abc/gsim-sv-proto/out/stage1/npc-n1.ir.json \
+    --npc-cycles 2000 --quiet
+```
+
+Result: `EXIT=0`, log `out/eir/npc-prefix-2000.log`, evidence
+`out/eir/npc-prefix-2000.json`.  The run builds the default `cost`/6/fanout-8
+EIR, flattens it to a valid v1 IR, and compares both IRs cycle-by-cycle for
+2,000 cycles: all top outputs, all 2,707 registers, all 6 memories, side-effect
+text, and the finish flag.  EIR sha256
+`6da3283db3164f872afa6ad1eaae71fccb898a3193a61eba73f9a34de71df5d3`.
 
 ## Notes / open items
 
 - `bits` has nine independent top outputs, each driven by a distinct op.  The
   contract forces one materialized `comb` node per harness-visible driver, so
-  its `M_comb` is 9, not 1.  The `alu` check `M_comb == 1` is in the suite.
-  Flagging this for the lead rather than weakening the contract.
+  its `M_comb` is 9, not 1.  The suite asserts `alu M_comb == 1`, checks that
+  all nine `bits` outputs have drivers, and asserts `bits M_comb == 9` (the
+  number of distinct output drivers).  Flagged for the lead; no contract change
+  made.
 - `F=126536` for NPC (`cost`) is the static primitive-instance count after
   multi-use recomputation.  E2/E3 should measure `A` before freezing `cost`;
   `none`/`cheap` are one flag away.
-- NPC 2,000-cycle prefix trace comparison is pending; Python interpreter cost
-  is ~0.1 s/cycle/IR, so the run is ~8-10 minutes in one process.
 - `C=46484` with the census contiguous fallback is not the E3 grouping result;
   it is reported only so E3 has a deterministic baseline.
 
 ## Next
 
-1. Run the NPC 2,000-cycle prefix equivalence in the background and record it.
-2. Re-check the `bits` M_comb note with the lead (no code change pending).
-3. Keep `out/eir/*` regenerated only with the exact commands above.
+1. Re-check the `bits` M_comb note with the lead (no code change pending).
+2. Keep `out/eir/*` regenerated only with the exact commands above.
+3. E2/E3 consume `out/eir/npc.eir.json` and the measurement artifacts; E1 has
+   no blocking work left.

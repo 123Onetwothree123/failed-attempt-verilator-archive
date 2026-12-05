@@ -360,8 +360,8 @@ def main(argv=None):
     if args.npc and args.npc_cycles > 0:
         errors = _npc_case(args.npc, args.npc_cycles, args)
         failures.extend(errors)
-        if not args.quiet:
-            print("%-16s %s" % ("npc-prefix", "PASS" if not errors else "FAIL"))
+        print("npc-prefix %s cycles=%d"
+              % ("FAIL" if errors else "PASS", args.npc_cycles))
     if failures:
         for failure in failures[:40]:
             print("FAIL %s" % failure, file=sys.stderr)
