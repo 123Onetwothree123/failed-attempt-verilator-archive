@@ -17,7 +17,7 @@ measurements in `MT-DESIGN.md`.
 | cross-slice field counts | `bench/mt/partition_fields.py` | complete |
 | barrier microbench | `bench/mt/barrier_bench.cpp` | complete |
 | Verilator MT baseline | `bench/mt/verilator_mt.sh` | T=1/2/4/8 built and run, golden |
-| raw traces / models | `out/mt/` | 605 MB, gitignored |
+| raw traces / models | `out/mt/` | 1.2 GB, gitignored |
 | summaries / CSVs / logs | `bench/results/mt/` | committed |
 
 ## Core numbers

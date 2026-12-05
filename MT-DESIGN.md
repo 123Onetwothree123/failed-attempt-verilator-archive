@@ -29,7 +29,7 @@ pre-edge settle evaluates 3.3e-5 of all ops; the post-edge settle is 99.997%.
 |---|---|---|---|
 | 1 | settle passes, per-phase groups/ops, activation edges | `bench/mt/trace_active.py` | `out/mt/trace_full_count.bin`, `out/mt/trace_prefix_200k.bin`, `bench/results/mt/trace_summary_{full,prefix}.json` |
 | 2 | group DAG, levels, waves, fanout, fields | `bench/mt/dag.py` | `bench/results/mt/dag.json` |
-| 3 | per-group fields, cross-slice fields | `bench/mt/dag.py` | `bench/results/mt/dag.json` |
+| 3 | per-group fields, cross-slice fields | `bench/mt/dag.py`, `bench/mt/partition_fields.py` | `bench/results/mt/dag.json`, `partition_fields.json` |
 | 4 | barrier ns, T=1..8, 0/250 ops | `bench/mt/barrier_bench.cpp` | `bench/results/mt/barrier_summary.csv` |
 | 5 | Verilator MT T=1/2/4/8 | `bench/mt/verilator_mt.sh` | `bench/results/mt/verilator/` |
 | 6 | partition replay | `bench/mt/sim_partition.py` | `bench/results/mt/partition_sim.json` |
@@ -221,7 +221,10 @@ constants are calibrated so the T=1 model reproduces the 6.111 s baseline
 
 20,000 sampled program cycles (of 200 k), barrier 220 ns. `work` is the mean
 sum over passes of the slowest slice's active ops per cycle; `ideal` is the
-same at one pass; `imb` is max/mean of per-slice active ops per cycle.
+same at one pass; `imb` is max/mean of per-slice active ops per cycle. The
+crossing count is per settle phase; the pre phase adds one pass with ~0 work
+and ~0 crossings, so the per-cycle crossing count is the post value and the
+per-cycle barrier count is 1 + post passes.
 
 | partition | policy | 1/2/3/4 passes | cross edges/phase | work | ideal | imb | wall | speedup |
 |---|---|---|---:|---:|---:|---:|---:|---:|
