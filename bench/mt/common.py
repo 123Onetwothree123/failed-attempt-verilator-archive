@@ -49,7 +49,10 @@ CORES = {
 DEFAULT_VERILATOR_ROOT = ROOT / "out" / "mt" / "verilator"
 DEFAULT_PROTO_T1 = ROOT / "out" / "mt" / "npc_t1"
 DEFAULT_PROTO_MODEL_T1 = ROOT / "out" / "mt" / "model_t1"
-PUBLISHED_T1_WALL = 5.024
+PUBLISHED_T1_WALL = 4.583
+PUBLISHED_T1 = {"clang++": 4.583, "g++": 5.063}
+GSIM_WALL = 2.870
+VERILATOR_T4_WALL = 7.01
 
 HIT_RE = re.compile(r"HIT\s+(GOOD|BAD)\s+TRAP")
 CYCLES_RE = re.compile(r"cycles\s*[= ]\s*([0-9][0-9,]*)")

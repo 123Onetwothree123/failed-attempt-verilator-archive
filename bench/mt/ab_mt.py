@@ -65,60 +65,143 @@ def spread_pct(values: list[float]) -> float | None:
     return (max(vals) - min(vals)) / median * 100.0
 
 
+
+def parse_points(items: list[str], default_tag: str) -> list[tuple[str, int, str]]:
+    result = []
+    for item in items:
+        lhs, sep, value = item.partition("=")
+        if not sep or not value:
+            raise SystemExit(f"expected [TAG:]T=PATH, got {item!r}")
+        tag = default_tag
+        if ":" in lhs:
+            tag, _, lhs = lhs.partition(":")
+        result.append((tag, int(lhs), value))
+    return result
+
+
+def read_meta(path: Path) -> dict:
+    data = {}
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        key, sep, value = line.partition("=")
+        if sep:
+            data[key] = value
+    return data
+
+
+def compiler_from_meta(binary_sha: str | None, meta_dir: Path) -> tuple:
+    if binary_sha is None or not meta_dir.is_dir():
+        return None, None, None
+    for meta in sorted(meta_dir.glob("*.build.meta")):
+        data = read_meta(meta)
+        if data.get("binary_sha256") == binary_sha and data.get("cxx"):
+            return data["cxx"], data.get("cxx_version"), str(meta)
+    return None, None, None
+
+
 def build_points(args, cores: dict[int, str]) -> list[dict]:
-    proto = mt.parse_mapping(args.proto, "--proto") or {1: str(mt.DEFAULT_PROTO_T1)}
-    verilator = mt.parse_mapping(args.verilator, "--verilator")
-    if not verilator and args.cycles is None:
-        verilator = {
-            1: str(mt.DEFAULT_VERILATOR_T1),
-            2: str(mt.DEFAULT_VERILATOR_ROOT / "t2" / "npc_t2"),
-            4: str(mt.DEFAULT_VERILATOR_ROOT / "t4" / "npc_t4"),
-            8: str(mt.DEFAULT_VERILATOR_ROOT / "t8" / "npc_t8"),
-        }
-    if args.cycles is not None and verilator:
+    proto_items = parse_points(args.proto, "prototype") or [
+        ("prototype", 1, str(mt.DEFAULT_PROTO_T1))
+    ]
+    verilator_items = parse_points(args.verilator, "verilator")
+    if not verilator_items and args.cycles is None:
+        verilator_items = [
+            ("verilator", 1, str(mt.DEFAULT_VERILATOR_T1)),
+            ("verilator", 2, str(mt.DEFAULT_VERILATOR_ROOT / "t2" / "npc_t2")),
+            ("verilator", 4, str(mt.DEFAULT_VERILATOR_ROOT / "t4" / "npc_t4")),
+            ("verilator", 8, str(mt.DEFAULT_VERILATOR_ROOT / "t8" / "npc_t8")),
+        ]
+    if args.cycles is not None and verilator_items:
         raise SystemExit(
             "the Verilator NPC has no cycle limit, so --cycles is prototype-only; "
-            "add --verilator 1=... only for full-image runs"
+            "do not pass --verilator with --cycles"
         )
-    proto_models = mt.parse_mapping(args.proto_model, "--proto-model")
-    verilator_models = mt.parse_mapping(args.verilator_model, "--verilator-model")
-    if (
-        1 not in proto_models
-        and Path(proto[1]).resolve() == mt.DEFAULT_PROTO_T1.resolve()
-    ):
-        proto_models[1] = str(mt.DEFAULT_PROTO_MODEL_T1)
+    proto_models = {
+        (tag, thread): value
+        for tag, thread, value in parse_points(args.proto_model, "prototype")
+    }
+    verilator_models = {
+        (tag, thread): value
+        for tag, thread, value in parse_points(args.verilator_model, "verilator")
+    }
+    compilers = dict(item.split("=", 1) for item in args.compiler)
     env_all = dict(item.split("=", 1) for item in args.env)
-    proto_env: dict[int, dict[str, str]] = {}
+    proto_env: dict[tuple[str, int], dict[str, str]] = {}
     for item in args.proto_env:
-        thread, _, assignment = item.partition("=")
+        lhs, _, assignment = item.partition("=")
+        tag = "prototype"
+        if ":" in lhs:
+            tag, _, lhs = lhs.partition(":")
         key, _, value = assignment.partition("=")
-        proto_env.setdefault(int(thread), {})[key] = value
+        proto_env.setdefault((tag, int(lhs)), {})[key] = value
 
     points: list[dict] = []
-    for thread, path in proto.items():
+    labels: set[str] = set()
+
+    def add(point: dict) -> None:
+        if point["label"] in labels:
+            raise SystemExit(f"duplicate point label {point['label']}")
+        labels.add(point["label"])
+        if point["binary_sha256"] is None:
+            raise SystemExit(f"missing simulator binary {point['binary']}")
+        points.append(point)
+
+    for tag, thread, path in proto_items:
         binary = Path(path).resolve()
-        model = Path(proto_models[thread]).resolve() if thread in proto_models else None
-        points.append(
+        model = None
+        if (tag, thread) in proto_models:
+            model = Path(proto_models[(tag, thread)]).resolve()
+        elif tag == "prototype" and thread == 1 and binary == mt.DEFAULT_PROTO_T1.resolve():
+            model = mt.DEFAULT_PROTO_MODEL_T1
+        sha = mt.sha256_file(binary) if binary.is_file() else None
+        model_from_meta = None
+        compiler = compilers.get(tag)
+        version = None
+        meta = None
+        if compiler is None or args.build_meta_dir.is_dir():
+            found, found_version, found_meta = compiler_from_meta(
+                sha, args.build_meta_dir
+            )
+            version = found_version
+            meta = found_meta
+            if compiler is None:
+                compiler = found
+            if meta is not None:
+                model_from_meta = read_meta(Path(meta)).get("model")
+        if model is None and model_from_meta:
+            model = Path(model_from_meta)
+        add(
             {
                 "kind": "prototype",
+                "tag": tag,
                 "thread": thread,
-                "label": f"prototype-t{thread}",
+                "label": f"{tag}-t{thread}",
+                "compiler": compiler,
+                "compiler_version": version,
+                "build_meta": meta,
                 "binary": str(binary),
-                "binary_sha256": mt.sha256_file(binary) if binary.is_file() else None,
+                "binary_sha256": sha,
                 "text": mt.text_bytes(binary) if binary.is_file() else {},
                 "model_source": mt.model_source_size(model),
-                "env": {**env_all, **proto_env.get(thread, {})},
+                "env": {**env_all, **proto_env.get((tag, thread), {})},
                 "cores": cores[thread],
             }
         )
-    for thread, path in verilator.items():
+    for tag, thread, path in verilator_items:
         binary = Path(path).resolve()
-        model = Path(verilator_models[thread]).resolve() if thread in verilator_models else None
-        points.append(
+        model = (
+            Path(verilator_models[(tag, thread)]).resolve()
+            if (tag, thread) in verilator_models
+            else None
+        )
+        add(
             {
                 "kind": "verilator",
+                "tag": tag,
                 "thread": thread,
                 "label": f"verilator-t{thread}",
+                "compiler": "Verilator",
+                "compiler_version": None,
+                "build_meta": None,
                 "binary": str(binary),
                 "binary_sha256": mt.sha256_file(binary) if binary.is_file() else None,
                 "text": mt.text_bytes(binary) if binary.is_file() else {},
@@ -127,10 +210,10 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
                 "cores": cores[thread],
             }
         )
-    for point in points:
-        if point["binary_sha256"] is None:
-            raise SystemExit(f"missing simulator binary {point['binary']}")
-    return sorted(points, key=lambda p: (p["thread"], p["kind"] != "prototype"))
+    return sorted(
+        points,
+        key=lambda p: (p["thread"], p["kind"] != "prototype", p["tag"]),
+    )
 
 
 def check_golden(record: dict, ctx: dict) -> dict | None:
@@ -273,21 +356,35 @@ def markdown(payload: dict) -> str:
     points = payload["points"]
     by_label = {point["label"]: point for point in points}
     summaries = payload["summary"]
-    base_proto = None
-    base_verilator_t1 = None
-    verilator_wall = {}
-    for label, summary in summaries.items():
-        point = by_label[label]
-        median = summary["wall_s"]["median"]
-        if median is None:
-            continue
-        if point["kind"] == "prototype" and point["thread"] == 1:
-            base_proto = median
-        if point["kind"] == "verilator" and point["thread"] == 1:
-            base_verilator_t1 = median
-        if point["kind"] == "verilator":
-            verilator_wall[point["thread"]] = median
+    published = ctx["published"]
 
+    def wall_for(kind: str, thread: int, compiler) -> float | None:
+        values = []
+        for point in points:
+            summary = summaries.get(point["label"])
+            if summary is None or point["kind"] != kind or point["thread"] != thread:
+                continue
+            if compiler is not None and point["compiler"] != compiler:
+                continue
+            median = summary["wall_s"]["median"]
+            if median is not None:
+                values.append(median)
+        return statistics.median(values) if values else None
+
+    any_proto_t1 = wall_for("prototype", 1, None)
+    any_verilator_t1 = wall_for("verilator", 1, None)
+
+    def published_for(compiler) -> float | None:
+        if not compiler:
+            return None
+        return published.get(compiler) or published.get(Path(compiler).name)
+
+    def ratio(value, base) -> str:
+        if value is None or base in (None, 0):
+            return "-"
+        return f"{base / value:.3f}x"
+
+    scope = f"{ctx['cycles']} cycles" if ctx["cycles"] else "full image"
     lines = [
         "# MT fair A/B",
         "",
@@ -295,9 +392,11 @@ def markdown(payload: dict) -> str:
         f"- created: {payload['created']}",
         f"- image: `{ctx['image']}` sha256 `{payload['image_sha256']}`",
         f"- lock: `{ctx['lock']}`; one simulator at a time",
-        f"- rounds: {ctx['rounds']}"
-        + (f"; cycles: {ctx['cycles']}" if ctx["cycles"] else "; full image"),
-        f"- published Stage 4b T=1 reference: {ctx['published_t1']} s",
+        f"- rounds: {ctx['rounds']}; {scope}",
+        "- published T=1 references: "
+        + ", ".join(f"{name} {value:.3f} s" for name, value in published.items()),
+        f"- references: GSIM {ctx['gsim']:.3f} s, "
+        f"Verilator T=4 {ctx['verilator_t4']:.3f} s",
         "",
         "## Verilator build verification",
         "",
@@ -314,15 +413,15 @@ def markdown(payload: dict) -> str:
         "",
         "## Timing",
         "",
-        "| point | T | cores | wall min | wall median | wall max | var % | "
-        "user s | sys s | RSS KiB | vs proto T1 | vs V T1 | vs V same T | "
+        "| point | compiler | T | cores | wall min | wall median | wall max | "
+        "var % | user s | sys s | RSS KiB | vs V T1 | vs V same T | vs published | "
         "scaling | user/wall | wall/user | lock wait | golden |",
-        "|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
+        "|---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
-    for label in [point["label"] for point in points]:
+    for point in points:
+        label = point["label"]
         if label not in summaries:
             continue
-        point = by_label[label]
         summary = summaries[label]
         wall = summary["wall_s"]
         runs = summary["runs"]
@@ -333,53 +432,73 @@ def markdown(payload: dict) -> str:
         wall_user = wall_stats([run["sanity"]["wall_over_user"] for run in runs])["median"]
         lock_wait = wall_stats([run["lock_wait_s"] for run in runs])["median"]
         median = wall["median"]
-
-        def ratio(value, base):
-            if value is None or base in (None, 0):
-                return "-"
-            return f"{base / value:.3f}x"
-
-        same = verilator_wall.get(point["thread"])
-        own = summaries.get(f"{point['kind']}-t1", {}).get("wall_s", {}).get("median")
+        own_base = wall_for(point["kind"], 1, point["compiler"])
+        if own_base is None:
+            own_base = wall_for(point["kind"], 1, None)
+        same = wall_for("verilator", point["thread"], None)
+        published_base = (
+            published_for(point["compiler"]) if ctx["cycles"] is None else None
+        )
         golden = "ok" if all(run["golden_ok"] for run in runs) else "MISMATCH"
         lines.append(
-            f"| {label} | {point['thread']} | {point['cores']} | "
-            f"{fmt(wall['min'])} | {fmt(median)} | {fmt(wall['max'])} | "
-            f"{fmt(summary['variance_pct'], 2)} | "
+            f"| {label} | {point['compiler'] or '-'} | {point['thread']} | "
+            f"{point['cores']} | {fmt(wall['min'])} | {fmt(median)} | "
+            f"{fmt(wall['max'])} | {fmt(summary['variance_pct'], 2)} | "
             f"{fmt(user)} | {fmt(sys_)} | {fmt(rss, 0)} | "
-            f"{ratio(median, base_proto)} | {ratio(median, base_verilator_t1)} | "
-            f"{ratio(median, same)} | {ratio(median, own)} | "
+            f"{ratio(median, any_verilator_t1)} | {ratio(median, same)} | "
+            f"{ratio(median, published_base)} | "
+            f"{ratio(median, own_base)} | "
             f"{fmt(user_wall, 2)} | {fmt(wall_user)} | {fmt(lock_wait, 2)} | {golden} |"
         )
 
     lines += ["", "## Gate view", ""]
-    proto = {p["thread"]: summaries.get(p["label"], {}) for p in points if p["kind"] == "prototype"}
-    proto_t1 = proto.get(1, {}).get("wall_s", {}).get("median")
-    for thread in sorted(proto):
-        median = proto[thread]["wall_s"]["median"]
-        if median is None:
+    for point in points:
+        if point["kind"] != "prototype":
             continue
-        parts = [f"prototype T={thread}: {fmt(median)} s"]
-        if proto_t1:
-            parts.append(f"{proto_t1 / median:.3f}x vs proto T=1")
-        if thread in verilator_wall:
-            parts.append(f"{verilator_wall[thread] / median:.3f}x vs Verilator T={thread}")
-        if ctx["cycles"] is None:
-            parts.append(
-                f"{ctx['published_t1'] / median:.3f}x vs published "
-                f"{ctx['published_t1']} s"
-            )
+        summary = summaries.get(point["label"])
+        if not summary or summary["wall_s"]["median"] is None:
+            continue
+        median = summary["wall_s"]["median"]
+        compiler = point["compiler"] or "unknown"
+        parts = [f"{compiler} T={point['thread']}: {fmt(median)} s"]
+        base = wall_for("prototype", 1, point["compiler"]) or any_proto_t1
+        if base:
+            parts.append(f"{base / median:.3f}x vs same-compiler T=1")
+        same = wall_for("verilator", point["thread"], None)
+        if same:
+            parts.append(f"{same / median:.3f}x vs Verilator T={point['thread']}")
+        pub = published_for(point["compiler"])
+        if pub and ctx["cycles"] is None:
+            parts.append(f"{pub / median:.3f}x vs published {pub:.3f} s")
+        if ctx["gsim"] and ctx["cycles"] is None:
+            parts.append(f"{ctx['gsim'] / median:.3f}x vs GSIM {ctx['gsim']:.3f} s")
         lines.append("- " + "; ".join(parts))
-    for thread in sorted(verilator_wall):
-        median = verilator_wall[thread]
-        proto_median = proto.get(thread, {}).get("wall_s", {}).get("median")
-        if proto_median:
-            lines.append(
-                f"- Verilator T={thread}: {fmt(median)} s; prototype T={thread} is "
-                f"{median / proto_median:.3f}x faster"
+    for point in points:
+        if point["kind"] != "verilator":
+            continue
+        summary = summaries.get(point["label"])
+        if not summary or summary["wall_s"]["median"] is None:
+            continue
+        median = summary["wall_s"]["median"]
+        parts = [f"Verilator T={point['thread']}: {fmt(median)} s"]
+        for proto in points:
+            if proto["kind"] != "prototype" or proto["thread"] != point["thread"]:
+                continue
+            proto_summary = summaries.get(proto["label"])
+            proto_median = (
+                proto_summary["wall_s"]["median"] if proto_summary else None
             )
-        else:
-            lines.append(f"- Verilator T={thread}: {fmt(median)} s")
+            if proto_median:
+                parts.append(
+                    f"{median / proto_median:.3f}x vs {proto['label']} "
+                    f"({proto['compiler'] or 'unknown'})"
+                )
+        lines.append("- " + "; ".join(parts))
+    if ctx["cycles"] is None:
+        lines.append(
+            f"- GSIM single-thread reference: {ctx['gsim']:.3f} s; "
+            f"Verilator T=4 reference: {ctx['verilator_t4']:.3f} s"
+        )
 
     lines += [
         "",
@@ -389,7 +508,8 @@ def markdown(payload: dict) -> str:
         f"retries per point: {ctx['retries']}",
         "- accepted only when wall/user <= 1.15 and user/wall <= T + 0.15",
     ]
-    for label in [point["label"] for point in points]:
+    for point in points:
+        label = point["label"]
         if label not in summaries:
             lines.append(f"- {label}: not run (stopped early)")
             continue
@@ -408,11 +528,10 @@ def markdown(payload: dict) -> str:
     lines += ["", "## Order", ""]
     lines.append(", ".join(point["label"] for point in points))
     lines += ["", "## Reproduce", "", "```sh"]
-    for label in [point["label"] for point in points]:
-        if label not in summaries:
+    for point in points:
+        if point["label"] not in summaries:
             continue
-        point = by_label[label]
-        sample = summaries[label]["runs"]
+        sample = summaries[point["label"]]["runs"]
         if sample:
             lines.append(shlex.join(sample[0]["command"]))
     lines += ["```", ""]
@@ -431,10 +550,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--image", type=Path, default=mt.DEFAULT_IMAGE)
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--cycles", type=int, default=None)
-    parser.add_argument("--proto", action="append", default=[], metavar="T=PATH")
-    parser.add_argument("--verilator", action="append", default=[], metavar="T=PATH")
-    parser.add_argument("--proto-model", action="append", default=[], metavar="T=DIR")
-    parser.add_argument("--verilator-model", action="append", default=[], metavar="T=DIR")
+    parser.add_argument("--proto", action="append", default=[], metavar="[TAG:]T=PATH")
+    parser.add_argument("--verilator", action="append", default=[], metavar="[TAG:]T=PATH")
+    parser.add_argument("--proto-model", action="append", default=[], metavar="[TAG:]T=DIR")
+    parser.add_argument("--verilator-model", action="append", default=[], metavar="[TAG:]T=DIR")
+    parser.add_argument("--compiler", action="append", default=[], metavar="TAG=CXX")
+    parser.add_argument(
+        "--build-meta-dir",
+        type=Path,
+        default=mt.ROOT / "bench" / "results" / "mt",
+        help="directory of *.build.meta used to label the compiler",
+    )
     parser.add_argument("--cores", action="append", default=[], metavar="T=LIST")
     parser.add_argument("--lock", type=Path, default=mt.BENCH_LOCK)
     parser.add_argument("--out-dir", type=Path, default=None)
@@ -444,7 +570,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--retries", type=int, default=1)
     parser.add_argument("--env", action="append", default=[], metavar="K=V")
     parser.add_argument("--proto-env", action="append", default=[], metavar="T=K=V")
-    parser.add_argument("--published-t1", type=float, default=mt.PUBLISHED_T1_WALL)
+    parser.add_argument("--published", action="append", default=[], metavar="NAME=SECONDS")
+    parser.add_argument(
+        "--published-t1",
+        type=float,
+        default=None,
+        help="override the clang++ published T=1 reference",
+    )
+    parser.add_argument("--gsim-seconds", type=float, default=mt.GSIM_WALL)
+    parser.add_argument(
+        "--verilator-t4-seconds", type=float, default=mt.VERILATOR_T4_WALL
+    )
     parser.add_argument(
         "--verilator-results",
         type=Path,
@@ -473,6 +609,12 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"prefix golden sha {prefix_sha} != {mt.PREFIX_SHA256}")
 
     cores = mt.parse_cores(args.cores)
+    published = dict(mt.PUBLISHED_T1)
+    if args.published_t1 is not None:
+        published["clang++"] = args.published_t1
+    for item in args.published:
+        name, _, value = item.partition("=")
+        published[name] = float(value)
     points = build_points(args, cores)
     for point in points:
         if point["kind"] == "verilator" and point["model_source"] is None:
@@ -498,7 +640,9 @@ def main(argv: list[str] | None = None) -> int:
         "retries": args.retries,
         "idle_timeout": args.idle_timeout,
         "timeout": args.timeout,
-        "published_t1": args.published_t1,
+        "published": published,
+        "gsim": args.gsim_seconds,
+        "verilator_t4": args.verilator_t4_seconds,
         "prefix_sha": prefix_sha,
         "notes": args.notes,
     }
@@ -514,6 +658,7 @@ def main(argv: list[str] | None = None) -> int:
         "image": str(image),
         "image_sha256": mt.sha256_file(image),
         "golden": dict(mt.GOLDEN),
+        "published": published,
         "prefix": {"bytes": mt.PREFIX_BYTES, "sha256": mt.PREFIX_SHA256},
         "cores": cores,
         "order": [point["label"] for point in points],

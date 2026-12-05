@@ -10,7 +10,7 @@ All scripts run from the worktree root.
 | `barrier_bench.cpp` | spin / dissemination / condition-variable barrier microbench |
 | `verilator_mt.sh` | build/run isolated Verilator `--threads N` variants |
 | `common.py` | locks, core sets, `/usr/bin`-free timing helper, golden fields |
-| `build_t1.sh` | frozen T=1 reference: `maskor` + g192, plain `-O3` |
+| `build_t1.sh` | frozen T=1 reference: `maskor` + g192, plain `-O3`, clang (Gate) or gcc |
 | `check_mt.py` | 200k prefix + full golden check, bisect to the first bad cycle |
 | `ab_mt.py` | fair interleaved prototype-vs-Verilator A/B by thread count |
 
@@ -41,10 +41,12 @@ simulation and Verilator logs that the design numbers come from.
 ## M3 correctness and A/B
 
 `build_t1.sh` regenerates `out/mt/model_t1` from the tracked g192 EIR and
-builds `out/mt/npc_t1` (`-O3 -std=c++17`), recording both shas in
-`bench/results/mt/t1.build.meta`.  The model is byte-identical to the Stage 4b
-default model (`model.cpp` sha `3fb68096...`); the binary sha is
-`55cdbb1b...`, the published 5.024 s gate build.
+builds the T=1 reference with `-O3 -std=c++17`.  `CXX=clang++` (default) writes
+`out/mt/npc_t1` and `bench/results/mt/t1.build.meta`; `CXX=g++` writes
+`out/mt/npc_t1_gcc` and `t1_gcc.build.meta`; `T1_SKIP_CODEGEN=1` reuses the
+model.  The model source is compiler-independent and must stay
+`model.cpp` sha `3fb68096...` (the script fails otherwise); the clang binary is
+the P6 4.583 s Gate build, gcc is the 5.06 s cross-check.
 
 `check_mt.py` runs the 200k prefix and the full image, compares every G1 field
 and, on a mismatch, bisects with the prototype's max-cycles argument to the
@@ -59,3 +61,11 @@ source bytes.  Runs with `wall/user > 1.15` or `user/wall > T + 0.15` are
 retried; a point whose wall spread exceeds 3% is re-measured as a new
 interleaved batch.  Verilator points are refused unless the build meta/log
 declares the requested `--threads N` and the meta sha matches the binary.
+
+Points can carry a tag, so clang and gcc T=1 (and their T=4 MT builds) can be
+measured in one interleaved run: `--proto clang:1=out/mt/npc_t1 --proto
+gcc:1=out/mt/npc_t1_gcc ...`.  The compiler is read from the matching
+`*.build.meta` (or set with `--compiler TAG=CXX`) and is printed in every
+table; speedups are against the same compiler's T=1.  Published references
+default to clang 4.583 s and gcc 5.063 s (P6), with `--published NAME=SECONDS`
+to override.

@@ -2,12 +2,12 @@
 
 Branch `m3-bench`, worktree `/home/abc/gsim-sv-proto-m3`.  Base was `2b54e60`
 (an early M1 snapshot); this branch now merges `origin/master` (`7970ffd`,
-Stage 4b maskor + g192), `origin/mt-lead` (`MT-PROGRAM.md`) and `m1-design`
-through `0ef63ab` (g192 measurements, corrected Verilator baseline, T=4
-barrier, cross-slice edge cost).
-The only merge conflict was `gen/eir/codegen.py`: resolved by keeping both the
+Stage 4b maskor + g192, then `fd66455` P6 clang baseline), `origin/mt-lead`
+(`MT-PROGRAM.md`) and `m1-design` through `0ef63ab` (g192 measurements,
+corrected Verilator baseline, T=4 barrier, cross-slice edge cost).
+The only code conflict was `gen/eir/codegen.py`: resolved by keeping both the
 Stage 4b `--activation maskor` default and M1's `--profile-mt` measurement
-option.  Regenerating the default model reproduces the Stage 4b artifact
+option.  The P6 merge only conflicted in this status file.  Regenerating the default model reproduces the Stage 4b artifact
 byte-for-byte (below), so the resolution is behaviour-neutral.
 
 The Verilator binaries under `out/mt/verilator/` are copies of M1's corrected
@@ -20,10 +20,10 @@ binary `387dc87b`.
 
 | item | path | state |
 |---|---|---|
-| frozen T=1 reference build | `bench/mt/build_t1.sh` | complete, reproducible |
+| frozen T=1 reference build | `bench/mt/build_t1.sh` | clang (Gate) and gcc (cross-check), source-sha guarded |
 | shared lock/core/timing/golden helpers | `bench/mt/common.py` | complete |
 | 200k prefix + full golden checker with bisection | `bench/mt/check_mt.py` | complete |
-| fair interleaved A/B, JSON + report | `bench/mt/ab_mt.py` | complete |
+| fair interleaved A/B, JSON + report | `bench/mt/ab_mt.py` | tagged points, compiler labels, per-compiler T=1 baselines |
 | self-check raw runs | `bench/results/mt/{check-self-full,ab-self-prefix,ab-self-t1}` | committed |
 | T=1 build meta | `bench/results/mt/t1.build.meta` | committed |
 | tool documentation | `bench/mt/README.md` | updated |
@@ -32,7 +32,11 @@ binary `387dc87b`.
 
 `bench/mt/build_t1.sh` runs codegen with
 `--groups out/eir/npc.groups.g192.json --cap 192 --activation maskor
---dirty-regs`, then `g++ -O3 -std=c++17` with `bench/npc_main.cpp`.
+--dirty-regs`, then `-O3 -std=c++17` with `bench/npc_main.cpp`.  The compiler
+is selected with `CXX`: `clang++` is the default and writes
+`out/mt/npc_t1` / `bench/results/mt/t1.build.meta`; `g++` writes
+`out/mt/npc_t1_gcc` / `t1_gcc.build.meta`.  `T1_SKIP_CODEGEN=1` reuses the
+model, and the script fails unless `model.cpp` is still sha `3fb68096...`.
 
 | item | value |
 |---|---|
@@ -41,54 +45,83 @@ binary `387dc87b`.
 | groups / fields / C / active words | 795 / 5,201 / 40,014 / 100 |
 | `model.cpp` | sha `3fb68096...` (8,971,538 B), identical to Stage 4b `default-model` |
 | `model.h` | sha `c8fdbd92...` (4,782 B), identical to Stage 4b `default-model` |
-| binary | `out/mt/npc_t1` sha `55cdbb1b...` (the published 5.024 s gate build) |
-| `.text` | 1,457,185 B |
+| clang 23.1.5 `-O3` (Gate) | `out/mt/npc_t1` sha `dbec8021...`, `.text` 1,040,743 B |
+| GCC 16.2.1 `-O3` (cross-check) | `out/mt/npc_t1_gcc` sha `55cdbb1b...`, `.text` 1,457,185 B |
+| published clang T=1 | **4.583 s** (P6 gate) |
+| published GCC T=1 | 5.063 s (P6); earlier M3 build measured 5.026 s |
+| GSIM / Verilator T=4 references | 2.870 s / 7.01 s |
+
+Both compilers build the same model source; only the binary and `.text` differ.
+The clang binary's `.text` and RSS match the P6 report exactly (1,040,743 B,
+136,108 KiB).
 
 Golden is unchanged.  g192 + maskor produces byte-identical UART: 200k prefix
 80 B sha `1d40202d...`; full 513 B sha `0a299bbf...`, checksum
 `201d82f4a3363350`, 1,510,403 cycles, PC `0x80003aa6`, code 0, good trap.
 So the g320/Stage 2 golden is also the g192/maskor golden.
 
-## Self-check (2026-12-06, cores 3, `bench.lock`, one simulator at a time)
+## Self-check: clang T=1 (2026-12-06, cores 3, `bench.lock`)
 
 All runs used `flock /home/abc/gsim-probe/bench.lock -c 'taskset -c ...'`.
-The bench lock was held by other MT work during part of the window: recorded
-lock waits were 16.4-16.9 s (prefix/T=1 A/B) and 30.6-42.6 s (full check).
-Wall time is measured from a timestamp written *after* the lock is acquired,
-so those waits do not contaminate the numbers; the wait is reported separately.
+Wall is measured from a timestamp written *after* the lock is acquired, so
+lock waits are reported separately and do not contaminate the numbers.
 
 | check | point | wall s (min/median/max) | user s | RSS KiB | golden |
 |---|---|---|---:|---:|---|
-| `check_mt.py` 200k prefix | T=1 | 0.724 | 0.663 | 136,376 | PASS |
-| `check_mt.py` full | T=1 | 5.022 | 4.965 | 136,512 | PASS |
-| `ab_mt.py`, 2 rounds, prefix | prototype T=1 | 0.723/0.726/0.729 (0.80% spread) | 0.659 | 136,388 | PASS |
-| `ab_mt.py`, 2 rounds, full | prototype T=1 | 5.023/**5.026**/5.029 (0.11%) | 4.967 | 136,512 | PASS |
-| `ab_mt.py`, 2 rounds, full | Verilator T=1 | 12.738/**12.769**/12.801 (0.50%) | 12.703 | 139,264 | PASS |
+| `check_mt.py` 200k prefix | clang T=1 | 0.664 | 0.594 | 135,980 | PASS |
+| `check_mt.py` full | clang T=1 | 4.598 | 4.533 | 136,108 | PASS |
+| `ab_mt.py`, 2 rounds, prefix | clang T=1 | 0.664/0.665/0.667 (0.57%) | 0.607 | 135,942 | PASS |
+| `ab_mt.py`, 2 rounds, full | clang T=1 | 4.610/**4.633**/4.656 (1.00%) | 4.565 | 136,104 | PASS |
+| `ab_mt.py`, 2 rounds, full | gcc T=1 (cross-check) | 5.075/**5.098**/5.122 (0.93%) | 5.035 | 136,456 | PASS |
+| `ab_mt.py`, 2 rounds, full | Verilator T=1 | 12.844/**12.927**/13.011 (1.29%) | 12.829 | 139,268 | PASS |
 
-- T=1 prototype is **5.026 s**, i.e. **1.000x** the published 5.024 s
-  (within 0.04%); the earlier `check_mt` run saw 5.022 s.
-- Verilator T=1 is 12.769 s here vs M1's 12.60-12.70 s; 2.541x relative to
-  the prototype.  This is the same order and the same host state as M1.
-- `wall/user` 1.012 (prototype) and 1.005 (Verilator), both under the 1.15
-  acceptance limit; `user/wall` 0.99, as expected for one thread.
-- RSS 136.5 MB (prototype) and 139.3 MB (Verilator), from `wait4 ru_maxrss`.
-- The 2.6% difference between the 5.026 A/B median and 5.022 single check is
-  host noise; both are within 1% of 5.024.
+- clang T=1 is **4.598-4.633 s** (single clean run 4.598 s, 2-round median
+  4.633 s): **+0.3% to +1.1%** against the 4.583 s P6 gate and **+0.5%**
+  against 4.612 s (the user's independent median).  Same order, well inside
+  run-to-run noise.
+- gcc T=1 is 5.098 s in the same interleaved run (P6 5.063, earlier M3 5.026);
+  the clang/gcc ratio is 1.101x.
+- Verilator T=1 is 12.93 s in this window (M1 12.60-12.70 s, M3 earlier 12.77 s);
+  the host was busier, but the clang-vs-Verilator ratio is 2.79x and the
+  Verilator point passed its own 1.29% variance screen.
+- `wall/user` 1.015 (clang), 1.013 (gcc), 1.008 (Verilator), all under 1.15;
+  `user/wall` 0.99 for all three.
+- The earlier GCC-only self-check (5.026 s, `ab-self-t1` / `check-self-full`)
+  is superseded by the P6 baseline but retained as history.
 
 Self-check conclusions: bench lock, per-T core sets, `taskset`, post-lock
-timing, RSS, golden comparison, variance retry and report generation all
-work.  The failure paths were exercised too: forcing a `cycles` mismatch made
-`check_mt.py` stop on `full.cycles` with exit 2 and `ab_mt.py` stop on the
-first point with exit 2, and the bisection loop was unit-tested on synthetic
-UART data (first divergent cycle found at 510 of 10,000).  Verilator build verification accepts exactly T=1/2/4/8 (declared
+timing, RSS, golden comparison, compiler labelling, variance retry and report
+generation all work.  The failure paths were exercised too: forcing a
+`cycles` mismatch made `check_mt.py` stop on `full.cycles` with exit 2 and
+`ab_mt.py` stop on the first point with exit 2, and the bisection loop was
+unit-tested on synthetic UART data (first divergent cycle found at 510 of
+10,000).  Verilator build verification accepts exactly T=1/2/4/8 (declared
 `--threads` and meta sha match the binaries) and would refuse a mismatched
 build.
 
-**One accident, not used:** a first A/B invocation used the default point set
-and therefore also ran Verilator T=2/4/8 once.  Those artifacts were deleted
-and no number from them is used.  T=8 was visibly contended (147% spread,
-26.6 s median) because cores 9-12 were shared, which is exactly why T=4/T=8
-timings stay deferred to the final isolated window.
+**One accident, not used:** an earlier default A/B invocation ran Verilator
+T=2/4/8 once; those artifacts were deleted and no number from them is used.
+T=8 was visibly contended (147% spread) because cores 9-12 were shared, which
+is why T=4/T=8 timings stay deferred to the final isolated window.
+
+## Final Gate table (to fill when M2 publishes T=4)
+
+The Gate rows are clang for T=1 and both compilers for the M2 T=4 build.
+`vs clang T=1` is relative to 4.583 s (published) or the measured clang T=1;
+`vs Verilator T=4` is relative to 7.01 s; `vs GSIM` is relative to 2.870 s.
+
+| build | compiler | T | wall s | vs clang T=1 | vs Verilator T=4 | vs GSIM |
+|---|---|---:|---:|---:|---:|---:|
+| frozen T=1 (published) | clang 23 `-O3` | 1 | **4.583** | 1.000x | 0.653x | 0.626x |
+| frozen T=1 (M3 self-check) | clang 23 `-O3` | 1 | 4.60-4.63 | 1.000x | 0.653x | 0.626x |
+| frozen T=1 (cross-check) | GCC 16 `-O3` | 1 | 5.06-5.10 | 1.105x | 0.723x | 0.567x |
+| **M2 T=4** | **clang** | 4 | _pending_ | _pending_ | _pending_ | _pending_ |
+| M2 T=4 | gcc | 4 | _pending_ | _pending_ | _pending_ | _pending_ |
+| Verilator | Verilator 5 | 4 | 7.01 | 1.530x | 1.000x | 0.409x |
+| GSIM | GSIM | 1 | 2.870 | 0.626x | 0.409x | 1.000x |
+
+At the previous 2.3 s T=4 target, clang T=4 would be 1.99x vs clang T=1,
+3.05x vs Verilator T=4 and 1.25x vs GSIM (faster than both).
 
 ## Design status at the time of this self-check
 
@@ -110,14 +143,17 @@ Binary/model naming the harness expects:
 
 | T | binary | model dir | cores |
 |---:|---|---|---|
-| 1 | `out/mt/npc_t1` (frozen) and the M2 same-generator T=1 build | `out/mt/model_t1` | `3` |
+| 1 | `out/mt/npc_t1` (clang Gate), `out/mt/npc_t1_gcc` (cross-check), M2 same-generator T=1 builds | `out/mt/model_t1` | `3` |
 | 2 | `out/mt/npc_t2` | `out/mt/model_t2` | `3,4` |
 | 4 | `out/mt/npc_t4` | `out/mt/model_t4` | `3,4,5,8` |
 | 8 | `out/mt/npc_t8` | `out/mt/model_t8` | `3,4,5,8,9,10,11,12` |
 
 M2 may keep its artifacts in `/home/abc/gsim-sv-proto-m2/out/mt/`; M3 will
-pass the real paths with `--proto T=PATH --proto-model T=DIR`, so the names
-above are a convention, not a hard requirement.  The prototype CLI must stay
+pass the real paths with `--proto TAG:T=PATH --proto-model TAG:T=DIR`, so the
+names above are a convention, not a hard requirement.  Tags separate the
+compilers, e.g. `--proto clang:4=/path/npc_t4_clang --proto gcc:4=/path/npc_t4_gcc`;
+the compiler is read from the matching `*.build.meta` (or `--compiler TAG=CXX`)
+and printed in the report.  The prototype CLI must stay
 `<binary> <image> [max-cycles] --uart-out FILE` (the `npc_main.cpp` harness).
 If threads are selected by environment instead of one binary per T, M2 must
 state the variable: the harness supports `--proto-env T=K=V` and `--env K=V`
@@ -137,7 +173,8 @@ target core is not idle within `--idle-timeout` (600 s).
 What M3 needs in M2's `STATUS.md` before the first T=2 run:
 
 1. Paths, source/binary shas, build flags, generator arguments for every T
-   (threads, partition/owner map, block-cyclic K, dirty-reg changes).
+   (threads, partition/owner map, block-cyclic K, dirty-reg changes), for
+   **both clang and gcc** (same model source, `.text` and binary sha differ).
    M1 publishes the owner arrays in `bench/mt/partitions.json` and
    `bench/results/mt/owner_map_t{2,4,8}_k64.json`; M2 must pass the owner
    array, not a K number (M2's run length vs M1's run count differ).
@@ -164,12 +201,14 @@ What M3 needs in M2's `STATUS.md` before the first T=2 run:
    drift (target: within 1% of 5.024 s).
 4. Write the result into `STATUS.md`, commit and notify the lead.  Do not
    start the full A/B until the lead schedules the window.
-5. Full A/B (3 rounds, interleaved, one point at a time): frozen T=1, M2 T=1,
-   prototype T=2, Verilator T=1 and T=2.  T=4/T=8 only in the final isolated
-   window when cores `3,4,5,8` (and `9-12` for T=8) are confirmed idle.
-6. Final gate table: prototype T=1 (published 5.024 s), prototype T=4 (M2),
-   Verilator T=4 (7.01 s), GSIM (2.870 s); report T=4 speedup vs 5.024 and the
-   ratio vs Verilator T=4, plus T=2 scaling and the same-thread table.
+5. Full A/B (3 rounds, interleaved, one point at a time):
+   `clang:1=out/mt/npc_t1`, `gcc:1=out/mt/npc_t1_gcc`, M2 T=2/T=4 in both
+   compilers, and Verilator T=1/2/4.  T=4 uses `3,4,5,8` and only runs in the
+   final isolated window; T=8 stays deferred.
+6. Final gate table: clang T=1 (4.583 s published), clang T=4 (M2), gcc T=4
+   (M2), Verilator T=4 (7.01 s), GSIM (2.870 s); report T=4 speedup vs 4.583
+   (and vs the measured clang T=1), the ratio vs Verilator T=4, and T=2
+   scaling.  Never compare a clang MT build against the gcc T=1 baseline.
 
 ## Known limits / follow-ups
 
