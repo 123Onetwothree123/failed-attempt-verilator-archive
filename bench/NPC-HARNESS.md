@@ -69,4 +69,13 @@ g++ -O3 -std=c++17 -I<generated model dir> \
 ```
 
 The generated model may need `-DGSIM_PROFILE` only for the instrumented
-statistics build; the benchmark build must not define it.
+statistics build; the benchmark build must not define it. In the profile
+build, `model.h` should also expose:
+
+```cpp
+uint64_t profile_groups_checked() const;
+uint64_t profile_groups_active() const;
+uint64_t profile_ops_evaluated() const;
+```
+
+`npc_main.cpp` prints these on halt when compiled with `-DGSIM_PROFILE`.

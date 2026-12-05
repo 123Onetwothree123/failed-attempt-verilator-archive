@@ -2347,3 +2347,1689 @@ lifetime: {'VSTATICI': 19006}
 direction: {'INPUT': 1395, 'OUTPUT': 1485, 'NONE': 16126}
 dtypeName: {'logic': 18944, None: 62}
 > general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+m = d['modulesp'][0]
+# print only CELL statements (truncate each)
+for s in m['stmtsp']:
+    if s.get('type')=='CELL':
+        print(json.dumps(s, indent=1)[:3000])
+        print('====')
+"
+{
+ "type": "CELL",
+ "name": "cpu",
+ "addr": "(NK)",
+ "loc": "e,99998:9,99998:12",
+ "modName": "RISCV",
+ "origName": "cpu",
+ "verilogName": "cpu",
+ "modp": "(OK)",
+ "pinsp": [
+  {
+   "type": "PIN",
+   "name": "clock",
+   "addr": "(PK)",
+   "loc": "e,99999:6,99999:11",
+   "svDotName": true,
+   "modVarp": "(QK)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "clock",
+     "addr": "(RK)",
+     "loc": "e,99999:37,99999:42",
+     "dtypep": "(H)",
+     "access": "RD",
+     "varp": "(G)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "reset",
+   "addr": "(SK)",
+   "loc": "e,100000:6,100000:11",
+   "svDotName": true,
+   "modVarp": "(TK)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "reset",
+     "addr": "(UK)",
+     "loc": "e,100000:37,100000:42",
+     "dtypep": "(H)",
+     "access": "RD",
+     "varp": "(I)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_interrupt",
+   "addr": "(VK)",
+   "loc": "e,100001:6,100001:18",
+   "svDotName": true,
+   "modVarp": "(WK)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "_ram_io_UARTIRQ",
+     "addr": "(XK)",
+     "loc": "e,100001:37,100001:52",
+     "dtypep": "(H)",
+     "access": "RD",
+     "varp": "(UJ)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_UARTIRQ",
+   "addr": "(YK)",
+   "loc": "e,100002:6,100002:16",
+   "svDotName": true,
+   "modVarp": "(ZK)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "_ram_io_UARTIRQ",
+     "addr": "(AL)",
+     "loc": "e,100002:37,100002:52",
+     "dtypep": "(H)",
+     "access": "RD",
+     "varp": "(UJ)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_trap_valid",
+   "addr": "(BL)",
+   "loc": "e,100003:6,100003:19",
+   "svDotName": true,
+   "modVarp": "(CL)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "trap_valid",
+     "addr": "(DL)",
+     "loc": "e,100003:37,100003:47",
+     "dtypep": "(H)",
+     "access": "WR",
+     "varp": "(W)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_trap_PC",
+   "addr": "(EL)",
+   "loc": "e,100004:6,100004:16",
+   "svDotName": true,
+   "modVarp": "(FL)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "trap_pc",
+     "addr": "(GL)",
+     "loc": "e,100004:37,100004:44",
+     "dtypep": "(L)",
+     "access": "WR",
+     "varp": "(X)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_trap_PCHi",
+   "addr": "(HL)",
+   "loc": "e,100005:6,100005:18",
+   "svDotName": true,
+   "modVarp": "(IL)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "trap_pc_hi",
+     "addr": "(JL)",
+     "loc": "e,100005:37,100005:47",
+     "dtypep": "(L)",
+     "access": "WR",
+     "varp": "(Y)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_master_awready",
+   "addr": "(KL)",
+   "loc": "e,100006:6,100006:23",
+   "svDotName": true,
+   "modVarp": "(LL)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "_ram_io_AXI_AW_AWREADY",
+     "addr": "(ML)",
+     "loc": "e,100006:37,100006:59",
+     "dtypep": "(H)",
+     "access": "RD",
+     "varp": "(IJ)"
+    }
+   ]
+  },
+  {
+   "type"
+====
+{
+ "type": "CELL",
+ "name": "ram",
+ "addr": "(OEB)",
+ "loc": "e,100173:23,100173:26",
+ "modName": "riscv32e_npc_AXIRAM",
+ "origName": "ram",
+ "verilogName": "ram",
+ "modp": "(PEB)",
+ "pinsp": [
+  {
+   "type": "PIN",
+   "name": "clock",
+   "addr": "(QEB)",
+   "loc": "e,100174:6,100174:11",
+   "svDotName": true,
+   "modVarp": "(REB)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "clock",
+     "addr": "(SEB)",
+     "loc": "e,100174:26,100174:31",
+     "dtypep": "(H)",
+     "access": "RD",
+     "varp": "(G)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "reset",
+   "addr": "(TEB)",
+   "loc": "e,100175:6,100175:11",
+   "svDotName": true,
+   "modVarp": "(UEB)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "reset",
+     "addr": "(VEB)",
+     "loc": "e,100175:26,100175:31",
+     "dtypep": "(H)",
+     "access": "RD",
+     "varp": "(I)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_AXI_AW_AWID",
+   "addr": "(WEB)",
+   "loc": "e,100176:6,100176:20",
+   "svDotName": true,
+   "modVarp": "(XEB)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "_cpu_io_master_awid",
+     "addr": "(YEB)",
+     "loc": "e,100176:26,100176:45",
+     "dtypep": "(LJ)",
+     "access": "RD",
+     "varp": "(XJ)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_AXI_AW_AWADDR",
+   "addr": "(ZEB)",
+   "loc": "e,100177:6,100177:22",
+   "svDotName": true,
+   "modVarp": "(AFB)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "_cpu_io_master_awaddr",
+     "addr": "(BFB)",
+     "loc": "e,100177:26,100177:47",
+     "dtypep": "(N)",
+     "access": "RD",
+     "varp": "(WJ)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_AXI_AW_AWLEN",
+   "addr": "(CFB)",
+   "loc": "e,100178:6,100178:21",
+   "svDotName": true,
+   "modVarp": "(DFB)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "_cpu_io_master_awlen",
+     "addr": "(EFB)",
+     "loc": "e,100178:26,100178:46",
+     "dtypep": "(Q)",
+     "access": "RD",
+     "varp": "(YJ)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_AXI_AW_AWSIZE",
+   "addr": "(FFB)",
+   "loc": "e,100179:6,100179:22",
+   "svDotName": true,
+   "modVarp": "(GFB)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "_cpu_io_master_awsize",
+     "addr": "(HFB)",
+     "loc": "e,100179:26,100179:47",
+     "dtypep": "(JF)",
+     "access": "RD",
+     "varp": "(ZJ)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_AXI_AW_AWBURST",
+   "addr": "(IFB)",
+   "loc": "e,100180:6,100180:23",
+   "svDotName": true,
+   "modVarp": "(JFB)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "_cpu_io_master_awburst",
+     "addr": "(KFB)",
+     "loc": "e,100180:26,100180:48",
+     "dtypep": "(YC)",
+     "access": "RD",
+     "varp": "(AK)"
+    }
+   ]
+  },
+  {
+   "type": "PIN",
+   "name": "io_AXI_AW_AWVALID",
+   "addr": "(LFB)",
+   "loc": "e,100181:6,100181:23",
+   "svDotName": true,
+   "modVarp": "(MFB)",
+   "exprp": [
+    {
+     "type": "VARREF",
+     "name": "_cpu_io_master_awvalid",
+     "addr": "(NFB)",
+     "loc
+====
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/objflat/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+print('modules:', len(d['modulesp']))
+for i,m in enumerate(d['modulesp'][:5]):
+    print(i, m.get('name'), 'level', m.get('level'))
+# look at a var name in top module
+m0 = d['modulesp'][0]
+names = [s['name'] for s in m0['stmtsp'] if s.get('type')=='VAR'][:20]
+print('top var names sample:', names)
+"
+modules: 3
+0 $root level 1
+1 $unit level 3
+2 __Vconstpool level 3
+top var names sample: ['clock', 'reset', 'ram_init_valid', 'ram_init_index', 'ram_init_data', 'uart_rx_valid', 'uart_rx_data', 'uart_rx_ready', 'uart_tx_valid', 'uart_tx_data', 'uart_print_enable', 'uart_irq', 'trap_valid', 'trap_pc', 'trap_pc_hi', 'debug_gpr_raddr', 'debug_gpr_rdata', 'debug_gpr_rdata_hi', 'debug_gpr_wen', 'debug_gpr_waddr']
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+# Find the Memory var and ARRAYSEL
+for m in d['modulesp']:
+    for s in m.get('stmtsp', []):
+        if s.get('type')=='VAR' and s.get('dtypeName') is None:
+            print('MEMVAR in module', m['name'], json.dumps(s))
+"
+MEMVAR in module RISCV {"type": "VAR", "name": "_RANDOM", "addr": "(PVD)", "loc": "e,96989:18,96989:25", "dtypep": "(QVD)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module riscv32e_npc_AXIRAM {"type": "VAR", "name": "_RANDOM", "addr": "(KFM)", "loc": "e,99691:18,99691:25", "dtypep": "(LFM)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module IFU {"type": "VAR", "name": "_RANDOM", "addr": "(CZM)", "loc": "e,147:18,147:25", "dtypep": "(DZM)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module EXU {"type": "VAR", "name": "_RANDOM", "addr": "(KGS)", "loc": "e,46565:18,46565:25", "dtypep": "(LGS)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module LSU {"type": "VAR", "name": "_RANDOM", "addr": "(TJDB)", "loc": "e,54021:18,54021:25", "dtypep": "(UJDB)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module ICacheReg {"type": "VAR", "name": "_RANDOM", "addr": "(YLSB)", "loc": "e,57888:18,57888:25", "dtypep": "(ZLSB)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module AXI5Arbiter {"type": "VAR", "name": "_RANDOM", "addr": "(GYVB)", "loc": "e,58970:18,58970:25", "dtypep": "(HYVB)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module AXI5Xbar {"type": "VAR", "name": "_RANDOM", "addr": "(IHFC)", "loc": "e,61262:18,61262:25", "dtypep": "(JHFC)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module AXI5CLINTSlave {"type": "VAR", "name": "_RANDOM", "addr": "(CNHC)", "loc": "e,61829:18,61829:25", "dtypep": "(DNHC)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module PLIC {"type": "VAR", "name": "_RANDOM", "addr": "(CJMC)", "loc": "e,62748:18,62748:25", "dtypep": "(DJMC)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module AXI5DMAErrorSlave {"type": "VAR", "name": "_RANDOM", "addr": "(LMNC)", "loc": "e,62920:18,62920:25", "dtypep": "(MMNC)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module BTB {"type": "VAR", "name": "_RANDOM", "addr": "(XHQC)", "loc": "e,63519:18,63519:25", "dtypep": "(YHQC)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module BTB_1 {"type": "VAR", "name": "_RANDOM", "addr": "(FNTC)", "loc": "e,64306:18,64306:25", "dtypep": "(GNTC)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module RAS {"type": "VAR", "name": "_RANDOM", "addr": "(TLUC)", "loc": "e,64633:18,64633:25", "dtypep": "(ULUC)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module MMU {"type": "VAR", "name": "_RANDOM", "addr": "(GAKD)", "loc": "e,92636:18,92636:25", "dtypep": "(HAKD)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module IFUMMU {"type": "VAR", "name": "_RANDOM", "addr": "(BILD)", "loc": "e,93324:18,93324:25", "dtypep": "(CILD)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module LSUMMU {"type": "VAR", "name": "_RANDOM", "addr": "(ASMD)", "loc": "e,93706:18,93706:25", "dtypep": "(BSMD)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module MMURequestArbiter {"type": "VAR", "name": "_RANDOM", "addr": "(WJND)", "loc": "e,93924:18,93924:25", "dtypep": "(XJND)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module PTWToAXI {"type": "VAR", "name": "_RANDOM", "addr": "(SDOD)", "loc": "e,94154:18,94154:25", "dtypep": "(TDOD)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module AXIReadMux {"type": "VAR", "name": "_RANDOM", "addr": "(CUPD)", "loc": "e,94704:18,94704:25", "dtypep": "(DUPD)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module AXI5WidthBridge {"type": "VAR", "name": "_RANDOM", "addr": "(FRUD)", "loc": "e,95579:18,95579:25", "dtypep": "(GRUD)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module AXI5WidthBridge_1 {"type": "VAR", "name": "_RANDOM", "addr": "(EVVD)", "loc": "e,95837:18,95837:25", "dtypep": "(FVVD)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module UART16550 {"type": "VAR", "name": "_RANDOM", "addr": "(XNZD)", "loc": "e,99170:18,99170:25", "dtypep": "(YNZD)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module mem_16777216x64 {"type": "VAR", "name": "Memory", "addr": "(LPZD)", "loc": "e,99285:14,99285:20", "dtypep": "(MPZD)", "origName": "Memory", "verilogName": "Memory", "direction": "NONE", "declDirection": "NONE", "icoMaybeWritten": true, "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module CSR {"type": "VAR", "name": "_RANDOM", "addr": "(ERNE)", "loc": "e,4504:18,4504:25", "dtypep": "(FRNE)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module HardFloatFPU {"type": "VAR", "name": "_RANDOM", "addr": "(CEWE)", "loc": "e,9458:18,9458:25", "dtypep": "(DEWE)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module RingBuffer_2 {"type": "VAR", "name": "_RANDOM", "addr": "(MQXE)", "loc": "e,45872:18,45872:25", "dtypep": "(NQXE)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module DCacheReg {"type": "VAR", "name": "_RANDOM", "addr": "(UXVF)", "loc": "e,51724:18,51724:25", "dtypep": "(VXVF)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module RegisterFile {"type": "VAR", "name": "_RANDOM", "addr": "(DCXF)", "loc": "e,54706:18,54706:25", "dtypep": "(ECXF)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module RegisterFile_1 {"type": "VAR", "name": "_RANDOM", "addr": "(JMYF)", "loc": "e,55142:18,55142:25", "dtypep": "(KMYF)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module Queue16_AXI5RPayload {"type": "VAR", "name": "_RANDOM", "addr": "(EQYF)", "loc": "e,58236:18,58236:25", "dtypep": "(FQYF)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module Queue256_AXI5RPayload {"type": "VAR", "name": "_RANDOM", "addr": "(NUYF)", "loc": "e,58295:18,58295:25", "dtypep": "(OUYF)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module Queue4_AXI5RPayload {"type": "VAR", "name": "_RANDOM", "addr": "(BYYF)", "loc": "e,59195:18,59195:25", "dtypep": "(CYYF)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module mtime {"type": "VAR", "name": "_RANDOM", "addr": "(GBZF)", "loc": "e,61540:18,61540:25", "dtypep": "(HBZF)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module Queue10_MMURequest {"type": "VAR", "name": "_RANDOM", "addr": "(QDKI)", "loc": "e,79518:18,79518:25", "dtypep": "(RDKI)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module TLB {"type": "VAR", "name": "_RANDOM", "addr": "(RFSI)", "loc": "e,81455:18,81455:25", "dtypep": "(SFSI)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module TLB_1 {"type": "VAR", "name": "_RANDOM", "addr": "(VHOJ)", "loc": "e,87145:18,87145:25", "dtypep": "(WHOJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module PTWCluster {"type": "VAR", "name": "_RANDOM", "addr": "(TEPJ)", "loc": "e,88899:18,88899:25", "dtypep": "(UEPJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module Queue1_PTEBusRequest {"type": "VAR", "name": "_RANDOM", "addr": "(HWPJ)", "loc": "e,94011:18,94011:25", "dtypep": "(IWPJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module Queue8_PTEBusResponse {"type": "VAR", "name": "_RANDOM", "addr": "(IAQJ)", "loc": "e,94298:18,94298:25", "dtypep": "(JAQJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module AXI5WidthBridge_Verification_Assert {"type": "VAR", "name": "_RANDOM", "addr": "(PUTJ)", "loc": "e,101749:18,101749:25", "dtypep": "(QUTJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module AXI5WidthBridge_1_Verification_Assert {"type": "VAR", "name": "_RANDOM", "addr": "(ZZUJ)", "loc": "e,102091:18,102091:25", "dtypep": "(AAVJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module MStatus {"type": "VAR", "name": "_RANDOM", "addr": "(JAXJ)", "loc": "e,2356:18,2356:25", "dtypep": "(KAXJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module mtvec {"type": "VAR", "name": "_RANDOM", "addr": "(CCXJ)", "loc": "e,2395:18,2395:25", "dtypep": "(DCXJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module mepc {"type": "VAR", "name": "_RANDOM", "addr": "(XDXJ)", "loc": "e,2440:18,2440:25", "dtypep": "(YDXJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module mcause {"type": "VAR", "name": "_RANDOM", "addr": "(JFXJ)", "loc": "e,2480:18,2480:25", "dtypep": "(KFXJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module mcycle {"type": "VAR", "name": "_RANDOM", "addr": "(TGXJ)", "loc": "e,2522:18,2522:25", "dtypep": "(UGXJ)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module PMU {"type": "VAR", "name": "_RANDOM", "addr": "(JRCK)", "loc": "e,3293:18,3293:25", "dtypep": "(KRCK)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module DIVUnit {"type": "VAR", "name": "_RANDOM", "addr": "(JHKK)", "loc": "e,45571:18,45571:25", "dtypep": "(KHKK)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module RingBuffer_1 {"type": "VAR", "name": "_RANDOM", "addr": "(IQKK)", "loc": "e,45674:18,45674:25", "dtypep": "(JQKK)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module ram_16x71 {"type": "VAR", "name": "Memory", "addr": "(JRKK)", "loc": "e,58168:14,58168:20", "dtypep": "(KRKK)", "origName": "Memory", "verilogName": "Memory", "direction": "NONE", "declDirection": "NONE", "icoMaybeWritten": true, "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module ram_4x71 {"type": "VAR", "name": "Memory", "addr": "(KSKK)", "loc": "e,59127:14,59127:20", "dtypep": "(LSKK)", "origName": "Memory", "verilogName": "Memory", "direction": "NONE", "declDirection": "NONE", "icoMaybeWritten": true, "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module RingBuffer_3 {"type": "VAR", "name": "_RANDOM", "addr": "(MBLK)", "loc": "e,79377:18,79377:25", "dtypep": "(NBLK)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module ram_10x138 {"type": "VAR", "name": "Memory", "addr": "(ICLK)", "loc": "e,79443:15,79443:21", "dtypep": "(JCLK)", "origName": "Memory", "verilogName": "Memory", "direction": "NONE", "declDirection": "NONE", "icoMaybeWritten": true, "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module PTW {"type": "VAR", "name": "_RANDOM", "addr": "(TKNK)", "loc": "e,88161:18,88161:25", "dtypep": "(UKNK)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module PTW_1 {"type": "VAR", "name": "_RANDOM", "addr": "(XVPK)", "loc": "e,88707:18,88707:25", "dtypep": "(YVPK)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module ram_8x37 {"type": "VAR", "name": "Memory", "addr": "(TZPK)", "loc": "e,94235:14,94235:20", "dtypep": "(UZPK)", "origName": "Memory", "verilogName": "Memory", "direction": "NONE", "declDirection": "NONE", "icoMaybeWritten": true, "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module MULWallaceCore {"type": "VAR", "name": "_RANDOM", "addr": "(EILL)", "loc": "e,17855:18,17855:25", "dtypep": "(FILL)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module RingBuffer {"type": "VAR", "name": "_RANDOM", "addr": "(JDJO)", "loc": "e,45264:18,45264:25", "dtypep": "(KDJO)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module DIVRestoringCore {"type": "VAR", "name": "_RANDOM", "addr": "(NQJO)", "loc": "e,45482:18,45482:25", "dtypep": "(OQJO)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module DivSqrtRawFN_small_e8_s24 {"type": "VAR", "name": "_RANDOM", "addr": "(SXMO)", "loc": "e,7848:18,7848:25", "dtypep": "(TXMO)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+MEMVAR in module DivSqrtRawFN_small_e11_s53 {"type": "VAR", "name": "_RANDOM", "addr": "(XYNO)", "loc": "e,8155:18,8155:25", "dtypep": "(YYNO)", "origName": "_RANDOM", "verilogName": "_RANDOM", "direction": "NONE", "declDirection": "NONE", "lifetime": "VSTATICI", "varType": "VAR"}
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+m = d['modulesp'][32]
+print('MODULE', m['name'])
+print(json.dumps(m, indent=1)[:20000])
+"
+MODULE mem_16777216x64
+{
+ "type": "MODULE",
+ "name": "mem_16777216x64",
+ "addr": "(PFM)",
+ "loc": "e,99270:8,99270:23",
+ "origName": "mem_16777216x64",
+ "verilogName": "mem_16777216x64",
+ "level": 3,
+ "depth": 3,
+ "unconnectedDrive": "DEFAULT_FALSE",
+ "lifetime": "NONE",
+ "timeunit": "1ps",
+ "stmtsp": [
+  {
+   "type": "VAR",
+   "name": "R0_addr",
+   "addr": "(RFM)",
+   "loc": "e,99271:17,99271:24",
+   "dtypep": "(ABF)",
+   "origName": "R0_addr",
+   "verilogName": "R0_addr",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "R0_en",
+   "addr": "(WFM)",
+   "loc": "e,99272:17,99272:22",
+   "dtypep": "(H)",
+   "origName": "R0_en",
+   "verilogName": "R0_en",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "R0_clk",
+   "addr": "(EGM)",
+   "loc": "e,99273:17,99273:23",
+   "dtypep": "(H)",
+   "origName": "R0_clk",
+   "verilogName": "R0_clk",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "R0_data",
+   "addr": "(HGM)",
+   "loc": "e,99274:17,99274:24",
+   "dtypep": "(N)",
+   "origName": "R0_data",
+   "verilogName": "R0_data",
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "R1_addr",
+   "addr": "(KGM)",
+   "loc": "e,99275:17,99275:24",
+   "dtypep": "(ABF)",
+   "origName": "R1_addr",
+   "verilogName": "R1_addr",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "R1_en",
+   "addr": "(PGM)",
+   "loc": "e,99276:17,99276:22",
+   "dtypep": "(H)",
+   "origName": "R1_en",
+   "verilogName": "R1_en",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "R1_clk",
+   "addr": "(ZGM)",
+   "loc": "e,99277:17,99277:23",
+   "dtypep": "(H)",
+   "origName": "R1_clk",
+   "verilogName": "R1_clk",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "R1_data",
+   "addr": "(CHM)",
+   "loc": "e,99278:17,99278:24",
+   "dtypep": "(N)",
+   "origName": "R1_data",
+   "verilogName": "R1_data",
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "W0_addr",
+   "addr": "(FHM)",
+   "loc": "e,99279:17,99279:24",
+   "dtypep": "(ABF)",
+   "origName": "W0_addr",
+   "verilogName": "W0_addr",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "W0_en",
+   "addr": "(OHM)",
+   "loc": "e,99280:17,99280:22",
+   "dtypep": "(H)",
+   "origName": "W0_en",
+   "verilogName": "W0_en",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "W0_clk",
+   "addr": "(THM)",
+   "loc": "e,99281:17,99281:23",
+   "dtypep": "(H)",
+   "origName": "W0_clk",
+   "verilogName": "W0_clk",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "W0_data",
+   "addr": "(WHM)",
+   "loc": "e,99282:17,99282:24",
+   "dtypep": "(N)",
+   "origName": "W0_data",
+   "verilogName": "W0_data",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "Memory",
+   "addr": "(LPZD)",
+   "loc": "e,99285:14,99285:20",
+   "dtypep": "(MPZD)",
+   "origName": "Memory",
+   "verilogName": "Memory",
+   "direction": "NONE",
+   "declDirection": "NONE",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "VAR"
+  },
+  {
+   "type": "VAR",
+   "name": "_R0_en_d0",
+   "addr": "(NPZD)",
+   "loc": "e,99286:14,99286:23",
+   "dtypep": "(H)",
+   "origName": "_R0_en_d0",
+   "verilogName": "_R0_en_d0",
+   "direction": "NONE",
+   "declDirection": "NONE",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "VAR",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "_R0_addr_d0",
+   "addr": "(OPZD)",
+   "loc": "e,99287:14,99287:25",
+   "dtypep": "(ABF)",
+   "origName": "_R0_addr_d0",
+   "verilogName": "_R0_addr_d0",
+   "direction": "NONE",
+   "declDirection": "NONE",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "VAR",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(PPZD)",
+   "loc": "e,99288:3,99288:9",
+   "keyword": "always",
+   "sentreep": [
+    {
+     "type": "SENTREE",
+     "addr": "(QPZD)",
+     "loc": "e,99288:10,99288:11",
+     "sensesp": [
+      {
+       "type": "SENITEM",
+       "addr": "(RPZD)",
+       "loc": "e,99288:12,99288:19",
+       "edgeType": "POS",
+       "sensp": [
+        {
+         "type": "VARREF",
+         "name": "R0_clk",
+         "addr": "(SPZD)",
+         "loc": "e,99288:20,99288:26",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(EGM)"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "stmtsp": [
+    {
+     "type": "BEGIN",
+     "addr": "(TPZD)",
+     "loc": "e,99288:28,99288:33",
+     "unnamed": true,
+     "stmtsp": [
+      {
+       "type": "ASSIGNDLY",
+       "addr": "(UPZD)",
+       "loc": "e,99289:15,99289:17",
+       "dtypep": "(H)",
+       "rhsp": [
+        {
+         "type": "VARREF",
+         "name": "R0_en",
+         "addr": "(VPZD)",
+         "loc": "e,99289:18,99289:23",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(WFM)"
+        }
+       ],
+       "lhsp": [
+        {
+         "type": "VARREF",
+         "name": "_R0_en_d0",
+         "addr": "(WPZD)",
+         "loc": "e,99289:5,99289:14",
+         "dtypep": "(H)",
+         "access": "WR",
+         "varp": "(NPZD)"
+        }
+       ]
+      },
+      {
+       "type": "ASSIGNDLY",
+       "addr": "(XPZD)",
+       "loc": "e,99290:17,99290:19",
+       "dtypep": "(ABF)",
+       "rhsp": [
+        {
+         "type": "VARREF",
+         "name": "R0_addr",
+         "addr": "(YPZD)",
+         "loc": "e,99290:20,99290:27",
+         "dtypep": "(ABF)",
+         "access": "RD",
+         "varp": "(RFM)"
+        }
+       ],
+       "lhsp": [
+        {
+         "type": "VARREF",
+         "name": "_R0_addr_d0",
+         "addr": "(ZPZD)",
+         "loc": "e,99290:5,99290:16",
+         "dtypep": "(ABF)",
+         "access": "WR",
+         "varp": "(OPZD)"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "VAR",
+   "name": "_R1_en_d0",
+   "addr": "(AQZD)",
+   "loc": "e,99292:14,99292:23",
+   "dtypep": "(H)",
+   "origName": "_R1_en_d0",
+   "verilogName": "_R1_en_d0",
+   "direction": "NONE",
+   "declDirection": "NONE",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "VAR",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "_R1_addr_d0",
+   "addr": "(BQZD)",
+   "loc": "e,99293:14,99293:25",
+   "dtypep": "(ABF)",
+   "origName": "_R1_addr_d0",
+   "verilogName": "_R1_addr_d0",
+   "direction": "NONE",
+   "declDirection": "NONE",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "VAR",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(CQZD)",
+   "loc": "e,99294:3,99294:9",
+   "keyword": "always",
+   "sentreep": [
+    {
+     "type": "SENTREE",
+     "addr": "(DQZD)",
+     "loc": "e,99294:10,99294:11",
+     "sensesp": [
+      {
+       "type": "SENITEM",
+       "addr": "(EQZD)",
+       "loc": "e,99294:12,99294:19",
+       "edgeType": "POS",
+       "sensp": [
+        {
+         "type": "VARREF",
+         "name": "R1_clk",
+         "addr": "(FQZD)",
+         "loc": "e,99294:20,99294:26",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(ZGM)"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "stmtsp": [
+    {
+     "type": "BEGIN",
+     "addr": "(GQZD)",
+     "loc": "e,99294:28,99294:33",
+     "unnamed": true,
+     "stmtsp": [
+      {
+       "type": "ASSIGNDLY",
+       "addr": "(HQZD)",
+       "loc": "e,99295:15,99295:17",
+       "dtypep": "(H)",
+       "rhsp": [
+        {
+         "type": "VARREF",
+         "name": "R1_en",
+         "addr": "(IQZD)",
+         "loc": "e,99295:18,99295:23",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(PGM)"
+        }
+       ],
+       "lhsp": [
+        {
+         "type": "VARREF",
+         "name": "_R1_en_d0",
+         "addr": "(JQZD)",
+         "loc": "e,99295:5,99295:14",
+         "dtypep": "(H)",
+         "access": "WR",
+         "varp": "(AQZD)"
+        }
+       ]
+      },
+      {
+       "type": "ASSIGNDLY",
+       "addr": "(KQZD)",
+       "loc": "e,99296:17,99296:19",
+       "dtypep": "(ABF)",
+       "rhsp": [
+        {
+         "type": "VARREF",
+         "name": "R1_addr",
+         "addr": "(LQZD)",
+         "loc": "e,99296:20,99296:27",
+         "dtypep": "(ABF)",
+         "access": "RD",
+         "varp": "(KGM)"
+        }
+       ],
+       "lhsp": [
+        {
+         "type": "VARREF",
+         "name": "_R1_addr_d0",
+         "addr": "(MQZD)",
+         "loc": "e,99296:5,99296:16",
+         "dtypep": "(ABF)",
+         "access": "WR",
+         "varp": "(BQZD)"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(NQZD)",
+   "loc": "e,99298:3,99298:9",
+   "keyword": "always",
+   "sentreep": [
+    {
+     "type": "SENTREE",
+     "addr": "(OQZD)",
+     "loc": "e,99298:10,99298:11",
+     "sensesp": [
+      {
+       "type": "SENITEM",
+       "addr": "(PQZD)",
+       "loc": "e,99298:12,99298:19",
+       "edgeType": "POS",
+       "sensp": [
+        {
+         "type": "VARREF",
+         "name": "W0_clk",
+         "addr": "(QQZD)",
+         "loc": "e,99298:20,99298:26",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(THM)"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "stmtsp": [
+    {
+     "type": "BEGIN",
+     "addr": "(RQZD)",
+     "loc": "e,99298:28,99298:33",
+     "unnamed": true,
+     "stmtsp": [
+      {
+       "type": "IF",
+       "addr": "(SQZD)",
+       "loc": "e,99299:5,99299:7",
+       "condp": [
+        {
+         "type": "VARREF",
+         "name": "W0_en",
+         "addr": "(TQZD)",
+         "loc": "e,99299:9,99299:14",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(OHM)"
+        }
+       ],
+       "thensp": [
+        {
+         "type": "ASSIGNDLY",
+         "addr": "(UQZD)",
+         "loc": "e,99300:23,99300:25",
+         "dtypep": "(N)",
+         "rhsp": [
+          {
+           "type": "VARREF",
+           "name": "W0_data",
+           "addr": "(VQZD)",
+           "loc": "e,99300:26,99300:33",
+           "dtypep": "(N)",
+           "access": "RD",
+           "varp": "(WHM)"
+          }
+         ],
+         "lhsp": [
+          {
+           "type": "ARRAYSEL",
+           "addr": "(WQZD)",
+           "loc": "e,99300:13,99300:14",
+           "dtypep": "(N)",
+           "fromp": [
+            {
+             "type": "VARREF",
+             "name": "Memory",
+             "addr": "(XQZD)",
+             "loc": "e,99300:7,99300:13",
+             "dtypep": "(MPZD)",
+             "access": "WR",
+             "varp": "(LPZD)"
+            }
+           ],
+           "bitp": [
+            {
+             "type": "VARREF",
+             "name": "W0_addr",
+             "addr": "(YQZD)",
+             "loc": "e,99300:14,99300:21",
+             "dtypep": "(ABF)",
+             "access": "RD",
+             "varp": "(FHM)"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "VAR",
+   "name": "_RANDOM_MEM",
+   "addr": "(ZQZD)",
+   "loc": "e,99307:16,99307:27",
+   "dtypep": "(N)",
+   "origName": "_RANDOM_MEM",
+   "verilogName": "_RANDOM_MEM",
+   "direction": "NONE",
+   "declDirection": "NONE",
+   "lifetime": "VSTATICI",
+   "varType": "VAR",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "INITIAL",
+   "addr": "(ARZD)",
+   "loc": "e,99308:5,99308:12",
+   "stmtsp": [
+    {
+     "type": "BEGIN",
+     "addr": "(BRZD)",
+     "loc": "e,99308:13,99308:18",
+     "unnamed": true
+    }
+   ]
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(CRZD)",
+   "loc": "e,99328:18,99328:19",
+   "keyword": "cont_assign",
+   "stmtsp": [
+    {
+     "type": "ASSIGNW",
+     "addr": "(DRZD)",
+     "loc": "e,99328:18,99328:19",
+     "dtypep": "(N)",
+     "rhsp": [
+      {
+       "type": "COND",
+       "addr": "(ERZD)",
+       "loc": "e,99328:30,99328:31",
+       "dtypep": "(N)",
+       "condp": [
+        {
+         "type": "VARREF",
+         "name": "_R0_en_d0",
+         "addr": "(FRZD)",
+         "loc": "e,99328:20,99328:29",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(NPZD)"
+        }
+       ],
+       "thenp": [
+        {
+         "type": "ARRAYSEL",
+         "addr": "(GRZD)",
+         "loc": "e,99328:38,99328:39",
+         "dtypep": "(N)",
+         "fromp": [
+          {
+           "type": "VARREF",
+           "name": "Memory",
+           "addr": "(HRZD)",
+           "loc": "e,99328:32,99328:38",
+           "dtypep": "(MPZD)",
+           "access": "RD",
+           "varp": "(LPZD)"
+          }
+         ],
+         "bitp": [
+          {
+           "type": "VARREF",
+           "name": "_R0_addr_d0",
+           "addr": "(IRZD)",
+           "loc": "e,99328:39,99328:50",
+           "dtypep": "(ABF)",
+           "access": "RD",
+           "varp": "(OPZD)"
+          }
+         ]
+        }
+       ],
+       "elsep": [
+        {
+         "type": "CONST",
+         "name": "64'bx",
+         "addr": "(JRZD)",
+         "loc": "e,99328:54,99328:59",
+         "dtypep": "(N)"
+        }
+       ]
+      }
+     ],
+     "lhsp": [
+      {
+       "type": "VARREF",
+       "name": "R0_data",
+       "addr": "(KRZD)",
+       "loc": "e,99328:10,99328:17",
+       "dtypep": "(N)",
+       "access": "WR",
+       "varp": "(HGM)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(LRZD)",
+   "loc": "e,99329:18,99329:19",
+   "keyword": "cont_assign",
+   "stmtsp": [
+    {
+     "type": "ASSIGNW",
+     "addr": "(MRZD)",
+     "loc": "e,99329:18,99329:19",
+     "dtypep": "(N)",
+     "rhsp": [
+      {
+       "type": "COND",
+       "addr": "(NRZD)",
+       "loc": "e,99329:30,99329:31",
+       "dtypep": "(N)",
+       "condp": [
+        {
+         "type": "VARREF",
+         "name": "_R1_en_d0",
+         "addr": "(ORZD)",
+         "loc": "e,99329:20,99329:29",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(AQZD)"
+        }
+       ],
+       "thenp": [
+        {
+         "type": "ARRAYSEL",
+         "addr": "(PRZD)",
+         "loc": "e,99329:38,99329:39",
+         "dtypep": "(N)",
+         "fromp": [
+          {
+           "type": "VARREF",
+           "name": "Memory",
+           "addr": "(QRZD)",
+           "loc": "e,99329:32,99329:38",
+           "dtypep": "(MPZD)",
+           "access": "RD",
+           "varp": "(LPZD)"
+          }
+         ],
+         "bitp": [
+          {
+           "type": "VARREF",
+           "name": "_R1_addr_d0",
+           "addr": "(RRZD)",
+           "loc": "e,99329:39,99329:50",
+           "dtypep": "(ABF)",
+           "access": "RD",
+           "varp": "(BQZD)"
+          }
+         ]
+        }
+       ],
+       "elsep": [
+        {
+         "type": "CONST",
+         "name": "64'bx",
+         "addr": "(SRZD)",
+         "loc": "e,99329:54,99329:59",
+         "dtypep": "(N)"
+        }
+       ]
+      }
+     ],
+     "lhsp": [
+      {
+       "type": "VARREF",
+       "name": "R1_data",
+       "addr": "(TRZD)",
+       "loc": "e,99329:10,99329:17",
+       "dtypep": "(N)",
+       "access": "WR",
+       "varp": "(CHM)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+# find all DISPLAY / STOP / SFORMATF / TIME nodes and print one full example of each
+seen = {}
+def rec(node, path):
+    if isinstance(node, dict):
+        t = node.get('type')
+        if t in ('DISPLAY','STOP','SFORMATF','TIME','VARXREF','CASE','CASEITEM','REPLICATE','REDXOR','DIV','MOD','MODDIV') and t not in seen:
+            seen[t] = (node, path)
+        for k,v in node.items():
+            if k in ('dtypep','varp','modp','modVarp','typep','refDTypep','childDTypep'): continue
+            rec(v, path+'/'+k)
+    elif isinstance(node, list):
+        for x in node: rec(x, path)
+for m in d['modulesp']:
+    rec(m, '')
+for t,(node,path) in seen.items():
+    print('===', t, 'at', path)
+    print(json.dumps(node, indent=1)[:4000])
+"
+=== REPLICATE at /stmtsp/stmtsp/rhsp/lhsp/lhsp
+{
+ "type": "REPLICATE",
+ "addr": "(HXK)",
+ "loc": "e,99445:8,99445:9",
+ "dtypep": "(Q)",
+ "srcp": [
+  {
+   "type": "SEL",
+   "addr": "(IXK)",
+   "loc": "e,99445:16,99445:17",
+   "dtypep": "(H)",
+   "widthConst": 1,
+   "declRange": "[7:0]",
+   "declElWidth": 1,
+   "fromp": [
+    {
+     "type": "VARREF",
+     "name": "wStrobe",
+     "addr": "(JXK)",
+     "loc": "e,99445:9,99445:16",
+     "dtypep": "(Q)",
+     "access": "RD",
+     "varp": "(ITK)"
+    }
+   ],
+   "lsbp": [
+    {
+     "type": "CONST",
+     "name": "3'h7",
+     "addr": "(KXK)",
+     "loc": "e,99445:17,99445:18",
+     "dtypep": "(LXK)"
+    }
+   ]
+  }
+ ],
+ "countp": [
+  {
+   "type": "CONST",
+   "name": "32'sh8",
+   "addr": "(MXK)",
+   "loc": "e,99445:7,99445:8",
+   "dtypep": "(NXK)"
+  }
+ ]
+}
+=== CASE at /stmtsp/stmtsp/stmtsp
+{
+ "type": "CASE",
+ "addr": "(JJL)",
+ "loc": "e,99496:5,99496:10",
+ "caseType": "CASEZ",
+ "exprp": [
+  {
+   "type": "VARREF",
+   "name": "state",
+   "addr": "(KJL)",
+   "loc": "e,99496:12,99496:17",
+   "dtypep": "(JF)",
+   "access": "RD",
+   "varp": "(TPK)"
+  }
+ ],
+ "itemsp": [
+  {
+   "type": "CASEITEM",
+   "addr": "(LJL)",
+   "loc": "e,99497:13,99497:14",
+   "condsp": [
+    {
+     "type": "CONST",
+     "name": "3'h0",
+     "addr": "(MJL)",
+     "loc": "e,99497:7,99497:13",
+     "dtypep": "(JQK)"
+    }
+   ],
+   "stmtsp": [
+    {
+     "type": "ASSIGN",
+     "addr": "(NJL)",
+     "loc": "e,99498:19,99498:20",
+     "dtypep": "(JF)",
+     "rhsp": [
+      {
+       "type": "COND",
+       "addr": "(OJL)",
+       "loc": "e,99499:18,99499:19",
+       "dtypep": "(JF)",
+       "condp": [
+        {
+         "type": "VARREF",
+         "name": "ARFire",
+         "addr": "(PJL)",
+         "loc": "e,99499:11,99499:17",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(ZBL)"
+        }
+       ],
+       "thenp": [
+        {
+         "type": "CONST",
+         "name": "3'h1",
+         "addr": "(QJL)",
+         "loc": "e,99499:20,99499:24",
+         "dtypep": "(JQK)"
+        }
+       ],
+       "elsep": [
+        {
+         "type": "COND",
+         "addr": "(RJL)",
+         "loc": "e,99499:76,99499:77",
+         "dtypep": "(JF)",
+         "condp": [
+          {
+           "type": "AND",
+           "addr": "(SJL)",
+           "loc": "e,99499:48,99499:49",
+           "dtypep": "(H)",
+           "lhsp": [
+            {
+             "type": "OR",
+             "addr": "(TJL)",
+             "loc": "e,99499:38,99499:39",
+             "dtypep": "(H)",
+             "lhsp": [
+              {
+               "type": "VARREF",
+               "name": "AWPending",
+               "addr": "(UJL)",
+               "loc": "e,99499:28,99499:37",
+               "dtypep": "(H)",
+               "access": "RD",
+               "varp": "(KTK)"
+              }
+             ],
+             "rhsp": [
+              {
+               "type": "VARREF",
+               "name": "AWFire",
+               "addr": "(VJL)",
+               "loc": "e,99499:40,99499:46",
+               "dtypep": "(H)",
+               "access": "RD",
+               "varp": "(EBL)"
+              }
+             ]
+            }
+           ],
+           "rhsp": [
+            {
+             "type": "OR",
+             "addr": "(WJL)",
+             "loc": "e,99499:60,99499:61",
+             "dtypep": "(H)",
+             "lhsp": [
+              {
+               "type": "VARREF",
+               "name": "wPending",
+               "addr": "(XJL)",
+               "loc": "e,99499:51,99499:59",
+               "dtypep": "(H)",
+               "access": "RD",
+               "varp": "(LTK)"
+              }
+             ],
+             "rhsp": [
+              {
+               "type": "VARREF",
+               "name": "wCollectFire",
+               "addr": "(YJL)",
+               "loc": "e,99499:62,99499:74",
+               "dtypep": "(H)",
+               "access": "RD",
+               "varp": "(SBL)"
+              }
+             ]
+            }
+           ]
+          }
+         ],
+         "thenp": [
+          {
+           "type": "CONST",
+           "name": "3'h3",
+           "addr": "(ZJL)",
+           "loc": "e,99499:78,99499:82",
+           "dtypep": "(JQK)"
+          }
+         ],
+         "elsep": [
+          {
+           "type": "VARREF",
+           "name": "state",
+           "addr": "(AKL)",
+           "loc": "e,99499:85,99499:90",
+           "dtypep": "(JF)",
+           "access": "RD",
+           "varp": "(TPK)"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "lhsp": [
+      {
+       "type": "VARREF",
+       "name": "casez_tmp",
+       "addr": "(BKL)",
+       "loc": "e,99498:9,99498:18",
+       "dtypep": "(JF)",
+       "access": "WR",
+       "varp": "(YIL)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "CASEITEM",
+   "addr": "(CKL)",
+   "loc": "e,99500:13,99500:14",
+   "condsp": [
+    {
+=== CASEITEM at /stmtsp/stmtsp/stmtsp/itemsp
+{
+ "type": "CASEITEM",
+ "addr": "(LJL)",
+ "loc": "e,99497:13,99497:14",
+ "condsp": [
+  {
+   "type": "CONST",
+   "name": "3'h0",
+   "addr": "(MJL)",
+   "loc": "e,99497:7,99497:13",
+   "dtypep": "(JQK)"
+  }
+ ],
+ "stmtsp": [
+  {
+   "type": "ASSIGN",
+   "addr": "(NJL)",
+   "loc": "e,99498:19,99498:20",
+   "dtypep": "(JF)",
+   "rhsp": [
+    {
+     "type": "COND",
+     "addr": "(OJL)",
+     "loc": "e,99499:18,99499:19",
+     "dtypep": "(JF)",
+     "condp": [
+      {
+       "type": "VARREF",
+       "name": "ARFire",
+       "addr": "(PJL)",
+       "loc": "e,99499:11,99499:17",
+       "dtypep": "(H)",
+       "access": "RD",
+       "varp": "(ZBL)"
+      }
+     ],
+     "thenp": [
+      {
+       "type": "CONST",
+       "name": "3'h1",
+       "addr": "(QJL)",
+       "loc": "e,99499:20,99499:24",
+       "dtypep": "(JQK)"
+      }
+     ],
+     "elsep": [
+      {
+       "type": "COND",
+       "addr": "(RJL)",
+       "loc": "e,99499:76,99499:77",
+       "dtypep": "(JF)",
+       "condp": [
+        {
+         "type": "AND",
+         "addr": "(SJL)",
+         "loc": "e,99499:48,99499:49",
+         "dtypep": "(H)",
+         "lhsp": [
+          {
+           "type": "OR",
+           "addr": "(TJL)",
+           "loc": "e,99499:38,99499:39",
+           "dtypep": "(H)",
+           "lhsp": [
+            {
+             "type": "VARREF",
+             "name": "AWPending",
+             "addr": "(UJL)",
+             "loc": "e,99499:28,99499:37",
+             "dtypep": "(H)",
+             "access": "RD",
+             "varp": "(KTK)"
+            }
+           ],
+           "rhsp": [
+            {
+             "type": "VARREF",
+             "name": "AWFire",
+             "addr": "(VJL)",
+             "loc": "e,99499:40,99499:46",
+             "dtypep": "(H)",
+             "access": "RD",
+             "varp": "(EBL)"
+            }
+           ]
+          }
+         ],
+         "rhsp": [
+          {
+           "type": "OR",
+           "addr": "(WJL)",
+           "loc": "e,99499:60,99499:61",
+           "dtypep": "(H)",
+           "lhsp": [
+            {
+             "type": "VARREF",
+             "name": "wPending",
+             "addr": "(XJL)",
+             "loc": "e,99499:51,99499:59",
+             "dtypep": "(H)",
+             "access": "RD",
+             "varp": "(LTK)"
+            }
+           ],
+           "rhsp": [
+            {
+             "type": "VARREF",
+             "name": "wCollectFire",
+             "addr": "(YJL)",
+             "loc": "e,99499:62,99499:74",
+             "dtypep": "(H)",
+             "access": "RD",
+             "varp": "(SBL)"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "thenp": [
+        {
+         "type": "CONST",
+         "name": "3'h3",
+         "addr": "(ZJL)",
+         "loc": "e,99499:78,99499:82",
+         "dtypep": "(JQK)"
+        }
+       ],
+       "elsep": [
+        {
+         "type": "VARREF",
+         "name": "state",
+         "addr": "(AKL)",
+         "loc": "e,99499:85,99499:90",
+         "dtypep": "(JF)",
+         "access": "RD",
+         "varp": "(TPK)"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "lhsp": [
+    {
+     "type": "VARREF",
+     "name": "casez_tmp",
+     "addr": "(BKL)",
+     "loc": "e,99498:9,99498:18",
+     "dtypep": "(JF)",
+     "access": "WR",
+     "varp": "(YIL)"
+    }
+   ]
+  }
+ ]
+}
+=== VARXREF at /stmtsp/sentreep/sensesp/sensp
+{
+ "type": "VARXREF",
+ "name": "clock",
+ "addr": "(XRZD)",
+ "loc": "e,102152:28,102152:33",
+ "dtypep": "(H)",
+ "dotted": "RISCV",
+ "access": "RD",
+ "varp": "(QK)"
+}
+=== DISPLAY at /stmtsp/stmtsp/stmtsp/thensp/stmtsp/thensp
+{
+ "type": "DISPLAY",
+ "addr": "(KSZD)",
+ "loc": "e,102155:11,102155:17",
+ "displayType": "write",
+ "fmtp": [
+  {
+   "type": "SFORMATF",
+   "name": "[%0t] %%Error: riscv32e_npc_SimTop.sv:102155: Assertion failed in %m: Assertion failed: StageConnect flushCurrent must imply flush\\n\\n",
+   "addr": "(LSZD)",
+   "loc": "e,102155:11,102155:17",
+   "dtypep": "(MSZD)",
+   "hidden": true,
+   "exprsp": [
+    {
+     "type": "TIME",
+     "addr": "(NSZD)",
+     "loc": "e,102155:11,102155:17",
+     "dtypep": "(OSZD)",
+     "timeunit": "1ps"
+    }
+   ],
+   "scopeNamep": [
+    {
+     "type": "SCOPENAME",
+     "addr": "(PSZD)",
+     "loc": "e,102155:11,102155:17",
+     "dtypep": "(OSZD)",
+     "forFormat": true
+    }
+   ]
+  }
+ ]
+}
+=== SFORMATF at /stmtsp/stmtsp/stmtsp/thensp/stmtsp/thensp/fmtp
+{
+ "type": "SFORMATF",
+ "name": "[%0t] %%Error: riscv32e_npc_SimTop.sv:102155: Assertion failed in %m: Assertion failed: StageConnect flushCurrent must imply flush\\n\\n",
+ "addr": "(LSZD)",
+ "loc": "e,102155:11,102155:17",
+ "dtypep": "(MSZD)",
+ "hidden": true,
+ "exprsp": [
+  {
+   "type": "TIME",
+   "addr": "(NSZD)",
+   "loc": "e,102155:11,102155:17",
+   "dtypep": "(OSZD)",
+   "timeunit": "1ps"
+  }
+ ],
+ "scopeNamep": [
+  {
+   "type": "SCOPENAME",
+   "addr": "(PSZD)",
+   "loc": "e,102155:11,102155:17",
+   "dtypep": "(OSZD)",
+   "forFormat": true
+  }
+ ]
+}
+=== TIME at /stmtsp/stmtsp/stmtsp/thensp/stmtsp/thensp/fmtp/exprsp
+{
+ "type": "TIME",
+ "addr": "(NSZD)",
+ "loc": "e,102155:11,102155:17",
+ "dtypep": "(OSZD)",
+ "timeunit": "1ps"
+}
+=== STOP at /stmtsp/stmtsp/stmtsp/thensp/stmtsp/thensp
+{
+ "type": "STOP",
+ "addr": "(QSZD)",
+ "loc": "e,102155:11,102155:17"
+}
+> general · deepseek-v4-pro

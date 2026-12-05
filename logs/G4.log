@@ -838,3 +838,197 @@ void Output::WriteRaw(OutputLevel Level, std::string_view Text)
     WriteImpl(Level, Text, false);
 }
 > general · deepseek-v4.1-flash
+Now I have the semantics references I need. Let me create the docs and directory structure.
+[0m← [0mWrite docs/SUBSET.md
+Created file successfully: docs/SUBSET.md
+[0m← [0mWrite docs/CORRECTNESS.md
+Created file successfully: docs/CORRECTNESS.md
+> general · deepseek-v4.1-flash
+[0m← [0mWrite tests/sv/blocking_nba.sv
+Created file successfully: tests/sv/blocking_nba.sv
+[0m← [0mWrite tests/sv/if_case.sv
+Created file successfully: tests/sv/if_case.sv
+[0m← [0mWrite tests/sv/reset_mux.sv
+Created file successfully: tests/sv/reset_mux.sv
+[0m← [0mWrite tests/sv/arith_signed.sv
+Created file successfully: tests/sv/arith_signed.sv
+[0m← [0mWrite tests/sv/concat_slice.sv
+Created file successfully: tests/sv/concat_slice.sv
+[0m← [0mWrite tests/sv/mem_rw.sv
+Created file successfully: tests/sv/mem_rw.sv
+Now the SV test cases:
+[0m← [0mWrite tests/sv/pipeline.sv
+Created file successfully: tests/sv/pipeline.sv
+[0m← [0mWrite tests/sv/dormant_branch.sv
+Created file successfully: tests/sv/dormant_branch.sv
+> general · deepseek-v4.1-flash
+[0m$ [0mcd /home/abc/gsim-sv-proto-g4 && mkdir -p build/lint && for f in tests/sv/*.sv; do echo "=== $f ==="; flock /home/abc/gsim-probe/build.lock /home/abc/verilator/bin/verilator --lint-only --top-module top -Wno-fatal -Mdir "build/lint/$(basename $f .sv)" "$f" 2>&1 | tail -20; done
+=== tests/sv/arith_signed.sv ===
+	LANGUAGE = (unset),
+	LC_ALL = (unset),
+	LC_CTYPE = (unset),
+	LC_NUMERIC = (unset),
+	LC_COLLATE = (unset),
+	LC_TIME = (unset),
+	LC_MESSAGES = (unset),
+	LC_MONETARY = (unset),
+	LC_ADDRESS = (unset),
+	LC_IDENTIFICATION = (unset),
+	LC_MEASUREMENT = (unset),
+	LC_PAPER = (unset),
+	LC_TELEPHONE = (unset),
+	LC_NAME = (unset),
+	LANG = "en_US.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+- Verilator: Built from 0.029 MB sources in 3 modules, into 0.024 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.005 s (elab=0.000, cvt=0.001, bld=0.000); cpu 0.003 s on 1 threads; allocated 25.035 MB
+=== tests/sv/blocking_nba.sv ===
+	LANGUAGE = (unset),
+	LC_ALL = (unset),
+	LC_CTYPE = (unset),
+	LC_NUMERIC = (unset),
+	LC_COLLATE = (unset),
+	LC_TIME = (unset),
+	LC_MESSAGES = (unset),
+	LC_MONETARY = (unset),
+	LC_ADDRESS = (unset),
+	LC_IDENTIFICATION = (unset),
+	LC_MEASUREMENT = (unset),
+	LC_PAPER = (unset),
+	LC_TELEPHONE = (unset),
+	LC_NAME = (unset),
+	LANG = "en_US.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+- Verilator: Built from 0.029 MB sources in 3 modules, into 0.018 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.003 s (elab=0.000, cvt=0.001, bld=0.000); cpu 0.003 s on 1 threads; allocated 24.586 MB
+=== tests/sv/concat_slice.sv ===
+	LC_MESSAGES = (unset),
+	LC_MONETARY = (unset),
+	LC_ADDRESS = (unset),
+	LC_IDENTIFICATION = (unset),
+	LC_MEASUREMENT = (unset),
+	LC_PAPER = (unset),
+	LC_TELEPHONE = (unset),
+	LC_NAME = (unset),
+	LANG = "en_US.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+%Warning-WIDTHEXPAND: tests/sv/concat_slice.sv:24:17: Bit extraction of var[7:0] requires 3 bit index, not 2 bits.
+                                                    : ... note: In instance 'top'
+   24 |   assign sl  = b[idx +: 4];
+      |                 ^
+                      ... For warning description see https://verilator.org/warn/WIDTHEXPAND?v=5.055
+                      ... Use "/* verilator lint_off WIDTHEXPAND */" and lint_on around source to disable this message.
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+- Verilator: Built from 0.029 MB sources in 3 modules, into 0.024 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.003 s (elab=0.000, cvt=0.001, bld=0.000); cpu 0.003 s on 1 threads; allocated 25.273 MB
+=== tests/sv/dormant_branch.sv ===
+	LANGUAGE = (unset),
+	LC_ALL = (unset),
+	LC_CTYPE = (unset),
+	LC_NUMERIC = (unset),
+	LC_COLLATE = (unset),
+	LC_TIME = (unset),
+	LC_MESSAGES = (unset),
+	LC_MONETARY = (unset),
+	LC_ADDRESS = (unset),
+	LC_IDENTIFICATION = (unset),
+	LC_MEASUREMENT = (unset),
+	LC_PAPER = (unset),
+	LC_TELEPHONE = (unset),
+	LC_NAME = (unset),
+	LANG = "en_US.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+- Verilator: Built from 0.029 MB sources in 3 modules, into 0.020 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.003 s (elab=0.000, cvt=0.001, bld=0.000); cpu 0.003 s on 1 threads; allocated 25.152 MB
+=== tests/sv/if_case.sv ===
+	LANGUAGE = (unset),
+	LC_ALL = (unset),
+	LC_CTYPE = (unset),
+	LC_NUMERIC = (unset),
+	LC_COLLATE = (unset),
+	LC_TIME = (unset),
+	LC_MESSAGES = (unset),
+	LC_MONETARY = (unset),
+	LC_ADDRESS = (unset),
+	LC_IDENTIFICATION = (unset),
+	LC_MEASUREMENT = (unset),
+	LC_PAPER = (unset),
+	LC_TELEPHONE = (unset),
+	LC_NAME = (unset),
+	LANG = "en_US.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+- Verilator: Built from 0.029 MB sources in 3 modules, into 0.022 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.003 s (elab=0.000, cvt=0.001, bld=0.000); cpu 0.003 s on 1 threads; allocated 25.203 MB
+=== tests/sv/mem_rw.sv ===
+	LANGUAGE = (unset),
+	LC_ALL = (unset),
+	LC_CTYPE = (unset),
+	LC_NUMERIC = (unset),
+	LC_COLLATE = (unset),
+	LC_TIME = (unset),
+	LC_MESSAGES = (unset),
+	LC_MONETARY = (unset),
+	LC_ADDRESS = (unset),
+	LC_IDENTIFICATION = (unset),
+	LC_MEASUREMENT = (unset),
+	LC_PAPER = (unset),
+	LC_TELEPHONE = (unset),
+	LC_NAME = (unset),
+	LANG = "en_US.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+- Verilator: Built from 0.029 MB sources in 3 modules, into 0.020 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.003 s (elab=0.000, cvt=0.001, bld=0.000); cpu 0.003 s on 1 threads; allocated 24.941 MB
+=== tests/sv/pipeline.sv ===
+	LANGUAGE = (unset),
+	LC_ALL = (unset),
+	LC_CTYPE = (unset),
+	LC_NUMERIC = (unset),
+	LC_COLLATE = (unset),
+	LC_TIME = (unset),
+	LC_MESSAGES = (unset),
+	LC_MONETARY = (unset),
+	LC_ADDRESS = (unset),
+	LC_IDENTIFICATION = (unset),
+	LC_MEASUREMENT = (unset),
+	LC_PAPER = (unset),
+	LC_TELEPHONE = (unset),
+	LC_NAME = (unset),
+	LANG = "en_US.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+- Verilator: Built from 0.029 MB sources in 3 modules, into 0.018 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.003 s (elab=0.000, cvt=0.001, bld=0.000); cpu 0.003 s on 1 threads; allocated 24.973 MB
+=== tests/sv/reset_mux.sv ===
+	LANGUAGE = (unset),
+	LC_ALL = (unset),
+	LC_CTYPE = (unset),
+	LC_NUMERIC = (unset),
+	LC_COLLATE = (unset),
+	LC_TIME = (unset),
+	LC_MESSAGES = (unset),
+	LC_MONETARY = (unset),
+	LC_ADDRESS = (unset),
+	LC_IDENTIFICATION = (unset),
+	LC_MEASUREMENT = (unset),
+	LC_PAPER = (unset),
+	LC_TELEPHONE = (unset),
+	LC_NAME = (unset),
+	LANG = "en_US.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+- V e r i l a t i o n   R e p o r t: Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+- Verilator: Built from 0.029 MB sources in 3 modules, into 0.018 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.003 s (elab=0.000, cvt=0.001, bld=0.000); cpu 0.003 s on 1 threads; allocated 25.188 MB
+> general · deepseek-v4.1-flash

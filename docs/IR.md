@@ -25,6 +25,9 @@ any Verilator AST. A producer that cannot express a construct must emit an
 
 All ids are dense integers starting at 0. `ops` is topologically sorted: every
 arg id is strictly less than the op id. `vars` and `drivers` are sorted by id.
+Op ids and var ids are separate namespaces; an op id never implicitly refers
+to a var with the same number. `dst`, `var`, `reg`, and `mem` are the only
+places where a var id is used.
 
 ## 2. Variables
 
