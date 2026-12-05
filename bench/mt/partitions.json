@@ -1,6 +1,6 @@
 {
  "n_groups": 795,
- "source": "M1 g192+maskor, 20k replay, pre-elided commit-serial best",
+ "source": "M1 g192+maskor clang, K=64 + widefix; T=2/8 K=64",
  "default": {
   "2": {
    "owner": [
@@ -861,7 +861,7 @@
     0,
     0,
     0,
-    0,
+    2,
     0,
     0,
     0,
@@ -950,7 +950,7 @@
     2,
     2,
     3,
-    3,
+    2,
     3,
     3,
     3,
@@ -1474,7 +1474,7 @@
     1,
     1,
     1,
-    1,
+    2,
     1,
     1,
     1,
@@ -1532,7 +1532,7 @@
     2,
     2,
     2,
-    2,
+    1,
     2,
     2,
     2,
@@ -1602,9 +1602,8 @@
     3,
     3
    ],
-   "rule": "64 contiguous runs, run r -> slice r%4",
-   "speedup_pre_elided": 1.7031373257160436,
-   "wall_pre_elided_s": 2.9498502112199194
+   "rule": "blockcyclic K=64 + widefix (55,668,144->2; 726->1)",
+   "source": "owner_map_t4_k64_widefix.json"
   },
   "8": {
    "owner": [
@@ -3269,7 +3268,7 @@
     0,
     0,
     0,
-    0,
+    2,
     0,
     0,
     0,
@@ -3358,7 +3357,7 @@
     2,
     2,
     3,
-    3,
+    2,
     3,
     3,
     3,
@@ -3882,7 +3881,7 @@
     1,
     1,
     1,
-    1,
+    2,
     1,
     1,
     1,
@@ -3940,7 +3939,7 @@
     2,
     2,
     2,
-    2,
+    1,
     2,
     2,
     2,
@@ -4010,9 +4009,8 @@
     3,
     3
    ],
-   "rule": "64 contiguous runs, run r -> slice r%4",
-   "speedup_pre_elided": 1.7031373257160436,
-   "wall_pre_elided_s": 2.9498502112199194
+   "rule": "blockcyclic K=64 + widefix (55,668,144->2; 726->1)",
+   "source": "owner_map_t4_k64_widefix.json"
   },
   "8": {
    "owner": [
@@ -5677,7 +5675,7 @@
     0,
     0,
     0,
-    0,
+    2,
     0,
     0,
     0,
@@ -5766,7 +5764,7 @@
     2,
     2,
     3,
-    3,
+    2,
     3,
     3,
     3,
@@ -6290,7 +6288,7 @@
     1,
     1,
     1,
-    1,
+    2,
     1,
     1,
     1,
@@ -6348,7 +6346,7 @@
     2,
     2,
     2,
-    2,
+    1,
     2,
     2,
     2,
@@ -6418,9 +6416,8 @@
     3,
     3
    ],
-   "rule": "64 contiguous runs, run r -> slice r%4",
-   "speedup_pre_elided": 1.7031373257160436,
-   "wall_pre_elided_s": 2.9498502112199194
+   "rule": "blockcyclic K=64 + widefix (55,668,144->2; 726->1)",
+   "source": "owner_map_t4_k64_widefix.json"
   },
   "8": {
    "owner": [

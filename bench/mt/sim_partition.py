@@ -36,11 +36,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from trace_active import read_trace  # noqa: E402
 
 WORD = 8
-OP_NS = 0.1394
-PRE_NS = 111.0
-COMMIT_NS = 366.0
-DEFAULT_BARRIER_NS = {"2": 100.0, "4": 215.0, "8": 420.0}
-BASELINE_WALL = 5.024
+OP_NS = 0.1206
+PRE_NS = 101.3
+COMMIT_NS = 334.2
+DEFAULT_BARRIER_NS = {"2": 100.0, "4": 222.0, "8": 420.0}
+BASELINE_WALL = 4.583
 
 
 def word_boundaries(n, t, weights, cap=None, cross=None):
@@ -461,6 +461,8 @@ def main(argv=None) -> int:
     ap.add_argument("--op-ns", type=float, default=None)
     ap.add_argument("--pre-ns", type=float, default=None)
     ap.add_argument("--commit-ns", type=float, default=None)
+    ap.add_argument("--t-values", default="2,4,8")
+    ap.add_argument("--extra-owner", action="append", default=[])
     args = ap.parse_args(argv)
 
     dag = json.loads(args.dag.read_text())
@@ -500,7 +502,8 @@ def main(argv=None) -> int:
             "rule": rule,
         }
 
-    for t in (2, 4, 8):
+    t_values = [int(x) for x in args.t_values.split(",")]
+    for t in t_values:
         ranges, _loads, _ = word_boundaries(n, t, ops.astype(np.float64))
         add_part(f"static_ops_t{t}", t, ranges=ranges, rule="static-ops DP")
         ranges = equal_word_ranges(n, t)
@@ -518,14 +521,21 @@ def main(argv=None) -> int:
                  rule="min cross weight under a 5% active-ops cap")
 
     if args.extended:
-        for t in (2, 4, 8):
-            for k in (8, 16, 24, 32, 48, 64):
+        for t in t_values:
+            for k in (16, 32, 48, 64, 96):
                 add_part(f"blockcyclic_t{t}_k{k}", t,
                          owner=runs_owner(n, t, k),
                          rule=f"{k} contiguous runs, run r -> slice r%{t}")
             add_part(f"stratified_word_t{t}", t,
                      owner=stratified_owner(n, t),
                      rule="activity word w -> slice w%T")
+
+    for path in args.extra_owner:
+        obj = json.loads(Path(path).read_text())
+        owner = obj["owner"]
+        t = int(obj.get("T", 4))
+        add_part("extra_" + Path(path).stem, t, owner=owner,
+                 rule=obj.get("rule", "custom owner"))
 
     program = np.arange(args.first_program_cycle, pre.cycles.size)
     if args.all_cycles:
