@@ -88,15 +88,20 @@ def parse_cores(items: list[str]) -> dict[int, str]:
     return cores
 
 
-def model_source_bytes(path: Path | None) -> dict | None:
+def model_source_size(path: Path | None) -> dict | None:
     if path is None or not path.is_dir():
         return None
-    files = sorted(path.glob("*.cpp"))
-    return {
-        "dir": str(path),
-        "files": len(files),
-        "bytes": sum(item.stat().st_size for item in files),
-    }
+    detail = {"dir": str(path), "cpp_files": 0, "cpp_bytes": 0,
+              "header_files": 0, "header_bytes": 0}
+    for suffix, count_key, bytes_key in (
+        ("*.cpp", "cpp_files", "cpp_bytes"),
+        ("*.h", "header_files", "header_bytes"),
+    ):
+        files = sorted(path.glob(suffix))
+        detail[count_key] = len(files)
+        detail[bytes_key] = sum(item.stat().st_size for item in files)
+    detail["bytes"] = detail["cpp_bytes"] + detail["header_bytes"]
+    return detail
 
 
 def parse_meta(stderr: bytes) -> dict:
@@ -203,7 +208,7 @@ def other_simulators(exclude: set[int]) -> list[str]:
 def wait_quiet(cores: list[int], timeout: float) -> list[str]:
     deadline = time.monotonic() + timeout
     while True:
-        busy = core_busy(cores) + other_simulators({os.getpid()})
+        busy = core_busy(cores)
         if not busy:
             return []
         if time.monotonic() >= deadline:
@@ -220,7 +225,11 @@ def run_locked(
     timeout: float,
     env: dict[str, str] | None = None,
 ) -> dict:
-    inner = shlex.join(["taskset", "-c", cores, *[str(item) for item in argv]])
+    start_path = stdout_path.with_suffix(".start")
+    inner = (
+        f"date +%s.%N > {shlex.quote(str(start_path))}; exec "
+        + shlex.join(["taskset", "-c", cores, *[str(item) for item in argv]])
+    )
     command = ["flock", str(lock), "-c", inner]
     stdout_path.parent.mkdir(parents=True, exist_ok=True)
     child_env = os.environ.copy()
@@ -250,17 +259,82 @@ def run_locked(
                 except ProcessLookupError:
                     pass
             time.sleep(0.02)
-    wall = time.monotonic() - started
+    outer_wall = time.monotonic() - started
     process.returncode = os.waitstatus_to_exitcode(status)
+    started_real = None
+    try:
+        started_real = float(start_path.read_text().strip())
+    except (OSError, ValueError):
+        pass
+    wall = outer_wall
+    if started_real is not None:
+        wall = max(0.0, time.time() - started_real)
     return {
         "command": command,
         "wall_s": wall,
+        "outer_wall_s": outer_wall,
+        "lock_wait_s": max(0.0, outer_wall - wall),
         "user_s": usage.ru_utime if usage else None,
         "sys_s": usage.ru_stime if usage else None,
         "rss_kb": usage.ru_maxrss if usage else None,
         "exit_code": process.returncode,
         "timed_out": timed_out,
     }
+
+
+def run_once(
+    lock: Path,
+    cores: str,
+    binary: Path,
+    image: Path,
+    cycles: int | None,
+    run_dir: Path,
+    timeout: float,
+    env: dict[str, str] | None = None,
+    uart_from_stderr: bool = False,
+) -> dict:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    uart_path = run_dir / "uart.bin"
+    stdout_path = run_dir / "stdout.raw"
+    stderr_path = run_dir / "stderr.raw"
+    argv = [str(binary), str(image)]
+    if cycles is not None:
+        argv.append(str(cycles))
+    if not uart_from_stderr:
+        argv += ["--uart-out", str(uart_path)]
+    raw = run_locked(lock, cores, argv, stdout_path, stderr_path, timeout, env)
+    stderr = stderr_path.read_bytes() if stderr_path.is_file() else b""
+    stdout = stdout_path.read_bytes() if stdout_path.is_file() else b""
+    if uart_from_stderr:
+        uart = stderr
+        marker = b"HIT " in stdout or b"GSIM_PROTO timeout" in stdout
+        meta_blob = stdout if marker else stdout + b"\n" + stderr
+    else:
+        uart = uart_path.read_bytes() if uart_path.is_file() else b""
+        meta_blob = stderr
+    record = {
+        **raw,
+        **parse_meta(meta_blob),
+        "uart_bytes": len(uart),
+        "uart_sha256": sha256_bytes(uart),
+        "uart_checksum": fnv1a64(uart),
+        "uart_path": str(uart_path),
+        "stdout_path": str(stdout_path),
+        "stderr_path": str(stderr_path),
+        "cores": cores,
+        "uart": uart,
+    }
+    record["fields"] = {
+        "trap": record["trap"],
+        "exit_code": record["exit_code"],
+        "halt_pc": record["halt_pc"],
+        "halt_code": record["halt_code"],
+        "cycles": record["cycles"],
+        "uart_bytes": record["uart_bytes"],
+        "uart_sha256": record["uart_sha256"],
+        "uart_checksum": record["uart_checksum"],
+    }
+    return record
 
 
 def text_bytes(binary: Path) -> dict:

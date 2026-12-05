@@ -1,0 +1,221 @@
+{
+  "schema": "gsim-sv-mt-ab-v2-check",
+  "created": "2026-12-05T16:37:53.937066+00:00",
+  "status": "PASS",
+  "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+  "image_sha256": "36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9",
+  "golden": {
+    "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "uart_bytes": 513,
+    "uart_checksum": "201d82f4a3363350",
+    "halt_pc": 2147498662,
+    "halt_code": 0,
+    "cycles": 1510403,
+    "trap": "good",
+    "exit_code": 0
+  },
+  "prefix": {
+    "bytes": 80,
+    "sha256": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+  },
+  "options": {
+    "prefix_cycles": 200000,
+    "skip_prefix": false,
+    "skip_full": false,
+    "bisect": true,
+    "cores": {
+      "1": "3",
+      "2": "3,4",
+      "4": "3,4,5,8",
+      "8": "3,4,5,8,9,10,11,12"
+    },
+    "lock": "/home/abc/gsim-probe/bench.lock"
+  },
+  "bins": [
+    {
+      "thread": 1,
+      "binary": "/home/abc/gsim-sv-proto-m3/out/mt/npc_t1",
+      "binary_sha256": "55cdbb1bcb2b01853c89c2ab00a3a38063c20c70581e9f504254e19f55f100ab",
+      "text": {
+        "elf": "/home/abc/gsim-sv-proto-m3/out/mt/npc_t1",
+        "text_bytes": 1457185,
+        "source": "readelf -S .text Size"
+      },
+      "model_source": null,
+      "prefix": {
+        "phase": "prefix",
+        "run": {
+          "command": [
+            "flock",
+            "/home/abc/gsim-probe/bench.lock",
+            "-c",
+            "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/check-self-full/runs/t1-prefix/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1 /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin 200000 --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/check-self-full/runs/t1-prefix/uart.bin"
+          ],
+          "wall_s": 0.7241740226745605,
+          "outer_wall_s": 31.27879209099774,
+          "lock_wait_s": 30.55461806832318,
+          "user_s": 0.663048,
+          "sys_s": 0.043852999999999996,
+          "rss_kb": 136376,
+          "exit_code": 1,
+          "timed_out": false,
+          "trap": null,
+          "halt_pc": null,
+          "halt_pc_hex": null,
+          "halt_code": null,
+          "cycles": 200000,
+          "timed_out_at": 200000,
+          "uart_bytes": 80,
+          "uart_sha256": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
+          "uart_checksum": "230ece591ef86f64",
+          "uart_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-self-full/runs/t1-prefix/uart.bin",
+          "stdout_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-self-full/runs/t1-prefix/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-self-full/runs/t1-prefix/stderr.raw",
+          "cores": "3",
+          "fields": {
+            "trap": null,
+            "exit_code": 1,
+            "halt_pc": null,
+            "halt_code": null,
+            "cycles": 200000,
+            "uart_bytes": 80,
+            "uart_sha256": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
+            "uart_checksum": "230ece591ef86f64"
+          }
+        },
+        "checks": [
+          {
+            "check": "prefix.uart_bytes",
+            "expected": 80,
+            "observed": 80,
+            "ok": true
+          },
+          {
+            "check": "prefix.uart_exact",
+            "expected": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
+            "observed": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
+            "ok": true
+          },
+          {
+            "check": "prefix.cycles",
+            "expected": 200000,
+            "observed": 200000,
+            "ok": true
+          },
+          {
+            "check": "prefix.exit_allowed",
+            "expected": [
+              0,
+              1
+            ],
+            "observed": 1,
+            "ok": true
+          },
+          {
+            "check": "prefix.no_halt",
+            "expected": null,
+            "observed": null,
+            "ok": true
+          }
+        ],
+        "mismatches": [],
+        "status": "PASS"
+      },
+      "full": {
+        "phase": "full",
+        "run": {
+          "command": [
+            "flock",
+            "/home/abc/gsim-probe/bench.lock",
+            "-c",
+            "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/check-self-full/runs/t1-full/stdout.start; exec taskset -c 3 /home/abc/gsim-sv-proto-m3/out/mt/npc_t1 /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/check-self-full/runs/t1-full/uart.bin"
+          ],
+          "wall_s": 5.022491931915283,
+          "outer_wall_s": 47.5874941170041,
+          "lock_wait_s": 42.565002185088815,
+          "user_s": 4.9653469999999995,
+          "sys_s": 0.047998,
+          "rss_kb": 136512,
+          "exit_code": 0,
+          "timed_out": false,
+          "trap": "good",
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "cycles": 1510403,
+          "timed_out_at": null,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_checksum": "201d82f4a3363350",
+          "uart_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-self-full/runs/t1-full/uart.bin",
+          "stdout_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-self-full/runs/t1-full/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-self-full/runs/t1-full/stderr.raw",
+          "cores": "3",
+          "fields": {
+            "trap": "good",
+            "exit_code": 0,
+            "halt_pc": 2147498662,
+            "halt_code": 0,
+            "cycles": 1510403,
+            "uart_bytes": 513,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_checksum": "201d82f4a3363350"
+          }
+        },
+        "checks": [
+          {
+            "check": "full.trap",
+            "expected": "good",
+            "observed": "good",
+            "ok": true
+          },
+          {
+            "check": "full.exit_code",
+            "expected": 0,
+            "observed": 0,
+            "ok": true
+          },
+          {
+            "check": "full.halt_pc",
+            "expected": 2147498662,
+            "observed": 2147498662,
+            "ok": true
+          },
+          {
+            "check": "full.halt_code",
+            "expected": 0,
+            "observed": 0,
+            "ok": true
+          },
+          {
+            "check": "full.cycles",
+            "expected": 1510403,
+            "observed": 1510403,
+            "ok": true
+          },
+          {
+            "check": "full.uart_bytes",
+            "expected": 513,
+            "observed": 513,
+            "ok": true
+          },
+          {
+            "check": "full.uart_sha256",
+            "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "ok": true
+          },
+          {
+            "check": "full.uart_checksum",
+            "expected": "201d82f4a3363350",
+            "observed": "201d82f4a3363350",
+            "ok": true
+          }
+        ],
+        "mismatches": [],
+        "status": "PASS"
+      },
+      "status": "PASS"
+    }
+  ]
+}
