@@ -346,13 +346,16 @@ class _Model:
                  dirty_regs=False, policy="cost", cse_max_ops=0,
                  settle_words=_WORDS_PER_FUNC, activation="maskor",
                  pass_profile=False, lazy_pre=False, dispatch="chain",
-                 commit_changed=False):
+                 commit_changed=False, profile_mt="none"):
         self.eir = eir
         self.profile = profile
+        self.profile_mt = profile_mt
         self.pass_profile = pass_profile
-        self.lazy_pre = lazy_pre
+        self.lazy_pre = lazy_pre and profile_mt == "none"
         self.dispatch = dispatch
         self.commit_changed = commit_changed
+        if profile_mt != "none" and pass_profile:
+            raise ValueError("profile_mt and pass_profile are exclusive")
         self.inline_enabled = inline
         self.dirty_regs = dirty_regs
         self.policy = policy
@@ -1234,6 +1237,9 @@ class _Emitter:
     def _activate_lines(self, gid, targets):
         same, words = self._activation_masks(gid, targets)
         out = []
+        if self.m.profile_mt != "none":
+            for tg in targets:
+                out.append("mt_edge(%d, %d);" % (gid, tg))
         if same:
             out.append("f |= 0x%02X;" % same)
         for tw in sorted(words):
@@ -1256,6 +1262,11 @@ class _Emitter:
         out = ["%s%s _old = %s[%d];" % (indent, _type_of(c), arr, fi),
                "%s%s[%d] = _n;" % (indent, arr, fi),
                "%suint64_t _t = (uint64_t)(_n != _old);" % indent]
+        if m.profile_mt != "none":
+            out.append("%sif (_t) {" % indent)
+            for tg in targets:
+                out.append("%s  mt_edge(%d, %d);" % (indent, gid, tg))
+            out.append("%s}" % indent)
         if same:
             out.append("%sf |= (uint8_t)(0x%02X & (0 - _t));" % (indent, same))
         if words and m.activation == "hybrid":
@@ -1454,7 +1465,7 @@ class _Emitter:
         add("class GsimModel {")
         add(" public:")
         add("  GsimModel();")
-        if m.pass_profile:
+        if m.pass_profile or m.profile_mt != "none":
             add("  ~GsimModel();")
         add("  void step();")
         add("  uint64_t cycle() const;")
@@ -1483,6 +1494,13 @@ class _Emitter:
             add("  void settle_p(int _phase);")
             for k in range(self._n_chunks()):
                 add("  void settle_pc%d(int _phase);" % k)
+        if m.profile_mt != "none":
+            add("  void mt_open();")
+            add("  void mt_close();")
+            add("  void mt_cycle_begin();")
+            add("  void mt_settle_begin(uint8_t phase);")
+            add("  void mt_settle_end();")
+            add("  void mt_edge(uint16_t src, uint16_t dst);")
         add("")
         for c in m.classes:
             add("  std::array<%s, %d> %s;"
@@ -1516,6 +1534,21 @@ class _Emitter:
                 % (_type_of(m.mem_cls[v["id"]]), m.mem_name[v["id"]]))
         add("  uint64_t cycle_;")
         add("  bool finished_;")
+        if m.profile_mt != "none":
+            add("  FILE* mt_fp_;")
+            add("  bool mt_full_;")
+            add("  uint8_t mt_phase_;")
+            add("  uint8_t mt_seed_[%d];" % m.n_words)
+            add("  uint8_t mt_eval_[%d];" % m.n_words)
+            add("  uint8_t mt_seen_[%d];" % m.n_words)
+            add("  std::vector<uint16_t> mt_edges_;")
+            add("  uint32_t mt_settle_edges_;")
+            add("  uint32_t mt_settle_neval_;")
+            add("  uint64_t mt_settle_ops_;")
+            add("  uint64_t mt_left_total_;")
+            add("  int mt_last_src_;")
+            add("  std::vector<uint64_t> mt_eval_count_;")
+            add("  std::vector<uint32_t> mt_pair_count_;")
         if m.profile:
             add("  uint64_t profile_groups_checked_;")
             add("  uint64_t profile_groups_active_;")
@@ -1589,6 +1622,105 @@ class _Emitter:
         add("")
         add(self.helpers)
         add("")
+
+        if m.profile_mt != "none":
+            add("static const uint16_t mt_ops_[%d] = {%s};"
+                % (m.n_groups,
+                   ", ".join(str(m.group_ops(g)) for g in range(m.n_groups))))
+            add("")
+            add("void GsimModel::mt_open() {")
+            add("  mt_fp_ = nullptr;")
+            add("  mt_full_ = true;")
+            add("  mt_left_total_ = 0;")
+            add("  mt_last_src_ = -1;")
+            add("  mt_eval_count_.assign(%d, 0);" % m.n_groups)
+            add("  mt_pair_count_.assign(%d, 0);" % (m.n_groups * m.n_groups))
+            add("  const char* _p = std::getenv(\"GSIM_MT_TRACE\");")
+            add("  if (_p == nullptr || _p[0] == 0) return;")
+            add("  mt_fp_ = std::fopen(_p, \"wb\");")
+            add("  if (mt_fp_ == nullptr) return;")
+            add("  static char _buf[1 << 20];")
+            add("  std::setvbuf(mt_fp_, _buf, _IOFBF, sizeof(_buf));")
+            add("  const char* _m = std::getenv(\"GSIM_MT_MODE\");")
+            add("  mt_full_ = !(_m != nullptr && _m[0] == 'c');")
+            add("  uint32_t _h[3] = {1u, %du, %du};"
+                % (m.n_groups, m.n_words))
+            add("  std::fwrite(\"GMT1\", 1, 4, mt_fp_);")
+            add("  std::fwrite(_h, sizeof(uint32_t), 3, mt_fp_);")
+            add("  std::fwrite(mt_ops_, sizeof(uint16_t), %d, mt_fp_);"
+                % m.n_groups)
+            add("  uint8_t _f = mt_full_ ? 1 : 0;")
+            add("  std::fwrite(&_f, 1, 1, mt_fp_);")
+            add("}")
+            add("")
+            add("void GsimModel::mt_close() {")
+            add("  if (mt_fp_ == nullptr) return;")
+            add("  std::fwrite(\"TRL1\", 1, 4, mt_fp_);")
+            add("  std::fwrite(&mt_left_total_, 8, 1, mt_fp_);")
+            add("  std::fwrite(mt_eval_count_.data(), 8, %d, mt_fp_);"
+                % m.n_groups)
+            add("  std::fwrite(mt_pair_count_.data(), 4, %d, mt_fp_);"
+                % (m.n_groups * m.n_groups))
+            add("  std::fclose(mt_fp_);")
+            add("  mt_fp_ = nullptr;")
+            add("}")
+            add("")
+            add("GsimModel::~GsimModel() { mt_close(); }")
+            add("")
+            add("void GsimModel::mt_cycle_begin() {")
+            add("  if (mt_fp_ == nullptr) return;")
+            add("  uint32_t _c = (uint32_t)cycle_;")
+            add("  std::fwrite(&_c, 4, 1, mt_fp_);")
+            add("}")
+            add("")
+            add("void GsimModel::mt_settle_begin(uint8_t phase) {")
+            add("  if (mt_fp_ == nullptr) return;")
+            add("  mt_phase_ = phase;")
+            add("  std::memcpy(mt_seed_, active_.data(), %d);" % m.n_words)
+            add("  std::memset(mt_eval_, 0, %d);" % m.n_words)
+            add("  std::memset(mt_seen_, 0, %d);" % m.n_words)
+            add("  mt_last_src_ = -1;")
+            add("  mt_settle_edges_ = 0;")
+            add("  mt_settle_neval_ = 0;")
+            add("  mt_settle_ops_ = 0;")
+            add("  mt_edges_.clear();")
+            add("}")
+            add("")
+            add("void GsimModel::mt_edge(uint16_t src, uint16_t dst) {")
+            add("  if (mt_fp_ == nullptr) return;")
+            add("  if ((int)src != mt_last_src_) {")
+            add("    std::memset(mt_seen_, 0, %d);" % m.n_words)
+            add("    mt_last_src_ = (int)src;")
+            add("  }")
+            add("  uint8_t _b = (uint8_t)(1u << (dst & 7));")
+            add("  if (mt_seen_[dst >> 3] & _b) return;")
+            add("  mt_seen_[dst >> 3] |= _b;")
+            add("  mt_settle_edges_++;")
+            add("  mt_pair_count_[(size_t)src * %d + dst]++;" % m.n_groups)
+            add("  if (mt_full_) { mt_edges_.push_back(src);")
+            add("    mt_edges_.push_back(dst); }")
+            add("}")
+            add("")
+            add("void GsimModel::mt_settle_end() {")
+            add("  if (mt_fp_ == nullptr) return;")
+            add("  uint32_t _left = 0;")
+            add("  for (int _w = 0; _w < %d; ++_w)" % m.n_words)
+            add("    _left += active_[_w] != 0;")
+            add("  mt_left_total_ += _left;")
+            add("  std::fwrite(&mt_phase_, 1, 1, mt_fp_);")
+            add("  std::fwrite(&mt_settle_edges_, 4, 1, mt_fp_);")
+            add("  std::fwrite(&mt_settle_neval_, 4, 1, mt_fp_);")
+            add("  std::fwrite(&_left, 4, 1, mt_fp_);")
+            add("  std::fwrite(&mt_settle_ops_, 8, 1, mt_fp_);")
+            add("  if (mt_full_) {")
+            add("    std::fwrite(mt_seed_, 1, %d, mt_fp_);" % m.n_words)
+            add("    std::fwrite(mt_eval_, 1, %d, mt_fp_);" % m.n_words)
+            add("    if (mt_settle_edges_)")
+            add("      std::fwrite(mt_edges_.data(), 2, mt_edges_.size(), "
+                "mt_fp_);")
+            add("  }")
+            add("}")
+            add("")
 
         for k in range(self._n_chunks()):
             start = k * m.settle_words
@@ -1664,6 +1796,12 @@ class _Emitter:
                         elif m.profile:
                             add("        profile_groups_active_++; "
                                 "profile_ops_evaluated_ += %d;" % ops)
+                        if m.profile_mt != "none":
+                            add("        mt_eval_[%d] |= 0x%02X;"
+                                % (w, 1 << b))
+                            add("        mt_eval_count_[%d]++;" % gid)
+                            add("        mt_settle_neval_++;")
+                            add("        mt_settle_ops_ += mt_ops_[%d];" % gid)
                         for ln in body:
                             add("        " + ln)
                         add("      } break;")
@@ -1690,6 +1828,12 @@ class _Emitter:
                         elif m.profile:
                             add("        profile_groups_active_++; "
                                 "profile_ops_evaluated_ += %d;" % ops)
+                        if m.profile_mt != "none":
+                            add("        mt_eval_[%d] |= 0x%02X;"
+                                % (w, 1 << b))
+                            add("        mt_eval_count_[%d]++;" % gid)
+                            add("        mt_settle_neval_++;")
+                            add("        mt_settle_ops_ += mt_ops_[%d];" % gid)
                         for ln in body:
                             add("        " + ln)
                         add("      } goto J%d_next;" % w)
@@ -1711,6 +1855,12 @@ class _Emitter:
                                 % (1 << b, ops))
                         else:
                             add("    if (f & 0x%02X) {" % (1 << b))
+                        if m.profile_mt != "none":
+                            add("      mt_eval_[%d] |= 0x%02X;"
+                                % (w, 1 << b))
+                            add("      mt_eval_count_[%d]++;" % gid)
+                            add("      mt_settle_neval_++;")
+                            add("      mt_settle_ops_ += mt_ops_[%d];" % gid)
                         for ln in body:
                             add("      " + ln)
                         add("    }")
@@ -1825,23 +1975,33 @@ class _Emitter:
         add("")
 
         add("void GsimModel::step() {")
-        if m.lazy_pre:
-            add("  if (in_dirty_) { in_dirty_ = false; settle(); }")
-        if m.pass_profile:
-            add("  pp_steps_++;")
-            if not m.lazy_pre:
-                add("  settle_p(0);")
+        if m.profile_mt != "none":
+            add("  mt_cycle_begin();")
+            if m.lazy_pre:
+                add("  if (in_dirty_) { in_dirty_ = false; "
+                    "mt_settle_begin(0); settle(); mt_settle_end(); }")
+            else:
+                add("  mt_settle_begin(0); settle(); mt_settle_end();")
             add("  commit();")
-            add("  settle_p(1);")
-            add("  { uint64_t _lw = 0;")
-            for w in range(m.n_words):
-                add("    _lw += (active_[%d] != 0);" % w)
-            add("    pp_left_words_ += _lw; }")
+            add("  mt_settle_begin(1); settle(); mt_settle_end();")
         else:
-            if not m.lazy_pre:
+            if m.lazy_pre:
+                add("  if (in_dirty_) { in_dirty_ = false; settle(); }")
+            if m.pass_profile:
+                add("  pp_steps_++;")
+                if not m.lazy_pre:
+                    add("  settle_p(0);")
+                add("  commit();")
+                add("  settle_p(1);")
+                add("  { uint64_t _lw = 0;")
+                for w in range(m.n_words):
+                    add("    _lw += (active_[%d] != 0);" % w)
+                add("    pp_left_words_ += _lw; }")
+            else:
+                if not m.lazy_pre:
+                    add("  settle();")
+                add("  commit();")
                 add("  settle();")
-            add("  commit();")
-            add("  settle();")
         add("  cycle_++;")
         add("}")
         add("")
@@ -1912,6 +2072,8 @@ class _Emitter:
             add("  pp_gcount_.fill(0);")
             add("  pp_fhist_.fill(0);")
             add("  pp_bitfreq_.fill(0);")
+        if m.profile_mt != "none":
+            add("  mt_open();")
         add("}")
         add("")
 
@@ -2161,7 +2323,7 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
              settle_words=_WORDS_PER_FUNC, activation="maskor",
              pass_profile=False, lazy_pre=False, dispatch="chain",
-             group_heat=None, commit_changed=False):
+             group_heat=None, commit_changed=False, profile_mt="none"):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
@@ -2175,7 +2337,7 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
                    cse_max_ops=cse_max_ops, settle_words=settle_words,
                    activation=activation, pass_profile=pass_profile,
                    lazy_pre=lazy_pre, dispatch=dispatch,
-                   commit_changed=commit_changed)
+                   commit_changed=commit_changed, profile_mt=profile_mt)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -2201,6 +2363,8 @@ def main(argv=None):
                    default="chain")
     p.add_argument("--group-heat", default=None)
     p.add_argument("--commit-changed", action="store_true")
+    p.add_argument("--profile-mt", choices=("none", "full", "count"),
+                   default="none")
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
@@ -2211,7 +2375,8 @@ def main(argv=None):
                      pass_profile=args.pass_profile,
                      lazy_pre=args.lazy_pre, dispatch=args.dispatch,
                      group_heat=args.group_heat,
-                     commit_changed=args.commit_changed)
+                     commit_changed=args.commit_changed,
+                     profile_mt=args.profile_mt)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
