@@ -26,7 +26,8 @@ Updated: 2026-12-05.
 - `python3 ir/tests/run_tests.py` on main: 11/11 PASS, including
   `blocking_nba` and `wide`.
 - Full G1+G2+G4 integrated path on main:
-  `run_diff.py` with `G4_G1_EXTRACTOR`/`G4_G2_PKG` -> 13/13 PASS.
+  `run_diff.py` with `G4_G1_EXTRACTOR`/`G4_G2_PKG` -> 13/13 PASS at cap 35
+  and 13/13 PASS at cap 1 (off/on integrated).
 - `check_unsupported.py` -> 5/5 PASS (async reset, dynamic lvalue, latch,
   negedge, timing).
 - NPC IR remains 163,621 ops / 0 unsupported; M2-pruned 137,836 ops /
