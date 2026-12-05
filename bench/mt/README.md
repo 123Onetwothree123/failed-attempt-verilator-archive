@@ -136,3 +136,11 @@ flock /home/abc/gsim-probe/build.lock bash -c '
 T=8 is a correctness-only single run:
 `python3 bench/mt/check_mt.py --bin 8=PATH` (prefix + full once, eight
 dedicated cores); no 3-round T=8 timing.
+
+## Synthetic independent-bank benchmark (M4)
+
+`bench/mt/synth/` is a separate, synthetic scaling test: 32 independent clocked
+banks with no cross-bank edges, one group per bank (or g192 groups on bank
+boundaries) and contiguous owner maps.  It isolates the MT execution model from
+the NPC's dependency graph.  `bench/mt/synth/run.py` builds, checks bit-identical
+outputs and times T=1/2/4/8; `SYNTH-MT.md` has the design and results.
