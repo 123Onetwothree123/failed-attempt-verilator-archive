@@ -2,8 +2,9 @@
 
 Branch `m3-bench`, worktree `/home/abc/gsim-sv-proto-m3`.  Base was `2b54e60`
 (an early M1 snapshot); this branch now merges `origin/master` (`7970ffd`,
-Stage 4b maskor + g192), `origin/mt-lead` (`MT-PROGRAM.md`) and the final
-`m1-design` (`4418caa`, corrected Verilator MT baseline and barrier data).
+Stage 4b maskor + g192), `origin/mt-lead` (`MT-PROGRAM.md`) and `m1-design`
+through `0ef63ab` (g192 measurements, corrected Verilator baseline, T=4
+barrier, cross-slice edge cost).
 The only merge conflict was `gen/eir/codegen.py`: resolved by keeping both the
 Stage 4b `--activation maskor` default and M1's `--profile-mt` measurement
 option.  Regenerating the default model reproduces the Stage 4b artifact
@@ -86,6 +87,20 @@ and no number from them is used.  T=8 was visibly contended (147% spread,
 26.6 s median) because cores 9-12 were shared, which is exactly why T=4/T=8
 timings stay deferred to the final isolated window.
 
+## Design status at the time of this self-check
+
+M1's current numbers are `MT-DESIGN.md` section 0 (g192, maskor).  Two results
+matter to M3's plan:
+
+- T=4 barrier on dedicated cores 3,4,5,8 is **215.2 ns** (measured, not
+  extrapolated); Verilator T=4 stays 7.01 s.
+- M1's cross-slice edge microbench (`bench/mt/cross_edge_bench.cpp`) measured
+  6.4-14.7 ns per cross-slice edge, which adds 1.7-3.9 s over the full image
+  and invalidates the earlier 1.70x/1.98x block-cyclic prediction (corrected
+  T=4: 1.08x serial / 1.18x with a 4-way commit in the best case, slower than
+  T=1 in the four-thread steady state).  M2's direction after this correction
+  belongs to the lead; M3's correctness and A/B interface below is unchanged.
+
 ## Interfaces for M2
 
 Binary/model naming the harness expects:
@@ -120,6 +135,9 @@ What M3 needs in M2's `STATUS.md` before the first T=2 run:
 
 1. Paths, source/binary shas, build flags, generator arguments for every T
    (threads, partition/owner map, block-cyclic K, dirty-reg changes).
+   M1 publishes the owner arrays in `bench/mt/partitions.json` and
+   `bench/results/mt/owner_map_t{2,4,8}_k64.json`; M2 must pass the owner
+   array, not a K number (M2's run length vs M1's run count differ).
 2. Measured settle pass distribution per phase (1 / 2 / 3+ passes) on the
    200k prefix and, if available, the full image.
 3. Barrier cost measured per T on the dedicated core set (not extrapolated),

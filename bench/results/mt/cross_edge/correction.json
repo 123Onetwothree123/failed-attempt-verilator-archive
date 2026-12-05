@@ -1,0 +1,41 @@
+{
+ "pair_cross_ns": 6.442,
+ "pair_same_ns": 6.391,
+ "local_ns": 11.011,
+ "four_spread_ns": 14.656,
+ "four_hot_ns": 9.875,
+ "four_spread_phase_us": 2.579,
+ "four_hot_phase_us": 1.738,
+ "edges_per_phase": 174.8,
+ "phases": 1514230.0,
+ "base_pre_c1_s": 2.95,
+ "base_pre_c4_s": 2.533,
+ "t1_wall_s": 5.019,
+ "pair_cross_correction": {
+  "extra_s": 1.705,
+  "wall_pre_c1_s": 4.655,
+  "wall_pre_c4_s": 4.238,
+  "speedup_c1": 1.078,
+  "speedup_c4": 1.184,
+  "g2_c1": false,
+  "g2_c4": false
+ },
+ "four_spread_correction": {
+  "extra_s": 3.879,
+  "wall_pre_c1_s": 6.829,
+  "wall_pre_c4_s": 6.412,
+  "speedup_c1": 0.735,
+  "speedup_c4": 0.783,
+  "g2_c1": false,
+  "g2_c4": false
+ },
+ "four_hot_correction": {
+  "extra_s": 2.614,
+  "wall_pre_c1_s": 5.564,
+  "wall_pre_c4_s": 5.147,
+  "speedup_c1": 0.902,
+  "speedup_c4": 0.975,
+  "g2_c1": false,
+  "g2_c4": false
+ }
+}

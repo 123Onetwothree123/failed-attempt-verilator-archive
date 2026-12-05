@@ -18,12 +18,19 @@ def main(argv=None) -> int:
                     default=Path("bench/results/mt"))
     args = ap.parse_args(argv)
     root = args.root
-    dag = load(root / "dag.json")
+    dag = load(root / "dag_g192.json") if (
+        root / "dag_g192.json").is_file() else load(root / "dag.json")
     sim = load(root / "partition_sim.json")
-    pre = load(root / "trace_summary_prefix.json")
-    full = load(root / "trace_summary_full.json")
-    fields = load(root / "partition_fields.json") if (
-        root / "partition_fields.json").is_file() else {}
+    pre = load(root / "trace_summary_g192_prefix.json") if (
+        root / "trace_summary_g192_prefix.json").is_file() else load(
+        root / "trace_summary_prefix.json")
+    full = load(root / "trace_summary_g192_full.json") if (
+        root / "trace_summary_g192_full.json").is_file() else load(
+        root / "trace_summary_full.json")
+    fields = load(root / "partition_fields_g192.json") if (
+        root / "partition_fields_g192.json").is_file() else (
+        load(root / "partition_fields.json") if (
+            root / "partition_fields.json").is_file() else {})
 
     print("# M1 measurement tables\n")
     print("## Settle phases (full image)\n")
