@@ -1,0 +1,298 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "verilator": {
+    "tag": "r0-verilator-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 12.766541488999792,
+    "cpu_s": 12.76334,
+    "ratio": 1.0002508347344654,
+    "rss_kib": 139176,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r0-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 2.899306972998602,
+    "cpu_s": 2.891665,
+    "ratio": 1.0026427587561497,
+    "rss_kib": 37564,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "attempt": 0
+   },
+   "baseline": {
+    "tag": "r0-baseline-a0",
+    "binary": "out/p6/A/gcc-o3/npc",
+    "wall_s": 5.35112721400219,
+    "cpu_s": 5.320999,
+    "ratio": 1.005662134873957,
+    "rss_kib": 136308,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r0-candidate-a1",
+    "binary": "out/p6/A/clang-o3/npc",
+    "wall_s": 4.711169931993936,
+    "cpu_s": 4.710607,
+    "ratio": 1.0001195030691237,
+    "rss_kib": 135924,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 1
+   }
+  },
+  {
+   "round": 1,
+   "verilator": {
+    "tag": "r1-verilator-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 12.818227853997087,
+    "cpu_s": 12.813102,
+    "ratio": 1.0004000478570363,
+    "rss_kib": 139224,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r1-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 2.854662203004409,
+    "cpu_s": 2.847896,
+    "ratio": 1.002375860285772,
+    "rss_kib": 37492,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "attempt": 0
+   },
+   "baseline": {
+    "tag": "r1-baseline-a0",
+    "binary": "out/p6/A/gcc-o3/npc",
+    "wall_s": 5.290482600001269,
+    "cpu_s": 5.285696,
+    "ratio": 1.0009055761060168,
+    "rss_kib": 136368,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r1-candidate-a0",
+    "binary": "out/p6/A/clang-o3/npc",
+    "wall_s": 4.731840710999677,
+    "cpu_s": 4.727871,
+    "ratio": 1.0008396402946858,
+    "rss_kib": 135896,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "verilator": {
+    "tag": "r2-verilator-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 12.772554834002221,
+    "cpu_s": 12.764679999999998,
+    "ratio": 1.0006169237303422,
+    "rss_kib": 139328,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r2-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 2.8704221999942092,
+    "cpu_s": 2.868434,
+    "ratio": 1.000693130814308,
+    "rss_kib": 37560,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "attempt": 0
+   },
+   "baseline": {
+    "tag": "r2-baseline-a0",
+    "binary": "out/p6/A/gcc-o3/npc",
+    "wall_s": 5.301570723000623,
+    "cpu_s": 5.29857,
+    "ratio": 1.000566326952484,
+    "rss_kib": 136328,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r2-candidate-a0",
+    "binary": "out/p6/A/clang-o3/npc",
+    "wall_s": 4.75520810099988,
+    "cpu_s": 4.753233,
+    "ratio": 1.0004155279153957,
+    "rss_kib": 135924,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 3,
+   "verilator": {
+    "tag": "r3-verilator-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 12.759919591000653,
+    "cpu_s": 12.756451,
+    "ratio": 1.0002719087778138,
+    "rss_kib": 139316,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r3-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 2.8763069749984425,
+    "cpu_s": 2.875753,
+    "ratio": 1.0001926365019675,
+    "rss_kib": 37480,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "attempt": 0
+   },
+   "baseline": {
+    "tag": "r3-baseline-a0",
+    "binary": "out/p6/A/gcc-o3/npc",
+    "wall_s": 5.253532921997248,
+    "cpu_s": 5.250678,
+    "ratio": 1.0005437244480138,
+    "rss_kib": 136392,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r3-candidate-a0",
+    "binary": "out/p6/A/clang-o3/npc",
+    "wall_s": 4.779026363998128,
+    "cpu_s": 4.777154,
+    "ratio": 1.000391941310271,
+    "rss_kib": 135924,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 4,
+   "verilator": {
+    "tag": "r4-verilator-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 12.727828286995646,
+    "cpu_s": 12.724901999999998,
+    "ratio": 1.0002299653856388,
+    "rss_kib": 139228,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r4-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 2.8629627270056517,
+    "cpu_s": 2.861253,
+    "ratio": 1.0005975448538287,
+    "rss_kib": 37552,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "attempt": 0
+   },
+   "baseline": {
+    "tag": "r4-baseline-a0",
+    "binary": "out/p6/A/gcc-o3/npc",
+    "wall_s": 5.303241543995682,
+    "cpu_s": 5.294334,
+    "ratio": 1.0016824673312417,
+    "rss_kib": 136396,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r4-candidate-a0",
+    "binary": "out/p6/A/clang-o3/npc",
+    "wall_s": 4.740334376001556,
+    "cpu_s": 4.720979,
+    "ratio": 1.0040998648800505,
+    "rss_kib": 135924,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "9",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "verilator": {
+  "median_s": 12.766541488999792,
+  "min_s": 12.727828286995646,
+  "max_s": 12.818227853997087,
+  "rss_kib": 139328,
+  "all_ok": true,
+  "isolated": true
+ },
+ "gsim": {
+  "median_s": 2.8704221999942092,
+  "min_s": 2.854662203004409,
+  "max_s": 2.899306972998602,
+  "rss_kib": 37564,
+  "all_ok": true,
+  "isolated": true
+ },
+ "baseline": {
+  "median_s": 5.301570723000623,
+  "min_s": 5.253532921997248,
+  "max_s": 5.35112721400219,
+  "rss_kib": 136396,
+  "all_ok": true,
+  "isolated": true
+ },
+ "candidate": {
+  "median_s": 4.740334376001556,
+  "min_s": 4.711169931993936,
+  "max_s": 4.779026363998128,
+  "rss_kib": 135924,
+  "all_ok": true,
+  "isolated": true
+ },
+ "speedup_median": 1.118060163712394,
+ "gain_pct": 10.58622767332271,
+ "vs_verilator": 2.6931731975768964,
+ "vs_gsim": 0.6055315875027772,
+ "status": "PASS"
+}
