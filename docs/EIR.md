@@ -284,7 +284,10 @@ order, then output aliases in `(driver op id, var id)` order.
 `stats.represented_ops` equals `stats.v1_ops`; `stats.F` is the number of
 primitive op instances in all trees, and
 `stats.extra_inline_instances = F - v1_pure_ops` is the number of recomputed
-instances created by multi-use inlining.
+instances created by multi-use inlining. If `stats` contains the count keys
+`M`, `M_comb`, `M_state`, `R`, or `M_sink`, the validator requires them to
+match the arrays; optimizer passes that change nodes/sinks must refresh or
+drop those keys.
 
 ## 11. Flatten details (`gen/eir/flatten.py`)
 

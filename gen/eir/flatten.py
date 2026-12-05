@@ -265,3 +265,26 @@ def write(path, eir):
         json.dump(doc, handle, separators=(",", ":"))
         handle.write("\n")
     return doc
+
+
+def main(argv=None):
+    import argparse
+    import sys
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--eir", required=True)
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    eir = schema.load(args.eir)
+    doc = write(args.out, eir)
+    if not args.quiet:
+        print("v1 IR %s: %d ops, %d vars, %d drivers"
+              % (args.out, len(doc["ops"]), len(doc["vars"]),
+                 len(doc["drivers"])))
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())
