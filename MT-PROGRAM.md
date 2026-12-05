@@ -21,14 +21,15 @@ Baseline (2026-12-06, master `7970ffd`, Stage 4b maskor default + g192):
 | T=1 GCC `-O3` (cross-check) | 5.063 | 2.52x | 1,510,403 | golden |
 | **T=1 clang `-O3` (P6, historical)** | **4.583** | **2.79x** | 1,510,403 | golden |
 | T=1 GCC `-O3` + P7 (lazy-pre+commit-changed) | 4.1616 | 3.028x | 1,510,403 | golden |
-| **T=1 clang `-O3` + P7 (gate, clean pending)** | **~3.8-3.9** | **~3.2x** | 1,510,403 | golden |
+| **T=1 clang `-O3` + P7 (gate)** | **3.945** | **3.24x** | 1,510,403 | golden |
 | Stage 4b GCC maskor+g192 (historical) | 5.024 | 2.540x | 1,510,403 | golden |
 
-Gate arithmetic on the clang+P7 baseline (~3.8 s): **G2** (>=1.8x vs T=1)
-is T=4 <= **~2.10 s**; the 1.98x design target is **~1.91 s**; **G3** is
-T=4 <= 7.01 s; GSIM is 2.870 s. A 1.5x MT result is ~2.53 s: G3 passes,
-G2 and GSIM do not. Lead's preliminary clang+P7 run gave user 3.83-3.90 s
-(wall contaminated); M3 is producing the clean baseline.
+Gate arithmetic on the measured clang+P7 baseline (3.945 s): **G2** (>=1.8x
+vs T=1) is T=4 <= **2.19 s**; the 1.98x design target is **1.99 s**; **G3** is
+T=4 <= 7.01 s; **GSIM** is 2.870 s, i.e. MT only needs >=1.375x to beat it.
+A 1.5x MT result is ~2.63 s: G3 and GSIM pass, G2 does not. The one clean
+lead run was 3.945 s (user 3.878, wall/user 1.017, golden); M3 is confirming
+the clean median.
 
 The MT work targets **maskor + g192** (795 groups, C 24,553, A 21,549.8,
 G 266.0/136.5). K is re-scanned on g192 with clang-calibrated costs. Verilator
