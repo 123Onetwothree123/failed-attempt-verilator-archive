@@ -26,8 +26,12 @@ void print_cycle(const GsimModel& model) {
   std::printf("cycle %llu", (unsigned long long)model.cycle());
   const int n = gsim_port_count();
   for (int i = 0; i < n; ++i) {
-    std::printf(" %s=%llu", gsim_port_name(i),
-                (unsigned long long)gsim_port_get(model, i));
+    const int lanes = gsim_port_lane_count(i);
+    std::printf(" %s=0x", gsim_port_name(i));
+    for (int lane = lanes - 1; lane >= 0; --lane) {
+      std::printf("%016llx",
+                  (unsigned long long)gsim_port_get_lane(model, i, lane));
+    }
   }
   std::printf(" finished=%d\n", model.finished() ? 1 : 0);
 }
@@ -52,11 +56,10 @@ int main(int argc, char** argv) {
     std::istringstream ls(line);
     std::string cmd;
     if (!(ls >> cmd)) continue;
-    if (cmd == "set") {
+    if (cmd == "setx") {
       std::string name;
-      unsigned long long value = 0;
-      if (!(ls >> name >> value)) {
-        std::fprintf(stderr, "bad set: %s\n", line.c_str());
+      if (!(ls >> name)) {
+        std::fprintf(stderr, "bad setx: %s\n", line.c_str());
         return 2;
       }
       const int port = find_port(name);
@@ -64,7 +67,12 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "no input port: %s\n", name.c_str());
         return 2;
       }
-      gsim_port_set(model, port, value);
+      std::vector<uint64_t> lanes;
+      std::string token;
+      while (ls >> token) {
+        lanes.push_back(std::strtoull(token.c_str(), nullptr, 16));
+      }
+      gsim_port_set_lanes(model, port, lanes.data(), (int)lanes.size());
     } else if (cmd == "step") {
       unsigned long long count = 1;
       if (!(ls >> count)) count = 1;

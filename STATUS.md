@@ -84,96 +84,96 @@ G4 `ses_dbaec4bceffe3tYB3i11916nee` (`g4-semantics`).
 =======
 # G2 status: execution model / codegen
 
-Updated: 2026-12-05
+Updated: 2026-12-05 (wide support round)
 Branch: `g2-exec` (worktree `/home/abc/gsim-sv-proto-g2`)
-Base: `6f1383e` (handoff) + this round's commit
+Base: `e34b165` (M1) + this round's commit
 
-## Done
+## Done this round
 
-- M1 synthetic off/on differential suite passes.
-  - `gen/interp.py`: reference three-phase interpreter (pre-edge settle, commit,
-    post-edge settle), persistent per-op `reg_next` / `mem_write` / side-effect
-    buffers, arbitrary-width Python integers.
-  - `gen/group.py`: op DAG excluding `const`/`unsupported`, hard contraction
-    (outdeg=1, indeg=1, same-pred siblings) under the size cap, topological
-    order, contiguous-group prefix DP minimizing cut edges, stats/histogram.
-  - `gen/codegen.py`: emits `model.h` / `model.cpp` / `stats.json`; 8-bit
-    coarse activity words; field-vs-local value placement; change-activated
-    successor bits; three-phase `step()`; register/memory/side-effect buffers;
-    `unsupported` aborts at construction; optional profile counters.
-  - `gen/synth_main.cpp` + `gen/run_synth.py`: deterministic plan driver,
-    generated model vs interpreter, side-effect streams included.
-  - `docs/CODEGEN.md`: ABI, name mapping, build/flags, stats, limitations.
-  - `.gitignore` for `__pycache__`; removed committed bytecode from the index.
+- Wide values in `interp.py` (oracle) and `codegen.py`:
+  - <= 64 bit: `uint64_t` path unchanged.
+  - 65..128 bit: `unsigned __int128` (`gs_u128`), with `__int128` signed
+    compare/div/rem and arithmetic shift.
+  - > 128 bit: fixed-lane `GsimWide { uint64_t l[GSIM_LANES] }`, where
+    `GSIM_LANES = ceil(max_width/64)` for the design (16 for the 1017-bit NPC
+    queue; 3 for 129..192-bit designs). Add/sub/and/or/xor/not/neg/mul,
+    shl/shr/sar (including wide shift counts), unsigned/signed div/rem,
+    compare/eq, mux, concat, slice, sext/zext, replicate, reductions,
+    reg_next, memory read/write are implemented.
+  - Every result is masked to its IR width. Signed compare/div/rem sign-extend
+    from the operand width. Shifts of at least the width return 0, or the sign
+    fill for `sar`, matching the interpreter.
+  - All op classes seen in the NPC IR are covered; `unsupported` still aborts.
+- Wide top ports: width > 64 uses `std::array<uint64_t, GSIM_LANES>` accessors.
+  Added `gsim_port_lane_count` / `gsim_port_get_lane` / `gsim_port_set_lanes`
+  and kept low-word `gsim_port_get` / `gsim_port_set` for the G4 trace driver.
+- `fwrite` now honours G1's optional `enable` op (buffer is gated; commit emits
+  only while the buffered enable is set). `display` remains always-on.
+- G4 robustness bug fixed: an op that consumes an `unsupported` value no longer
+  raises a Python `KeyError` from `read()`. Codegen emits a zero literal for
+  that edge and the constructor aborts with the original G1 reason.
+- New fixtures: `wide_65`, `wide_71`, `wide_128`, `wide_129`, `wide_1017`
+  (add/sub/bitwise/not/neg/mul/shift/sar/mux/concat/slice/signed-lt/eq/redxor/
+  zext/sext/replicate/reg/mem/const, off and on), plus
+  `tests/unsupported_ref.ir.json` for the consumed-unsupported case.
+- `docs/CODEGEN.md` updated for the wide ABI and limitations.
 
-## M1 result
+## Test results
 
-Command:
+- `python3 tests/run_all.py` -> `RESULT PASS failures=0 fixtures=13`
+  (off cap 1 vs on cap 35 against `interp.py`, dormant profile run,
+  both unsupported cases).
+- G4 fixture-only: `python3 tests/diff/run_diff.py --no-g1-g2` -> 13/13.
+- G4 full G1->G2->trace: `python3 tests/diff/run_diff.py` with
+  `G4_G2_PKG=/home/abc/gsim-sv-proto-g2` -> `PASSED 13/13 cases`.
+  (Run without an outer `flock`, per G4's README.)
+- Generated wide fixtures compile with `g++ -O3 -std=c++17`.
 
-```sh
-python3 tests/run_all.py
-```
+## NPC IR codegen
 
-Result: `RESULT PASS failures=0 fixtures=8`.
+Target: `/home/abc/gsim-sv-proto/out/npc.ir.json` (current final, 0 unsupported).
 
-Every fixture passes against `interp.py` at `--max-supernode 1` (off) and 35
-(on), plus the dormant fixture at 1 / 8 / 35 with a 20-cycle input hold and
-profile counters, plus the `unsupported` abort test.
+| metric | value |
+|---|---|
+| ops / vars | 163,621 / 25,278 |
+| wide ops (>64) | 515 |
+| ops >128 | 217 |
+| max width | 1017 |
+| groups (cap 35) | 5168 (avg 31.54, max 35, cut 0) |
+| codegen wall / RSS | 2.23 s / ~305 MB |
+| model.cpp / model.h | 15.27 MB / 180 KB |
+| compile -O2 (object) | 72.2 s, ~1.72 GB RSS |
+| compile -O3 (object) | 77.9 s, ~1.72 GB RSS |
+| link with `bench/npc_main.cpp` | 0.68 s, exe 2.92 MB |
 
-| fixture | off groups | on groups | covers |
-|---|---|---|---|
-| simple | 9 | 1 | lead smoke: mux/add/reg/reset |
-| alu | 6 | 1 | add/xor/mux |
-| reg_reset | 6 | 1 | reg + sync reset, registered output |
-| mem | 7 | 1 | mem write/read, 2 read ports, OOB addr |
-| signed | 6 | 1 | signed lt/div/mod, sar |
-| bits | 10 | 1 | slice/shifts/concat/zext/sext/replicate |
-| dormant | 21 | 1 | gated branch |
-| side_effect | 7 | 1 | `%c` display, `%x` fwrite fd2, finish |
+`/home/abc/gsim-sv-proto/out/npc_g1_check.ir.json` (unpruned check IR):
+- codegen succeeds in 2.31 s (no Python traceback on consumed unsupported),
+  model.cpp 16.44 MB.
+- **114 unsupported ops remain** in that file (not 1007), all from G1's set;
+  the constructor would abort with those reasons. The final `npc.ir.json` and
+  `npc_g1_min_fixed.ir.json` have 0 unsupported.
 
-Dormant activity evidence (`dormant`, cap 8, 80 cycles, hold 20):
-`checked=16 active=16 ops=84` over 160 settles, i.e. the branch supernodes are
-inactive on almost every settle.
+## Remaining / blockers
 
-Semantics notes verified by the suite:
-
-- Outputs sampled after `step()` are post-edge, including side effects.
-- `reg_next`/`mem_write`/`fwrite` buffers persist per op and are consumed only
-  at commit; post-edge re-evaluation follows commit activation.
-- Memory reads see pre-commit contents during the pre-edge settle; a write
-  activates all reads of the memory.
-- Values are masked to width; activity is `new != old`.
-
-## Build / resources
-
-- Generated C++ compiles with `g++ -O3 -std=c++17` (the suite compiles each
-  fixture; `-Wall -Wextra` was also checked).
-- All commands were run with `-j2`-scale work only; `free -g` reported
-  `available` 15-16 GB throughout. No Verilator/GSIM/NPC build was run, so
-  `flock /home/abc/gsim-probe/build.lock` was not needed.
-
-## Blockers
-
-- NPC/M2 cannot start: `/home/abc/gsim-sv-proto-g1/out/npc.ir.json` does not
-  exist yet; G1 currently only has `tests/fixtures/simple.ir.json`. No NPC IR
-  was forced; waiting for G1 rather than fabricating one.
-- Width > 64 is rejected at generation (explicit constructor abort, no silent
-  truncation). The interpreter supports arbitrary widths and remains the oracle
-  if wide ops show up on NPC live paths.
-
-## Next step
-
-1. When G1 publishes `out/npc.ir.json`: generate, record groups/avg/max/cut,
-   generated code size, compile time, and wide-op counts; build the model.
-2. M2 harness for the NPC: 20-cycle reset, UART drain via `fwrite`/display,
-   sample `trap_valid` / halt PC / GPR a0 after `step()`, compare against the
-   Verilator baseline image and cycle count.
-3. If NPC IR has a 16M-deep memory, the current `std::vector<uint64_t>` costs
-   128 MB per memory; measure and revisit before M3.
+- NPC functional correctness (M2) is not yet established. A 20,000-cycle smoke
+  run of the linked prototype timed out before halt (expected for the 1.5 M
+  cycle microbench) and its early UART bytes are not yet validated against the
+  Verilator baseline. This needs the G4 `check_npc.py` run over a full image;
+  it is not a width-support blocker.
+- Wide performance is correctness-first: `GsimWide` always uses the global
+  lane count, so 65-bit values in a 1017-bit design pay 16-lane operations.
+  Specialize per-width or per-op if `proto-off`/`proto-35` measurements show it
+  matters.
+- `fwrite`/`display` format args and memory addresses wider than 64 bits are
+  rejected at construction (G1 currently emits only `%c` with 8-bit args).
 
 ## Done flag
 
+- Wide support: yes (65/71/128/129/1017 fixtures off/on pass).
+- G4 consumed-unsupported robustness: yes.
+- NPC IR generation/compile report: yes.
 - M1: yes.
+<<<<<<< HEAD
 - M2 (NPC): no, blocked on G1 IR.
 >>>>>>> g2-exec
 =======
@@ -319,3 +319,6 @@ from the `--no-timing` JSON because Verilator removes the delay node.
 `--json-flat` experiment; they are unchanged and were used as the extraction
 input.
 >>>>>>> g1-graph
+=======
+- M2 (NPC functional): no, open.
+>>>>>>> g2-exec

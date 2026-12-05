@@ -31,7 +31,7 @@ class Var:
 class Op:
     __slots__ = ("id", "op", "width", "signed", "args", "dst", "var", "reg",
                  "mem", "value", "lsb", "count", "fd", "format", "fmt_args",
-                 "reason", "loc")
+                 "reason", "loc", "enable")
 
     def __init__(self, d):
         self.id = d["id"]
@@ -51,6 +51,7 @@ class Op:
         self.fmt_args = list(d.get("fmt_args", []))
         self.reason = d.get("reason")
         self.loc = d.get("loc")
+        self.enable = d.get("enable")
 
     @property
     def is_const(self):

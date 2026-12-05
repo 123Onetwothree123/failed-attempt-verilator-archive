@@ -156,6 +156,7 @@ class Interp:
         self._reg_next_val = {}
         self._mem_write_pending = {}
         self._side_text = {}
+        self._side_active = {}
 
     def set_input(self, vid, value):
         self.inputs[vid] = ir_mod.mask_py(value, self.ir.var(vid).width)
@@ -216,11 +217,17 @@ class Interp:
                 else:
                     self._mem_write_pending[op.id] = None
             elif name in ("fwrite", "display"):
-                args = []
-                for oid in op.fmt_args:
-                    aop = self.ir.op(oid)
-                    args.append((self._read_arg(oid), aop.width, aop.signed))
-                self._side_text[op.id] = format_value(op.format or "", args)
+                if name == "fwrite" and op.enable is not None:
+                    active = bool(self._read_arg(op.enable))
+                else:
+                    active = True
+                self._side_active[op.id] = active
+                if active:
+                    args = []
+                    for oid in op.fmt_args:
+                        aop = self.ir.op(oid)
+                        args.append((self._read_arg(oid), aop.width, aop.signed))
+                    self._side_text[op.id] = format_value(op.format or "", args)
             elif name == "finish":
                 self.finished = True
             elif name == "unsupported":
@@ -244,6 +251,8 @@ class Interp:
             if addr < len(arr):
                 arr[addr] = ir_mod.mask_py(data, self.ir.var(op.mem).width)
         for opid in self.side_effect_ops:
+            if not self._side_active.get(opid, False):
+                continue
             text = self._side_text.get(opid, "")
             op = self.ir.op(opid)
             if op.op == "fwrite":
@@ -290,9 +299,9 @@ class Interp:
                 return _smod(a(0), a(1), w)
             return 0 if a(1) == 0 else m(a(0) % a(1), w)
         if name == "shl":
-            return m(a(0) << a(1), w)
+            return 0 if a(1) >= ir.op(op.args[0]).width else m(a(0) << a(1), w)
         if name == "shr":
-            return m(a(0) >> a(1), w)
+            return 0 if a(1) >= ir.op(op.args[0]).width else m(a(0) >> a(1), w)
         if name == "sar":
             return m(_sar(a(0), a(1), ir.op(op.args[0]).width), w)
         if name == "eq":
