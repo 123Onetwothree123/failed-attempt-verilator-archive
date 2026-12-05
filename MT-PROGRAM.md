@@ -22,9 +22,10 @@ Baseline (Stage 3 final A/B, isolated core, 3 rounds):
 
 Verilator MT caveat (2026-12-05): the first M1 baseline was built with
 `taskset -c 3,4,5 make`, which clamps the Makefile's `NPROC_MAX` and silently
-built T=4/T=8 with `--threads 3`. Those numbers are invalid for G3. The
-baseline must be rebuilt without `taskset` and verified from the Verilator
-command line (`--threads 4`, `--threads 8`), then run on 4/8 dedicated cores.
+built T=4/T=8 with `--threads 3`. Corrected (built with `NPROC_MAX=24`, run on
+dedicated cores, 3 rounds): T=1 12.60 s, T=2 9.68 s (1.30x), **T=4 7.01 s
+(1.80x)**, T=8 6.97 s (1.81x, no gain over T=4; the design's effective width
+is ~4). All golden.
 
 Gate:
 
@@ -130,9 +131,17 @@ Parallelize the weakly connected components of the group DAG, rest serial.
 Correctness is trivial, but the DAG has one component, so this is a
 fallback only (and should be reported as <= 1.0x on this image).
 
-Selection: M1 produces `MT-DESIGN.md` with measured numbers for A/B/C,
-a recommended partition, expected speedup and top risks. The default prior is
-B; A is only viable if measured wave count is tiny; C is the fallback.
+Selection (2026-12-06 update): **B with a block-cyclic owner map**, not the
+static contiguous split. The contiguous activation-balanced partition leaves
+at least one slice idle on 77.5% of cycles and predicts 1.32x at T=4
+(pre-elided); block-cyclic K=32 (runs of 32 groups round-robin over the T
+slices) cuts per-cycle max/mean from 1.71 to 1.42, removes idle slices, and
+predicts **1.70x at T=4** (3.60 s) for K=32, with T=2 K=4 at 1.45x and T=8
+K=32 at 1.51x. The cost is 3,169 cross-slice fields (vs 1,925) and 142
+cross-slice activations/phase (vs 101); the wall model does not charge
+cache-line traffic, so 1.70x is an upper bound. G2 (3.40 s) is ~0.2 s away;
+G3 is comfortably met (3.60 s vs Verilator 7.01 s). M1 must still confirm the
+T=4 dedicated-core barrier (<= 262 ns for 1.6x).
 
 ## 3. Workflow and resources
 
