@@ -41,9 +41,22 @@ workload-specific and reported separately, never as the plain default.
   imbalanced. **Block-cyclic owner maps** fix per-cycle balance.
 - Barrier on 4 dedicated cores: **215 ns** (spin + yield, padded).
 - Partition scan on g192+maskor (K = number of runs; run r -> slice r%4):
-  K=64 wins. T=4 predicted 2.95 s (serial commit, empty pre elided) /
-  2.53 s (4-thread commit). Cross-slice activations 174.8/phase; the
-  unmodelled cache-line cost is the main risk.
+  K=64 wins. With clang+P7 costs (OP 0.1181 ns, PRE 2 ns, COMMIT 36 ns):
+  work 1.434 s, barrier 2.429 passes x 222 ns = **0.817 s**, serial 0.058 s,
+  base prediction **2.30 s** (1.99x), widefix 2.44 s.
+- **The decisive cost is cross-slice traffic**, not barriers or work. M1's
+  realistic-layout bench (5,201 fields / ~480 lines, 4x4x104 padded inbox,
+  44 edges/thread/phase) gives **2.102 us/phase extra**: drain 1.154,
+  edge 0.948, barrier 0.314. With *unconditional* per-word `exchange`, that
+  predicts 5.01 s at T=4; with drain and edge batching it is much lower. The
+  drain is not intrinsic: zero words need only a plain load, and a per-target
+  non-zero-word summary cuts 120 RMWs to ~8 loads + ~10 exchanges. M2 is
+  implementing load-first drain, per-target batching, and a double-buffered
+  plain inbox for defer.
+- Budget view: G2 (2.17 s) needs work+barrier <= 2.25 s with essentially zero
+  cross traffic, so G2 is unlikely. Beating GSIM (2.870 s) needs a 1.36x MT
+  result, i.e. T=4 <= 2.87 s; that is reachable if drain/edge overhead is
+  brought below ~0.5 s.
 
 ## 3. Selected design
 
