@@ -198,6 +198,9 @@ class _Narrower:
                 self.use.setdefault(a, []).append(o["id"])
         self.slice_cache = {}
         self.stats = {}
+        self.driver_vars = {}
+        for entry in d.get("drivers", ()):
+            self.driver_vars.setdefault(entry["op"], []).append(entry["var"])
 
     def count(self, key, n=1):
         self.stats[key] = self.stats.get(key, 0) + n
@@ -278,6 +281,10 @@ class _Narrower:
             if dst is not None:
                 v = self.vars[dst]
                 if v.get("top") or v["kind"] not in ("wire", "output"):
+                    continue
+            if o["id"] in self.driver_vars:
+                if any(self.vars[v]["width"] != k
+                       for v in self.driver_vars[o["id"]]):
                     continue
             if not self.consumers_ok(o, k):
                 continue

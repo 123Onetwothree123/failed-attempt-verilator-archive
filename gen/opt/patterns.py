@@ -84,6 +84,9 @@ class _Ctx:
                 self.use.setdefault(a, []).append(o["id"])
         self.b = _Builder(d)
         self.stats = {}
+        self.driver_vars = {}
+        for entry in d.get("drivers", ()):
+            self.driver_vars.setdefault(entry["op"], []).append(entry["var"])
 
     def count(self, key, n=1):
         self.stats[key] = self.stats.get(key, 0) + n
@@ -108,6 +111,30 @@ class _Ctx:
             assert not v.get("top"), "narrowing a top output driver"
             assert v["kind"] in ("wire", "output"), v["kind"]
             v["width"] = width
+
+    def slice_index(self):
+        if getattr(self, "_slice_idx", None) is None:
+            idx = {}
+            for o in self.d["ops"]:
+                if o["op"] == "slice" and len(o["args"]) == 1:
+                    key = (o["args"][0], o.get("lsb", 0), o["width"])
+                    idx.setdefault(key, o["id"])
+            self._slice_idx = idx
+        return self._slice_idx
+
+    def slice_of(self, a, lsb, width):
+        idx = self.slice_index()
+        key = (a, lsb, width)
+        oid = idx.get(key)
+        if oid is not None:
+            o = self.by.get(oid)
+            if (o is not None and o["op"] == "slice" and o["args"] == [a]
+                    and o.get("lsb", 0) == lsb and o["width"] == width):
+                return oid
+        oid = self.add({"op": "slice", "width": width, "signed": False,
+                        "lsb": lsb, "args": [a]})
+        idx[key] = oid
+        return oid
 
 
 def _to_zero(o, t):
@@ -176,7 +203,8 @@ def _normalize_drivers(d):
             taken.add(vid)
     d["drivers"] = [{"var": o["dst"], "op": o["id"]}
                     for o in sorted(d["ops"],
-                                    key=lambda z: z.get("dst", 1 << 60))
+                                    key=lambda z: (z.get("dst") is None,
+                                                   z.get("dst") or 0))
                     if o.get("dst") is not None]
 
 
@@ -345,7 +373,8 @@ def _eq_extract(c):
                 continue
             inner = xx["args"][0]
             iw = c.by[inner]["width"]
-            if len(c.use.get(xx["id"], ())) != 1 or xx.get("dst") is not None:
+            users = c.use.get(xx["id"], ())
+            if len(users) != 1 or users[0] != o["id"] or xx.get("dst") is not None:
                 continue
             if iw > 64:
                 continue
@@ -353,6 +382,7 @@ def _eq_extract(c):
             m = _mask(sw) << lsb
             xx["op"] = "and"
             xx["args"] = [inner, c.const(iw, m)]
+            xx["width"] = iw
             o["args"] = [x, c.const(iw, cv << lsb)]
             c.count("eq_slice")
             assert o["width"] == 1
@@ -513,15 +543,142 @@ def _full_slice(c):
         c.count("full_slice")
 
 
+def _slice_const(c):
+    for o in list(c.d["ops"]):
+        if o["op"] != "slice":
+            continue
+        a = c.by.get(o["args"][0])
+        if not a or a["op"] != "const":
+            continue
+        val = (_const_value(a) >> o.get("lsb", 0)) & _mask(o["width"])
+        if o.get("dst") is None:
+            o["op"] = "const"
+            o["args"] = []
+            o["value"] = str(val)
+        else:
+            k = c.const(o["width"], val)
+            o["op"] = "or"
+            o["args"] = [k, k]
+        c.count("slice_const")
+
+
+def _slice_mux(c):
+    for o in list(c.d["ops"]):
+        if o["op"] != "slice":
+            continue
+        m = c.by.get(o["args"][0])
+        if not m or m["op"] != "mux":
+            continue
+        if len(c.use.get(m["id"], ())) != 1:
+            continue
+        cond, t, e = m["args"]
+        lo = o.get("lsb", 0)
+        w = o["width"]
+        if lo + w > min(c.by[t]["width"], c.by[e]["width"]):
+            continue
+        st = c.slice_of(t, lo, w)
+        se = c.slice_of(e, lo, w)
+        if st == se:
+            o["op"] = "or"
+            o["args"] = [st, st]
+        else:
+            o["op"] = "mux"
+            o["args"] = [cond, st, se]
+        c.count("slice_mux")
+
+
+def _slice_not(c):
+    for o in list(c.d["ops"]):
+        if o["op"] != "slice":
+            continue
+        n = c.by.get(o["args"][0])
+        if not n or n["op"] != "not":
+            continue
+        x = n["args"][0]
+        xo = c.by[x]
+        lo = o.get("lsb", 0)
+        w = o["width"]
+        if lo + w > min(n["width"], xo["width"]):
+            continue
+        if xo["op"] not in ("concat", "slice", "zext", "sext", "shl", "shr",
+                            "sar", "const", "mux"):
+            continue
+        inner = c.slice_of(x, lo, w)
+        o["op"] = "not"
+        o["args"] = [inner]
+        c.count("slice_not")
+
+
+_WIDTH_SENSITIVE = frozenset((
+    "concat", "replicate", "shl", "shr", "sar", "sext", "redand"))
+
+
+def _zext_collapse(c):
+    for o in list(c.d["ops"]):
+        if o["op"] != "zext":
+            continue
+        x = o["args"][0]
+        xw = c.by[x]["width"]
+        if xw >= o["width"]:
+            continue
+        if o.get("dst") is not None:
+            v = c.vars[o["dst"]]
+            if v.get("top") or v["kind"] not in ("wire", "output"):
+                continue
+        if o["id"] in c.driver_vars:
+            continue
+        ok = True
+        for cid in c.use.get(o["id"], ()):
+            co = c.by[cid]
+            name = co["op"]
+            if name in _WIDTH_SENSITIVE:
+                ok = False
+                break
+            if name in ("lt", "le", "gt", "ge") and co.get("signed"):
+                ok = False
+                break
+            if name in ("fwrite", "display") and \
+                    o["id"] in co.get("fmt_args", ()):
+                ok = False
+                break
+            if name == "slice" and co.get("lsb", 0) + co["width"] > xw:
+                ok = False
+                break
+            if name == "zext" and xw > co["width"]:
+                ok = False
+                break
+        if not ok:
+            continue
+        for cid in c.use.get(o["id"], ()):
+            co = c.by[cid]
+            for key in ("args", "fmt_args"):
+                if key in co:
+                    co[key] = [x if z == o["id"] else z for z in co[key]]
+            if co.get("enable") == o["id"]:
+                co["enable"] = x
+        o["op"] = "or"
+        o["args"] = [x, x]
+        if o.get("dst") is not None:
+            c.set_width(o, xw)
+        else:
+            o["width"] = xw
+        c.count("zext_collapse")
+
+
 _PHASES = (_onehot, _eq_concat, _eq_or_shl, _eq_extract, _shift_slice,
-           _mux, _concat, _slice_concat, _full_slice)
+           _mux, _concat, _slice_mux, _slice_not, _slice_const,
+           _slice_concat, _full_slice, _zext_collapse)
+
+import os as _os
+if _os.environ.get("N2_PHASES"):
+    _PHASES = tuple(globals()[_n] for _n in _os.environ["N2_PHASES"].split(","))
 
 
 @register
 def patterns(d):
     _normalize_drivers(d)
     total = {}
-    for _ in range(3):
+    for _ in range(5):
         c = _Ctx(d)
         before = dict(c.stats)
         for phase in _PHASES:
