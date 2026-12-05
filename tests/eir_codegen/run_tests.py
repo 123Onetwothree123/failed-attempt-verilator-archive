@@ -63,7 +63,8 @@ def compile_run(model_dir, trace_path, compare, work_dir):
     return run
 
 
-def test_fixture(path, cycles=40, seed=1, cap=4, inline=True, groups="auto"):
+def test_fixture(path, cycles=40, seed=1, cap=4, inline=True, groups="auto",
+                 dirty_regs=False, cse_max_ops=8):
     with open(path) as f:
         obj = json.load(f)
     work = tempfile.mkdtemp(prefix="eir_codegen_", dir="/tmp/opencode")
@@ -74,6 +75,9 @@ def test_fixture(path, cycles=40, seed=1, cap=4, inline=True, groups="auto"):
                "--profile"]
         if not inline:
             cmd.append("--no-inline")
+        if dirty_regs:
+            cmd.append("--dirty-regs")
+        cmd.extend(["--cse-max-ops", str(cse_max_ops)])
         gen = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE, text=True)
         if gen.returncode != 0:
@@ -114,6 +118,8 @@ def main(argv=None):
     p.add_argument("--cap", type=int, default=4)
     p.add_argument("--no-inline", action="store_true")
     p.add_argument("--groups", default="auto")
+    p.add_argument("--dirty-regs", action="store_true")
+    p.add_argument("--cse-max-ops", type=int, default=8)
     a = p.parse_args(argv)
     paths = a.eir or sorted(glob.glob(os.path.join(
         HERE, "fixtures", "*.eir.json")))
@@ -121,7 +127,8 @@ def main(argv=None):
     for path in paths:
         ok, detail = test_fixture(path, cycles=a.cycles, seed=a.seed,
                                   cap=a.cap, inline=not a.no_inline,
-                                  groups=a.groups)
+                                  groups=a.groups, dirty_regs=a.dirty_regs,
+                                  cse_max_ops=a.cse_max_ops)
         print("%s %s: %s" % ("PASS" if ok else "FAIL",
                              os.path.basename(path), detail))
         if not ok:

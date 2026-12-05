@@ -13,7 +13,7 @@ import json
 import os
 
 _ACTIVE_WIDTH = 8
-_WORDS_PER_FUNC = 64
+_WORDS_PER_FUNC = 8
 _MAX_INLINE_OPS = 24
 
 _CXX_KEYWORDS = {
@@ -291,12 +291,15 @@ def _load_groups(path, eir, cap):
 
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
-                 dirty_regs=False, policy="cost"):
+                 dirty_regs=False, policy="cost", cse_max_ops=8,
+                 settle_words=_WORDS_PER_FUNC):
         self.eir = eir
         self.profile = profile
         self.inline_enabled = inline
         self.dirty_regs = dirty_regs
         self.policy = policy
+        self.cse_max_ops = cse_max_ops
+        self.settle_words = settle_words
         self.groups = groups
         self.n_groups = len(groups)
         self.n_words = max(1, (self.n_groups + _ACTIVE_WIDTH - 1) //
@@ -313,6 +316,7 @@ class _Model:
         self._index_sinks()
         self._index_ports()
         self._index_activation()
+        self._index_reg_act()
         self._compute_stats()
 
     def _index_vars(self):
@@ -456,6 +460,12 @@ class _Model:
                 self.inlined[nid] = True
             else:
                 self.inlined[nid] = False
+        self.profile_ops = {}
+        for n in eir.nodes:
+            nid = n["id"]
+            expr = n.get("expr")
+            self.profile_ops[nid] = (self._profile_weight(expr)
+                                     if expr is not None else 0)
 
     def _expr_weight(self, t):
         if "node" in t:
@@ -468,6 +478,19 @@ class _Model:
         total = 1
         for a in t.get("args", []):
             total += self._expr_weight(a)
+        return total
+
+    def _profile_weight(self, t):
+        if "node" in t:
+            nid = t["node"]
+            if self.inlined.get(nid):
+                return self.profile_ops.get(nid, 0)
+            return 0
+        if "const" in t:
+            return 0
+        total = 1
+        for a in t.get("args", []):
+            total += self._profile_weight(a)
         return total
 
     def _index_fields(self):
@@ -590,6 +613,17 @@ class _Model:
                 self.mem_read_groups.setdefault(n["mem"], set()).add(
                     self.group_of_node[n["id"]])
 
+    def _index_reg_act(self):
+        self.reg_act = {}
+        for nid in self.reg_nodes:
+            _vid, c, idx = self.reg_slot[nid]
+            words = {}
+            for tg in self.reg_readers.get(nid, []):
+                tw = tg // _ACTIVE_WIDTH
+                words[tw] = words.get(tw, 0) | (1 << (tg % _ACTIVE_WIDTH))
+            enc = [(tw << 8) | mask for tw, mask in sorted(words.items())]
+            self.reg_act[nid] = enc
+
     def _compute_stats(self):
         eir = self.eir
         cross = 0
@@ -659,15 +693,13 @@ class _Model:
         n = self.eir.node(nid)
         if n["kind"] == "input":
             return 0
-        if n["kind"] == "reg":
-            return self._expr_weight(n["expr"])
-        return self._expr_weight(n["expr"])
+        return self.profile_ops.get(nid, 0)
 
     def sink_emit_weight(self, sid):
         total = 0
         for t in self._sink_trees(self.eir.sinks[sid]):
             if t is not None:
-                total += self._expr_weight(t)
+                total += self._profile_weight(t)
         return total
 
     def group_ops(self, gid):
@@ -681,17 +713,120 @@ class _Model:
         return total
 
 
+class _CseCtx:
+    __slots__ = ("cand", "hoisted", "pre", "counter", "saved")
+
+    def __init__(self, cand):
+        self.cand = cand
+        self.hoisted = {}
+        self.pre = []
+        self.counter = 0
+        self.saved = 0
+
+
 class _Emitter:
     def __init__(self, model):
         self.m = model
         self.eir = model.eir
         self.helpers = self._load_helpers()
+        self._key_cache = {}
+        self._size_cache = {}
+        self._group_cand = {}
+        self.cse_locals = 0
+        self.cse_saved = 0
 
     def _load_helpers(self):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             "rt", "helpers.inc")
         with open(path, "r") as f:
             return f.read().rstrip("\n")
+
+    def _cse_key(self, t):
+        key = self._key_cache.get(id(t))
+        if key is not None:
+            return key
+        if "node" in t:
+            key = ("n", t["node"])
+        elif "const" in t:
+            key = ("k", _const_value(t["const"]), int(t["width"]),
+                   bool(t.get("signed", False)))
+        else:
+            args = tuple(self._cse_key(a) for a in t.get("args", []))
+            key = ("o", t["op"], int(t["width"]),
+                   bool(t.get("signed", False)), int(t.get("lsb", 0)),
+                   int(t.get("count", 1)), args)
+        self._key_cache[id(t)] = key
+        return key
+
+    def _cse_size(self, t):
+        size = self._size_cache.get(id(t))
+        if size is not None:
+            return size
+        if "node" in t or "const" in t:
+            size = 0
+        else:
+            size = 1
+            for a in t.get("args", []):
+                size += self._cse_size(a)
+        self._size_cache[id(t)] = size
+        return size
+
+    def _group_candidates(self, gid):
+        cached = self._group_cand.get(gid)
+        if cached is not None:
+            return cached
+        m = self.m
+        limit = m.cse_max_ops
+        if limit == 0:
+            self._group_cand[gid] = {}
+            return {}
+        roots = []
+        for nid in m.group_nodes[gid]:
+            if m.inlined.get(nid):
+                continue
+            expr = m.eir.node(nid).get("expr")
+            if expr is not None:
+                roots.append(expr)
+        for sid in m.group_sinks[gid]:
+            for t in m._sink_trees(m.eir.sinks[sid]):
+                if t is not None:
+                    roots.append(t)
+        counts = {}
+        uncond = {}
+        sizes = {}
+
+        def walk(t, cond):
+            if "node" in t:
+                nid = t["node"]
+                if m.inlined.get(nid):
+                    walk(m.eir.node(nid)["expr"], cond)
+                return
+            if "const" in t:
+                return
+            key = self._cse_key(t)
+            counts[key] = counts.get(key, 0) + 1
+            if not cond:
+                uncond[key] = uncond.get(key, 0) + 1
+            size = self._cse_size(t)
+            sizes[key] = size
+            is_mux = t["op"] == "mux"
+            for i, a in enumerate(t.get("args", [])):
+                walk(a, cond or (is_mux and i >= 1))
+
+        for root in roots:
+            walk(root, False)
+        cand = {}
+        for key, count in counts.items():
+            if count < 2 or uncond.get(key, 0) < 1:
+                continue
+            size = sizes.get(key, 0)
+            if size < 2:
+                continue
+            if limit > 0 and size > limit:
+                continue
+            cand[key] = (count, size)
+        self._group_cand[gid] = cand
+        return cand
 
     def _cvt(self, expr, frm, to):
         if frm == to:
@@ -721,7 +856,7 @@ class _Emitter:
             return "gs_w_nonzero(%s)" % expr
         return "((%s) != 0)" % expr
 
-    def _read_node(self, nid):
+    def _read_node(self, nid, ctx=None, cond=False):
         m = self.m
         n = self.eir.node(nid)
         if n["kind"] == "input":
@@ -731,24 +866,44 @@ class _Emitter:
             _vid, c, idx = m.reg_slot[nid]
             return "reg%d_[%d]" % (c, idx)
         if m.inlined.get(nid):
-            return self._compute(n["expr"])
+            return self._compute(n["expr"], ctx, cond)
         if m.field.get(nid):
             c, idx = m.field_idx[nid]
             return "%s[%d]" % (_arr_of(c), idx)
         return "l%d" % nid
 
-    def _read_tree(self, t):
+    def _read_tree(self, t, ctx=None, cond=False):
         if "node" in t:
-            return self._read_node(t["node"])
+            return self._read_node(t["node"], ctx, cond)
         if "const" in t:
             cls = clsv(int(t["width"]))
             return _lit(_const_value(t["const"]), int(t["width"]), cls)
-        return self._compute(t)
+        return self._compute(t, ctx, cond)
 
-    def _compute(self, t):
+    def _compute(self, t, ctx=None, cond=False):
+        if "node" in t or "const" in t:
+            return self._read_tree(t, ctx, cond)
+        if ctx is not None:
+            key = self._cse_key(t)
+            name = ctx.hoisted.get(key)
+            if name is not None:
+                ctx.saved += ctx.cand[key][1]
+                return name
+            if not cond and key in ctx.cand:
+                expr = self._compute_impl(t, ctx, cond)
+                name = "cse%d" % ctx.counter
+                ctx.counter += 1
+                cls = clsv(int(t["width"]))
+                ctx.pre.append("%s %s = %s;" % (_type_of(cls), name, expr))
+                ctx.hoisted[key] = name
+                self.cse_locals += 1
+                return name
+        return self._compute_impl(t, ctx, cond)
+
+    def _compute_impl(self, t, ctx=None, cond=False):
         eir = self.eir
         if "node" in t or "const" in t:
-            return self._read_tree(t)
+            return self._read_tree(t, ctx, cond)
         width = int(t["width"])
         name = t["op"]
         signed = bool(t.get("signed", False))
@@ -759,7 +914,8 @@ class _Emitter:
         dcls = max([ccls] + argc) if argc else ccls
 
         def arg(i):
-            return self._cvt(self._read_tree(args[i]), argc[i], dcls)
+            return self._cvt(self._read_tree(args[i], ctx, cond),
+                             argc[i], dcls)
 
         def finish(expr):
             return self._finish(expr, dcls, ccls, width)
@@ -874,7 +1030,7 @@ class _Emitter:
         if name in ("redand", "redor", "redxor"):
             aw = argw[0]
             ac = argc[0]
-            x = self._read_tree(args[0])
+            x = self._read_tree(args[0], ctx, cond)
             if ac >= 2:
                 return "%s(%s, %d)" % ("gs_w_" + name, x, aw)
             if ac == 1:
@@ -886,16 +1042,18 @@ class _Emitter:
                 return "((uint64_t)(((%s) != 0) ? 1ULL : 0ULL))" % x
             return "((uint64_t)(__builtin_popcountll(%s) & 1ULL))" % x
         if name == "mux":
-            cond = self._read_tree(args[0])
+            cond_expr = self._read_tree(args[0], ctx, cond)
             cond_cls = argc[0]
             dcls2 = max([ccls, argc[1], argc[2]])
-            then = self._cvt(self._read_tree(args[1]), argc[1], dcls2)
-            els = self._cvt(self._read_tree(args[2]), argc[2], dcls2)
+            then = self._cvt(self._read_tree(args[1], ctx, True),
+                             argc[1], dcls2)
+            els = self._cvt(self._read_tree(args[2], ctx, True),
+                            argc[2], dcls2)
             return self._finish("((%s) ? (%s) : (%s))"
-                                % (truth(cond, cond_cls), then, els),
+                                % (truth(cond_expr, cond_cls), then, els),
                                 dcls2, ccls, width)
         if name == "concat":
-            vals = [self._read_tree(a) for a in args]
+            vals = [self._read_tree(a, ctx, cond) for a in args]
             widths = [eir.tree_width(a) for a in args]
             total = sum(widths)
             offset = total
@@ -923,7 +1081,7 @@ class _Emitter:
             return self._finish(expr, ccls, ccls, width)
         if name == "slice":
             ac = argc[0]
-            x = self._read_tree(args[0])
+            x = self._read_tree(args[0], ctx, cond)
             lsb = int(t.get("lsb", 0))
             if ac == 0:
                 expr = "(0ULL)" if lsb >= 64 else "((%s) >> %d)" % (x, lsb)
@@ -934,18 +1092,18 @@ class _Emitter:
             return self._cvt(self._mask(expr, ac, width), ac, ccls)
         if name == "sext":
             aw = argw[0]
-            x = self._cvt(self._read_tree(args[0]), argc[0], ccls)
+            x = self._cvt(self._read_tree(args[0], ctx, cond), argc[0], ccls)
             if ccls == 0:
                 return _wrap("gs_sext((%s), %d)" % (x, aw), width)
             if ccls == 1:
                 return self._mask("gs_sext128((%s), %d)" % (x, aw), 1, width)
             return self._mask("gs_w_sext((%s), %d)" % (x, aw), ccls, width)
         if name == "zext":
-            return self._mask(self._cvt(self._read_tree(args[0]), argc[0],
-                                        ccls), ccls, width)
+            return self._mask(self._cvt(self._read_tree(args[0], ctx, cond),
+                                        argc[0], ccls), ccls, width)
         if name == "replicate":
             aw = argw[0]
-            x = self._read_tree(args[0])
+            x = self._read_tree(args[0], ctx, cond)
             ac = argc[0]
             val = self._cvt(x, ac, ccls)
             count = int(t.get("count", 1))
@@ -1011,23 +1169,26 @@ class _Emitter:
         zero = _zero_of(mc)
         return addr, "((_a < %d) ? %s[_a] : %s)" % (depth, name, zero), mc, depth
 
-    def _emit_node_assign(self, nid, lines):
+    def _emit_node_assign(self, nid, lines, ctx=None):
         m = self.m
         n = self.eir.node(nid)
         if n["kind"] == "input":
             return
+        if ctx is not None:
+            ctx.pre = []
         if n["kind"] == "reg":
             vid, c, idx = m.reg_slot[nid]
             v = self.eir.var(vid)
             ac = clsv(self.eir.tree_width(n["expr"]))
-            val = self._cvt(self._mask(self._read_tree(n["expr"]),
+            val = self._cvt(self._mask(self._read_tree(n["expr"], ctx),
                                        ac, int(v["width"])), ac, c)
+            if ctx is not None:
+                lines.extend(ctx.pre)
             if m.dirty_regs:
                 lines.append("reg_next_buf%d_[%d] = %s;" % (c, idx, val))
-                ri = m.reg_index[nid]
-                lines.append("if (!dirty_pending_[%d]) { dirty_pending_[%d] = "
-                             "1; dirty_regs_[n_dirty_++] = %d; }"
-                             % (ri, ri, ri))
+                lines.append("if (!dp%d_[%d]) { dp%d_[%d] = 1; "
+                             "dr%d_[nd%d_++] = %d; }"
+                             % (c, idx, c, idx, c, c, idx))
             else:
                 lines.append("reg_next_buf%d_[%d] = %s;" % (c, idx, val))
             return
@@ -1037,11 +1198,13 @@ class _Emitter:
             depth = int(mv.get("array", {}).get("depth", 0)) if mv.get("array") \
                 else 0
             ac = clsv(self.eir.tree_width(n["expr"]))
-            addr = self._cvt(self._read_tree(n["expr"]), ac, 0)
+            addr = self._cvt(self._read_tree(n["expr"], ctx), ac, 0)
             val = self._cvt(self._mask(
                 "((_a < %d) ? mem_%s[_a] : %s)"
                 % (depth, m.mem_name[n["mem"]], _zero_of(mc)),
                 mc, int(n["width"])), mc, m.node_cls[nid])
+            if ctx is not None:
+                lines.extend(ctx.pre)
             if m.field.get(nid):
                 c, fi = m.field_idx[nid]
                 lines.append("{ uint64_t _a = %s;" % addr)
@@ -1059,8 +1222,9 @@ class _Emitter:
             return
         if n["kind"] != "comb":
             return
-        ccls = m.node_cls[nid]
-        expr = self._compute(n["expr"])
+        expr = self._compute(n["expr"], ctx)
+        if ctx is not None:
+            lines.extend(ctx.pre)
         if m.field.get(nid):
             c, fi = m.field_idx[nid]
             lines.append("{ %s _n = %s;" % (_type_of(c), expr))
@@ -1073,51 +1237,63 @@ class _Emitter:
         else:
             lines.append("l%d = %s;" % (nid, expr))
 
-    def _emit_sink(self, sid, lines):
+    def _emit_sink(self, sid, lines, ctx=None):
         m = self.m
         s = self.eir.sinks[sid]
         kind = s["kind"]
+        if ctx is not None:
+            ctx.pre = []
         if kind == "mem_write":
             wi = m.mem_write_index[sid]
             mc = m.mw_data_cls[sid]
             mv = self.eir.var(s["mem"])
             width = int(mv["width"])
             en_cls = clsv(self.eir.tree_width(s["enable"]))
-            en = self._read_tree(s["enable"])
+            en = self._read_tree(s["enable"], ctx)
+            addr = self._cvt(self._read_tree(s["addr"], ctx),
+                             clsv(self.eir.tree_width(s["addr"])), 0)
+            dc = clsv(self.eir.tree_width(s["data"]))
+            data = self._cvt(self._mask(self._read_tree(s["data"], ctx),
+                                        dc, width), dc, mc)
+            if ctx is not None:
+                lines.extend(ctx.pre)
             lines.append("mw_en_[%d] = %s ? 1 : 0;" %
                          (wi, self._truth(en, en_cls)))
             lines.append("if (mw_en_[%d]) {" % wi)
-            addr = self._cvt(self._read_tree(s["addr"]),
-                             clsv(self.eir.tree_width(s["addr"])), 0)
             lines.append("  mw_addr_[%d] = gs_to_u64(%s);" % (wi, addr))
-            dc = clsv(self.eir.tree_width(s["data"]))
-            data = self._cvt(self._mask(self._read_tree(s["data"]), dc, width),
-                             dc, mc)
             lines.append("  mw_data%d_[%d] = %s;" % (mc, wi, data))
             lines.append("}")
         elif kind in ("fwrite", "display"):
             si = m.side_index[sid]
             enable = s.get("enable")
-            indent = ""
+            en = None
             if kind == "fwrite" and enable is not None:
                 ec = clsv(self.eir.tree_width(enable))
-                lines.append("side_en_[%d] = %s ? 1 : 0;"
-                             % (si, self._truth(self._read_tree(enable), ec)))
+                en = self._truth(self._read_tree(enable, ctx), ec)
+            args = list(s.get("args", []))
+            vals = ""
+            widths = ""
+            signs = ""
+            if args:
+                vals = ", ".join("gs_to_u64(%s)" % self._read_tree(a, ctx)
+                                 for a in args)
+                widths = ", ".join(str(self.eir.tree_width(a)) for a in args)
+                signs = ", ".join("true" if self.eir.tree_signed(a) else "false"
+                                  for a in args)
+            if ctx is not None:
+                lines.extend(ctx.pre)
+            indent = ""
+            if kind == "fwrite" and enable is not None:
+                lines.append("side_en_[%d] = %s ? 1 : 0;" % (si, en))
                 lines.append("if (side_en_[%d]) {" % si)
                 indent = "  "
             else:
                 lines.append("side_en_[%d] = 1;" % si)
-            args = list(s.get("args", []))
             if not args:
                 lines.append("%sside_buf_[%d] = gs_fmt(%s, nullptr, nullptr, "
                              "nullptr, 0);" % (indent, si,
                                                cxx_string(s.get("format", ""))))
             else:
-                vals = ", ".join("gs_to_u64(%s)" % self._read_tree(a)
-                                 for a in args)
-                widths = ", ".join(str(self.eir.tree_width(a)) for a in args)
-                signs = ", ".join("true" if self.eir.tree_signed(a) else "false"
-                                  for a in args)
                 k = len(args)
                 lines.append("%s{ uint64_t _fv[%d] = {%s}; int _fw[%d] = {%s}; "
                              "bool _fs[%d] = {%s};"
@@ -1204,10 +1380,11 @@ class _Emitter:
         add("  std::array<std::string, %d> side_buf_;" % len(m.side_sinks))
         add("  std::array<uint8_t, %d> side_en_;" % len(m.side_sinks))
         if m.dirty_regs:
-            add("  std::array<uint32_t, %d> dirty_regs_;" % len(m.reg_nodes))
-            add("  uint32_t n_dirty_;")
-            add("  std::array<uint8_t, %d> dirty_pending_;"
-                % len(m.reg_nodes))
+            for c in sorted(m.n_regs):
+                n = m.n_regs[c]
+                add("  std::array<uint32_t, %d> dr%d_;" % (n, c))
+                add("  uint32_t nd%d_;" % c)
+                add("  std::array<uint8_t, %d> dp%d_;" % (n, c))
         for v in m.mem_vars:
             add("  std::vector<%s> mem_%s;"
                 % (_type_of(m.mem_cls[v["id"]]), m.mem_name[v["id"]]))
@@ -1249,7 +1426,7 @@ class _Emitter:
         return "std::array<uint64_t, GSIM_LANES>"
 
     def _n_chunks(self):
-        return (self.m.n_words + _WORDS_PER_FUNC - 1) // _WORDS_PER_FUNC
+        return (self.m.n_words + self.m.settle_words - 1) // self.m.settle_words
 
     def _source(self):
         m = self.m
@@ -1268,8 +1445,8 @@ class _Emitter:
         add("")
 
         for k in range(self._n_chunks()):
-            start = k * _WORDS_PER_FUNC
-            end = min(m.n_words, start + _WORDS_PER_FUNC)
+            start = k * m.settle_words
+            end = min(m.n_words, start + m.settle_words)
             add("void GsimModel::settle_c%d() {" % k)
             for w in range(start, end):
                 n_valid = min(_ACTIVE_WIDTH, m.n_groups - w * _ACTIVE_WIDTH)
@@ -1294,19 +1471,29 @@ class _Emitter:
                         if n["kind"] in ("comb", "mem_read"):
                             body.append("%s l%d;"
                                         % (_type_of(m.node_cls[nid]), nid))
+                    cand = self._group_candidates(gid)
+                    ctx = _CseCtx(cand) if cand else None
                     for nid in m.group_nodes[gid]:
                         if m.inlined.get(nid):
                             continue
-                        self._emit_node_assign(nid, body)
+                        self._emit_node_assign(nid, body, ctx)
                     for sid in m.group_sinks[gid]:
-                        self._emit_sink(sid, body)
+                        self._emit_sink(sid, body, ctx)
                     if not body:
                         continue
                     if m.profile:
+                        ops = m.group_ops(gid)
+                        if ctx is not None:
+                            ops -= ctx.saved
+                        if ops < 0:
+                            ops = 0
+                        self.cse_saved += ctx.saved if ctx is not None else 0
                         add("    if (f & 0x%02X) { profile_groups_active_++; "
                             "profile_ops_evaluated_ += %d;"
-                            % (1 << b, m.group_ops(gid)))
+                            % (1 << b, ops))
                     else:
+                        if ctx is not None:
+                            self.cse_saved += ctx.saved
                         add("    if (f & 0x%02X) {" % (1 << b))
                     for ln in body:
                         add("      " + ln)
@@ -1323,23 +1510,39 @@ class _Emitter:
 
         add("void GsimModel::commit() {")
         if m.dirty_regs:
-            add("  for (uint32_t _di = 0; _di < n_dirty_; ++_di) {")
-            add("    switch (dirty_regs_[_di]) {")
-            for ri, nid in enumerate(m.reg_nodes):
-                vid, c, idx = m.reg_slot[nid]
-                add("      case %d: {" % ri)
-                add("        dirty_pending_[%d] = 0;" % ri)
-                add("        %s _nv = reg_next_buf%d_[%d];"
-                    % (_type_of(c), c, idx))
-                add("        if (_nv != reg%d_[%d]) {" % (c, idx))
-                add("          reg%d_[%d] = _nv;" % (c, idx))
-                for s in self._activation(m.reg_readers.get(nid, [])):
-                    add("          " + s)
-                add("        }")
-                add("      } break;")
-            add("    }")
-            add("  }")
-            add("  n_dirty_ = 0;")
+            act = {}
+            for c in sorted(m.n_regs):
+                per = {}
+                for nid in m.reg_nodes:
+                    _vid, rc, idx = m.reg_slot[nid]
+                    if rc == c:
+                        per[idx] = m.reg_act[nid]
+                vals = []
+                offs = [0]
+                for idx in range(m.n_regs[c]):
+                    vals.extend(per.get(idx, []))
+                    offs.append(len(vals))
+                act[c] = (offs, vals)
+                add("  static const uint32_t raoff%d_[%d] = {%s};"
+                    % (c, len(offs), ", ".join(str(x) for x in offs)))
+                add("  static const uint32_t raenc%d_[%d] = {%s};"
+                    % (c, max(1, len(vals)),
+                       ", ".join(str(x) for x in vals) if vals else "0"))
+            for c in sorted(m.n_regs):
+                add("  for (uint32_t _i = 0; _i < nd%d_; ++_i) {" % c)
+                add("    uint32_t _r = dr%d_[_i]; dp%d_[_r] = 0;" % (c, c))
+                add("    %s _nv = reg_next_buf%d_[_r];"
+                    % (_type_of(c), c))
+                add("    if (_nv != reg%d_[_r]) { reg%d_[_r] = _nv;"
+                    % (c, c))
+                add("      for (uint32_t _a = raoff%d_[_r]; "
+                    "_a < raoff%d_[_r + 1]; ++_a) {"
+                    % (c, c))
+                add("        uint32_t _e = raenc%d_[_a]; "
+                    "active_[_e >> 8] |= (uint8_t)_e; }" % c)
+                add("    }")
+                add("  }")
+                add("  nd%d_ = 0;" % c)
         else:
             for nid in m.reg_nodes:
                 vid, c, idx = m.reg_slot[nid]
@@ -1410,8 +1613,9 @@ class _Emitter:
             mask = (1 << max(0, n_valid)) - 1
             add("  active_[%d] = 0x%02X;" % (w, mask))
         if m.dirty_regs:
-            add("  n_dirty_ = 0;")
-            add("  dirty_pending_.fill(0);")
+            for c in sorted(m.n_regs):
+                add("  nd%d_ = 0;" % c)
+                add("  dp%d_.fill(0);" % c)
         add("  mw_en_.fill(0);")
         add("  mw_addr_.fill(0);")
         for c in sorted(set(m.mw_data_cls.values())) if m.mw_data_cls else []:
@@ -1617,22 +1821,29 @@ class _Emitter:
 
     def generate(self, out_dir):
         os.makedirs(out_dir, exist_ok=True)
+        header = self._header()
+        source = self._source()
+        self.m.stats["cse_max_ops"] = self.m.cse_max_ops
+        self.m.stats["cse_locals"] = self.cse_locals
+        self.m.stats["cse_saved_ops"] = self.cse_saved
         with open(os.path.join(out_dir, "model.h"), "w") as f:
-            f.write(self._header())
+            f.write(header)
         with open(os.path.join(out_dir, "model.cpp"), "w") as f:
-            f.write(self._source())
+            f.write(source)
         with open(os.path.join(out_dir, "stats.json"), "w") as f:
             json.dump(self.m.stats, f, sort_keys=True, indent=2)
         return self.m
 
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
-             inline=True, dirty_regs=False, policy="cost"):
+             inline=True, dirty_regs=False, policy="cost", cse_max_ops=8,
+             settle_words=_WORDS_PER_FUNC):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
     model = _Model(eir, groups, profile=profile, inline=inline,
-                   dirty_regs=dirty_regs, policy=policy)
+                   dirty_regs=dirty_regs, policy=policy,
+                   cse_max_ops=cse_max_ops, settle_words=settle_words)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -1648,11 +1859,14 @@ def main(argv=None):
     p.add_argument("--policy", default="cost")
     p.add_argument("--no-inline", action="store_true")
     p.add_argument("--dirty-regs", action="store_true")
+    p.add_argument("--cse-max-ops", type=int, default=8)
+    p.add_argument("--settle-chunk", type=int, default=_WORDS_PER_FUNC)
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
                      inline=not args.no_inline, dirty_regs=args.dirty_regs,
-                     policy=args.policy)
+                     policy=args.policy, cse_max_ops=args.cse_max_ops,
+                     settle_words=args.settle_chunk)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
