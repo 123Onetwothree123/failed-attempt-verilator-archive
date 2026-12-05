@@ -1,7 +1,9 @@
 # M1 status
 
 Branch: `m1-design`. Worktree: `/home/abc/gsim-sv-proto-m1`.
-Base `47c82eb`. Design and all measurements in `MT-DESIGN.md`.
+Base `47c82eb`; branch HEAD is the last commit on `m1-design` (see
+`git log --oneline -1`), pushed to `origin/m1-design`. Design and all
+measurements in `MT-DESIGN.md`.
 
 ## Delivered
 
@@ -14,7 +16,7 @@ Base `47c82eb`. Design and all measurements in `MT-DESIGN.md`.
 | partition replay + wall model | `bench/mt/sim_partition.py` | complete |
 | cross-slice field counts | `bench/mt/partition_fields.py` | complete |
 | barrier microbench | `bench/mt/barrier_bench.cpp` | complete |
-| Verilator MT baseline | `bench/mt/verilator_mt.sh` | T=1/2/4 done, T=8 build running |
+| Verilator MT baseline | `bench/mt/verilator_mt.sh` | T=1/2/4/8 built and run, golden |
 | raw traces / models | `out/mt/` | 605 MB, gitignored |
 | summaries / CSVs / logs | `bench/results/mt/` | committed |
 
