@@ -295,8 +295,10 @@ def _sink_errors(sink, path, var_by_id, node_kinds, node_widths, errors):
                 _validate_tree(arg, "%s.args[%d]" % (path, index), node_kinds,
                                node_widths, None, errors)
         if "enable" in sink and sink["enable"] is not None:
-            _validate_tree(sink["enable"], "%s.enable" % path, node_kinds,
-                           node_widths, None, errors)
+            width = _validate_tree(sink["enable"], "%s.enable" % path,
+                                   node_kinds, node_widths, None, errors)
+            if _is_int(width) and width != 1:
+                errors.append("%s: enable is not 1 bit" % path)
     elif kind == "finish":
         pass
     elif kind == "unsupported":

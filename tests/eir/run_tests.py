@@ -78,7 +78,6 @@ def _compare_trace(doc, flat, cycles, seed):
     orig_input = _ids_by_name(doc, "input")
     flat_input = _ids_by_name(flat, "input")
     orig_top = [(v["name"], v["id"]) for v in doc["vars"] if v.get("top")]
-    flat_top = _ids_by_name(flat)
     orig_regs = [(v["name"], v["id"]) for v in doc["vars"]
                  if v["kind"] == "reg"]
     flat_by_name = _ids_by_name(flat)
