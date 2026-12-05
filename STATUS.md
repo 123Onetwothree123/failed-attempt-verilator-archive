@@ -21,7 +21,9 @@ All P6-B..F codegen, layout and storage items are NO-GO:
 |---|---:|---|
 | BOLT | tools not installed | skipped |
 | field-width compaction | -3.60% (g320), -21.49% (g192) | revert |
-| huge pages (`MADV_HUGEPAGE`) | -0.97% / -1.19% | revert |
+| huge pages (`MADV_HUGEPAGE`) on mem vectors | -0.97% / -1.19% | revert |
+| state THP on heap arena | +1.29% vs heap, -0.26% vs stack | revert |
+| state THP on stack object | -1.62% | revert |
 | chunk prefetch | -0.30% | revert |
 | hot sections (`hot` on settle) | -0.18% | revert |
 | group order, hot first | -0.95% | revert |

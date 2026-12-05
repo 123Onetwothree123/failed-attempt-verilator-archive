@@ -89,6 +89,13 @@ result is wrong. With the cast, clang `.text` grows 8.4% and wall regresses
 - Chunk-entry `__builtin_prefetch` of the next chunk's first field per
   active word: **-0.30%**. The field arrays fit in L1; the prefetch is pure
   instruction overhead. NO-GO.
+- Field/activity/register state (the whole `GsimModel` object) explicitly
+  placed in a 2 MB-aligned heap arena and `MADV_HUGEPAGE`'d is **+1.29%**
+  against the same heap arena without THP, but the heap arena itself costs
+  more than the stack: heap+THP is **-0.26%** against the normal stack
+  model. Calling `madvise(MADV_HUGEPAGE)` on the stack object in the
+  constructor is **-1.62%**. The 42 KB field state plus register state does
+  not benefit enough to pay for moving it off the stack. NO-GO.
 
 ## P6-E code layout (NO-GO)
 
@@ -122,6 +129,9 @@ its 3-round A/B; `.text` and compile CPU are the candidate build.
 | hot sections | 4.584 | 4.592 | -0.18% | 136,104 -> 136,108 | 1,040,743 | 13.6 |
 | group hot-first | 4.660 | 4.704 | -0.95% | 136,116 -> 136,112 | 1,039,895 | 14.1 |
 | group cold-first | 4.674 | 4.717 | -0.90% | 136,108 -> 136,108 | 1,040,039 | 14.0 |
+| heap state + THP vs heap | 4.627 | 4.567 | +1.29% | 136,380 -> 138,260 | 1,040,375 | 13.9 |
+| heap state + THP vs stack | 4.554 | 4.567 | -0.26% | 136,108 -> 138,256 | 1,040,375 | 13.9 |
+| stack state `madvise` | 4.575 | 4.649 | -1.62% | 136,108 -> 136,116 | 1,040,791 | 13.9 |
 | no loop/SLP vectorize | 4.655 | 4.676 | -0.46% | 136,116 -> 136,112 | 1,040,061 | 12.4 |
 | g320 field compaction | 5.282 | 5.472 | -3.60% | 136,396 -> 136,348 | 1,398,399 | 56.6 (GCC) |
 
@@ -166,7 +176,9 @@ python3 bench/p6_ab.py --baseline out/p6/base/clang-o3/npc \
 | clang `-march=native` | +1.0% (3r), +0.8% (5r) | reject, below gate and host-specific |
 | clang PGO | +0.24% | revert |
 | field-width compaction | -3.6% / -21.5% | revert |
-| huge pages | -1.0% / -1.2% | revert |
+| huge pages (mem vectors) | -1.0% / -1.2% | revert |
+| state THP (heap) | +1.3% vs heap, -0.3% vs stack | revert |
+| state THP (stack) | -1.6% | revert |
 | field prefetch | -0.30% | revert |
 | hot sections | -0.18% | revert |
 | group heat order | -0.9% / -1.0% | revert |
