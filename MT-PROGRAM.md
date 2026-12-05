@@ -40,21 +40,24 @@ gain over T=4). The first Verilator MT build silently used `--threads 3`
 because `taskset -c 3,4,5 make` clamps `NPROC_MAX`; that bug is fixed by
 building with `NPROC_MAX=24` and verifying the Verilator command line.
 
-Gate:
+Revised objective (2026-12-06, user decision): **G2 (1.8x) is no longer
+targeted** -- the T=4 work+barrier floor (~2.30 s) is already above the
+2.17 s G2 threshold even with zero cross-slice traffic. The MT program now
+ships the best measured point (T=2 or T=4, whichever is faster):
 
-- **G1** T=2/4/8 bit-identical: UART 513 B sha256
+- **G1** T=2/4/8 bit-identical (200k prefix + full). T=8 is correctness-only.
+  Golden: UART 513 B sha256
   `0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`,
   checksum `201d82f4a3363350`, halt PC `0x80003aa6`, halt code 0, cycles
   1,510,403, good trap; 200k prefix 80 B sha
   `1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274`.
-- **G2** T=4 wall <= 4.583/1.8 = **2.546 s** (>= 1.8x vs the clang T=1
-  build of the same generator).
-- **G3** T=4 wall <= Verilator `--threads 4` 7.01 s on the same image, same
-  cores, interleaved 3 rounds.
-- **Stretch** T=4 <= GSIM single-thread 2.870 s; design target 2.31 s (1.98x).
-- **Stop rule**: if the best design reaches < 1.3x at T=4, stop and report
-  "synchronization cost > benefit" with the measured breakdown; do not keep
-  tuning.
+- **G2'** best MT point >= **1.15x** vs T=1 -> ship that thread count;
+  below 1.15x -> report the negative result and keep T=1.
+- **G3** best MT point <= Verilator at the same thread count (7.01 s at T=4,
+  9.68 s at T=2).
+- Report GCC PGO + MT as a separate release candidate if it is >=5% faster
+  than clang + MT (PGO trained on the MT binary; workload-specific).
+- Do not keep a slower thread count just to show more threads.
 
 Time box: 4-5 days. Correctness is not negotiable; a mismatch that cannot be
 localized to the first cycle/signal is a hard stop for that design.

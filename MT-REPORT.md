@@ -129,3 +129,14 @@ workload-specific and reported separately, never as the plain default.
 | `m3-bench` | `/home/abc/gsim-sv-proto-m3` | correctness + fair A/B |
 
 TBD: exact build/A-B commands and artifact paths after the gate.
+
+## 6. Revised objective (2026-12-06)
+
+G2 (1.8x) is withdrawn: the T=4 work+barrier floor (~2.30 s) already exceeds
+the 2.17 s G2 threshold with zero cross-slice traffic, so no communication
+optimization can meet it. The program now ships the best measured point:
+if T=2 or T=4 reaches >=1.15x vs T=1, that thread count is the MT release
+point; otherwise the result is negative and T=1 is kept. T=4 is only reported
+if it is faster than T=2. GCC PGO + MT is a separate release candidate
+(profile trained on the MT binary; workload-specific) if it is >=5% faster
+than clang + MT.
