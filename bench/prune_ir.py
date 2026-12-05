@@ -28,6 +28,7 @@ def main():
                         help="comma-separated top output names to keep")
     parser.add_argument("--out", required=True)
     parser.add_argument("--drop-side-effects", action="store_true")
+    parser.add_argument("--zero-undriven", action="store_true")
     args = parser.parse_args()
 
     design = load(args.ir)
@@ -35,6 +36,18 @@ def main():
     vars_ = design["vars"]
     by_id = {var["id"]: var for var in vars_}
     op_by_id = {op["id"]: op for op in ops}
+    if args.zero_undriven:
+        fixed = 0
+        for op in ops:
+            if (op["op"] == "unsupported"
+                    and op.get("reason", "").startswith("no driver")
+                    and op.get("width", 0) <= 64):
+                op["op"] = "const"
+                op["value"] = "0"
+                op.pop("reason", None)
+                fixed += 1
+        print(f"zeroed {fixed} undriven unsupported ops")
+
     keep_names = set(args.keep.split(","))
     keep_vars = {var["id"] for var in vars_ if var.get("top")
                  and var["name"] in keep_names}
@@ -138,7 +151,10 @@ def main():
             for entry in design.get("drivers", [])
             if entry["var"] in var_map and entry["op"] in op_map
         ],
-        "outputs": [var_map[i] for i in sorted(keep_vars) if i in var_map],
+        "outputs": [
+            var_map[i] for i in sorted(needed_vars)
+            if i in var_map and by_id[i].get("top")
+        ],
         "stats": {
             "n_vars": len(out_vars),
             "n_ops": len(out_ops),
