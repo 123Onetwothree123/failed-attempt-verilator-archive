@@ -39,7 +39,7 @@ Output: `IR-OK out/npc.ir.json: 25278 vars, 163621 ops, 22510 drivers`.
 | extraction wall | 2.40 s |
 | peak RSS | 394 MB |
 | `out/npc.ir.json` | 19,483,236 bytes |
-| IR sha256 | see `git show`; output is deterministic across runs |
+| IR sha256 | `cde34f9ce322e6f3f4bd96a00ef7b71bc3b1a4a62f8a8f997278f14478fa4463`; deterministic across runs |
 
 Op histogram:
 
