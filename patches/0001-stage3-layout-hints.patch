@@ -1,0 +1,36 @@
+diff --git a/gen/eir/codegen.py b/gen/eir/codegen.py
+index 44a859c..3d63dae 100644
+--- a/gen/eir/codegen.py
++++ b/gen/eir/codegen.py
+@@ -1482,10 +1482,11 @@ class _Emitter:
+                 if n_valid <= 0:
+                     continue
+                 if m.profile:
+-                    add("  if (active_[%d]) { profile_groups_checked_ += %d;"
++                    add("  if (__builtin_expect(active_[%d] != 0, 1)) {"
++                        " profile_groups_checked_ += %d;"
+                         % (w, n_valid))
+                 else:
+-                    add("  if (active_[%d]) {" % w)
++                    add("  if (__builtin_expect(active_[%d] != 0, 1)) {" % w)
+                 add("    uint8_t f = active_[%d];" % w)
+                 add("    active_[%d] = 0;" % w)
+                 for b in range(n_valid):
+@@ -1517,13 +1518,15 @@ class _Emitter:
+                         if ops < 0:
+                             ops = 0
+                         self.cse_saved += ctx.saved if ctx is not None else 0
+-                        add("    if (f & 0x%02X) { profile_groups_active_++; "
++                        add("    if (__builtin_expect((f & 0x%02X) != 0, 0)) {"
++                            " profile_groups_active_++; "
+                             "profile_ops_evaluated_ += %d;"
+                             % (1 << b, ops))
+                     else:
+                         if ctx is not None:
+                             self.cse_saved += ctx.saved
+-                        add("    if (f & 0x%02X) {" % (1 << b))
++                        add("    if (__builtin_expect((f & 0x%02X) != 0, 0)) {"
++                            % (1 << b))
+                     for ln in body:
+                         add("      " + ln)
+                     add("    }")

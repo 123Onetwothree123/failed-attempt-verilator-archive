@@ -1,0 +1,12 @@
+{
+  "configs": [
+    {"name": "plain-c8", "flags": "-O3 -std=c++17",
+     "note": "plain chunk-8 reference (no PGO), same model as the PGO rows below"},
+    {"name": "pgo-c8", "kind": "pgo", "flags": "-O3 -std=c++17",
+     "train_cycles": 200000,
+     "note": "PGO, chunk 8. Workload-specific profile."},
+    {"name": "pgo-c8-lto", "kind": "pgo", "flags": "-O3 -std=c++17 -flto",
+     "train_cycles": 200000,
+     "note": "PGO + LTO, chunk 8. Workload-specific profile; needs the GCC linker plugin."}
+  ]
+}

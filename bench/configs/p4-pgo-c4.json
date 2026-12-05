@@ -1,0 +1,10 @@
+{
+  "configs": [
+    {"name": "pgo-c4", "kind": "pgo", "flags": "-O3 -std=c++17",
+     "train_cycles": 200000,
+     "note": "PGO trained on the first 200k cycles of the same image; workload-specific. Model is the frozen chunk-4 model."},
+    {"name": "pgo-c4-lto", "kind": "pgo", "flags": "-O3 -std=c++17 -flto",
+     "train_cycles": 200000,
+     "note": "PGO + LTO, chunk 4. Workload-specific profile; needs the GCC linker plugin."}
+  ]
+}

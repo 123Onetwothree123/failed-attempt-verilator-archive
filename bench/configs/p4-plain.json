@@ -1,0 +1,26 @@
+{
+  "configs": [
+    {"name": "O2", "flags": "-O2 -std=c++17"},
+    {"name": "O3", "flags": "-O3 -std=c++17"},
+    {"name": "LTO", "flags": "-O3 -std=c++17 -flto",
+     "note": "LTO across model.cpp and npc_main.cpp; needs the GCC linker plugin"},
+    {"name": "noplt", "flags": "-O3 -std=c++17 -fno-plt"},
+    {"name": "noexc", "flags": "-O3 -std=c++17 -fno-exceptions -fno-rtti",
+     "note": "model does not use exceptions or RTTI"},
+    {"name": "x86v2", "flags": "-O3 -std=c++17 -march=x86-64-v2",
+     "note": "portable to x86-64 v2 (SSE4.2/POPCNT, 2009+)"},
+    {"name": "x86v3", "flags": "-O3 -std=c++17 -march=x86-64-v3",
+     "note": "needs AVX2/BMI2 (2013+); not the portable default"},
+    {"name": "native", "flags": "-O3 -std=c++17 -march=native",
+     "note": "HOST-SPECIFIC binary; not portable, do not ship"},
+    {"name": "unroll", "flags": "-O3 -std=c++17 -funroll-loops"},
+    {"name": "ipapta", "flags": "-O3 -std=c++17 -fipa-pta"},
+    {"name": "novec", "flags": "-O3 -std=c++17 -fno-tree-vectorize"},
+    {"name": "align32", "flags": "-O3 -std=c++17 -falign-functions=32"},
+    {"name": "align64", "flags": "-O3 -std=c++17 -falign-functions=64"},
+    {"name": "inl70", "flags": "-O3 -std=c++17 --param max-inline-insns-single=70",
+     "note": "single-caller inline budget 70 (the -O2 default)"},
+    {"name": "inl400", "flags": "-O3 -std=c++17 --param max-inline-insns-single=400",
+     "note": "single-caller inline budget 400 (the -O3 default is 200)"}
+  ]
+}
