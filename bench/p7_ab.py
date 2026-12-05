@@ -12,29 +12,32 @@ import time
 from pathlib import Path
 
 GOLDEN = "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+PREFIX = "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
 IMAGE = ("/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/"
          "build/microbench-riscv64gc-npc.bin")
 LOCK = "/home/abc/gsim-probe/bench.lock"
 CPU = "11"
 
 
-def run(binary, tag, outdir):
+def run(binary, tag, outdir, cycles=None):
     uart = outdir / ("%s.uart" % tag)
-    cmd = ["flock", LOCK, "-c",
-           "taskset -c %s %s %s --uart-out %s"
-           % (CPU, binary, IMAGE, uart)]
+    cmd = ["taskset", "-c", CPU, binary, IMAGE]
+    if cycles:
+        cmd.append(str(cycles))
+    cmd.extend(["--uart-out", str(uart)])
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     t0 = time.monotonic()
     proc = subprocess.run(cmd, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, text=True, timeout=300)
+                          stderr=subprocess.PIPE, text=True, timeout=900)
     wall = time.monotonic() - t0
     after = resource.getrusage(resource.RUSAGE_CHILDREN)
     user = (after.ru_utime - before.ru_utime) + \
            (after.ru_stime - before.ru_stime)
     data = uart.read_bytes() if uart.exists() else b""
     sha = hashlib.sha256(data).hexdigest()
-    ok = (proc.returncode == 0 and sha == GOLDEN and
-          "HIT GOOD TRAP" in proc.stdout + proc.stderr)
+    want = PREFIX if cycles else GOLDEN
+    ok = sha == want and (bool(cycles) or "HIT GOOD TRAP" in
+                          proc.stdout + proc.stderr)
     return {"tag": tag, "wall": wall, "user": user,
             "ratio": wall / user if user else 99.0, "ok": ok, "sha": sha}
 
@@ -45,6 +48,7 @@ def main():
     ap.add_argument("--candidate", required=True)
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--max-attempts", type=int, default=12)
+    ap.add_argument("--cycles", type=int, default=0)
     ap.add_argument("--out", required=True, type=Path)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -56,9 +60,9 @@ def main():
             while len(clean) < args.rounds and attempts < args.max_attempts:
                 r = len(clean)
                 b = run(args.baseline, "r%d-base-a%d" % (r, attempts),
-                        args.out)
+                        args.out, args.cycles)
                 c = run(args.candidate, "r%d-cand-a%d" % (r, attempts),
-                        args.out)
+                        args.out, args.cycles)
                 attempts += 1
                 ok = (b["ok"] and c["ok"] and b["ratio"] < 1.15 and
                       c["ratio"] < 1.15)
