@@ -48,7 +48,7 @@ nodes, never on individual tree ops, so an expression tree is indivisible.
 | `kind` | `input`, `reg`, `comb`, or `mem_read` |
 | `width` | result width for `comb`/`mem_read`; declared width for `input`/`reg` |
 | `signed` | result/declared signedness |
-| `var` | `input`/`reg`: source var id; `comb`: driven var id if it drives a v1 var, else null |
+| `var` | `input`/`reg`: source var id; `comb`/`mem_read`: driven var id if it drives a v1 var, else null |
 | `mem` | `mem_read` only: memory var id |
 | `expr` | `input`: null; `reg`: next-state tree; `comb`: value tree; `mem_read`: address tree |
 | `loc` | optional debug location string |
@@ -153,6 +153,12 @@ id order defines evaluation order within the group). A group's active bit is
 set when a producer in an earlier group changes; same-group consumers need no
 activation.
 
+`input` nodes are always-available leaves and need not be group members; input
+changes activate the groups of their direct consumers. `reg` nodes are group
+members because their next-state trees must be evaluated. A `mem_read` node is
+a group member; memory-write commit activates all `mem_read` groups of that
+memory.
+
 ## 7. Execution semantics (normative)
 
 Construction: all state zero; all groups active.
@@ -165,7 +171,10 @@ Construction: all state zero; all groups active.
    changes, activate every group that contains a node/sink with a direct
    `{"node": reg_id}` leaf. Apply memory writes in sink order; activate every
    `mem_read` node of the written memory. Emit side-effect buffers in sink
-   order.
+   order. Committing every reg every cycle is the reference behavior; a dirty
+   list that commits only evaluated reg nodes is allowed only after it is
+   proven cycle-identical on the full image, because v1 applies persistent reg
+   next buffers every step.
 3. **Post-edge settle.** Evaluate groups activated by commit.
 
 Node evaluation:
