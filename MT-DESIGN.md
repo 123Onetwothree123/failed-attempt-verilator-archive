@@ -28,7 +28,8 @@ pre-edge settle evaluates 3.3e-5 of all ops; the post-edge settle is 99.997%.
 
 This section supersedes the g320/6.111 s study in sections 1-13. The Stage 4b
 default is `--activation maskor` + `--groups npc.groups.g192.json --cap 192`;
-the T=1 full-NPC baseline is **5.024 s** (Stage 4b gate, core 6). The g192
+the T=1 full-NPC baseline is **5.024 s** (Stage 4b gate, core 6; same-day
+core-3 measurement 5.019 s). The g192
 artifact is sha `2b112c92...` (795 groups, 100 activity words). The generated
 default model from this branch is byte-identical to the Stage 4b g192 model
 (`cmp`, sha `3fb68096...`), and the 200 k prefix is golden.
@@ -68,8 +69,10 @@ match the branch path exactly.
 
 - `OP_NS = 0.1322 ns/op`, `PRE_NS = 111 ns/cycle`, `COMMIT_NS = 366 ns/cycle`
   (Stage 4b 5.024 s target; pre/commit scaled from the Stage 3 phase split to
-  the faster host and the 100-word pre scan). Same-day core-3 T=1 run: see
-  `bench/results/mt/`; if it differs, scale `OP_NS` by the wall ratio.
+  the faster host and the 100-word pre scan). Same-day core-3 T=1 run:
+  **5.019 s** (5.013/5.019/5.022), user 4.955 s, `wall/user = 1.013`, golden;
+  fitting `OP_NS` to 5.019 gives 0.1320, so the calibration is exact within
+  0.1%.
 - Barrier T=4 dedicated (cores 3,4,5,8, spin+yield, 3-run median):
   **215.2 ns** (0 ops), 615.6 ns (250 dummy ops); the model uses 215 ns.
   T=2 100 ns, T=8 420 ns (extrapolated; T=8 needs 8 dedicated cores).

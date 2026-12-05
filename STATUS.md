@@ -25,7 +25,7 @@ sections 1-13 are the historical g320 study.
 
 | quantity | value | source |
 |---|---:|---|
-| T=1 baseline | 5.024 s (Stage 4b gate) | Stage 4b |
+| T=1 baseline | **5.019 s** same-day (Stage 4b gate 5.024) | `t1_g192.run.csv` |
 | groups / activity words | 795 / 100 | `dag_g192.json` |
 | levels / max width / components | 91 / 26 / 2 (794+1) | same |
 | value edges / max fanout / fanin | 4,356 / 161 (g198) / 36 (g656) | same |
@@ -57,9 +57,9 @@ interprets its argument as run length, while M1's K is the number of runs.
 
 ## Caveats
 
-- `OP_NS=0.1322`, `PRE_NS=111`, `COMMIT_NS=366` are calibrated to the Stage 4b
-  5.024 s target; the same-day core-3 T=1 run is in progress. If it differs,
-  scale `OP_NS` by the wall ratio; the K ranking does not change.
+- `OP_NS=0.1322`, `PRE_NS=111`, `COMMIT_NS=366` are calibrated to the 5.024 s
+  target; the same-day core-3 T=1 run is **5.019 s** (wall/user 1.013), so the
+  fit is exact within 0.1%.
 - The wall model does not charge cross-slice cache-line traffic. K=64 has
   3,835 cross fields (vs 1,950 contiguous) and 174.8 cross activations/phase;
   a 5 ns/edge marginal cost adds ~1.3 s over the image and would erase the G2
