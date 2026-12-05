@@ -1,0 +1,13 @@
+PASS alu.eir.json: cycles=40
+PASS bits.eir.json: cycles=40
+PASS dormant.eir.json: cycles=40
+PASS mem.eir.json: cycles=40
+PASS reg_reset.eir.json: cycles=40
+PASS side_effect.eir.json: cycles=40
+PASS signed.eir.json: cycles=40
+PASS simple.eir.json: cycles=40
+PASS wide_1017.eir.json: cycles=40
+PASS wide_128.eir.json: cycles=40
+PASS wide_129.eir.json: cycles=40
+PASS wide_65.eir.json: cycles=40
+PASS wide_71.eir.json: cycles=40

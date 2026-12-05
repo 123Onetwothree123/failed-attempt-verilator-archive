@@ -1,0 +1,2 @@
+GSIM_PROTO timeout cycles=200000
+PASSSTAT steps=203827 settles=407654 pre[words=13248755 active=3899 bits=31188 exec=4464 ops=1243992] post[words=13248755 active=4689792 bits=37209454 exec=19244303 ops=4611715611] dup=3889
