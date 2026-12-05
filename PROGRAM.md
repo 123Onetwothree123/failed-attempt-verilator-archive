@@ -139,3 +139,20 @@ next step, and whether it is done. Do not ask the user or the lead mid-flight.
 
 - 2026-12-05: program started; read paper notes, GSIM emitter/partition/reset
   code, NPC scripts, Verilator `--json-only`; schema frozen; agents launched.
+- 2026-12-05 execution-mode switch. Existing sessions:
+  - G1 `ses_dbb0f2d81ffeor1LTA5vcALTod` -- interrupted; branch `g1-graph`
+    HEAD `504d9c5` (WIP extractor committed/pushed).
+  - G2 `ses_dbb0eb17affeM5qCPK6Ghw4pCe` -- interrupted; branch `g2-exec`
+    HEAD `6f1383e` (WIP interp/group/codegen committed/pushed).
+  - G3 `ses_dbb0ec00bffeFnQIEtfpJ0hC6v` -- succeeded; branch `g3-bench`
+    HEAD `1d17938` (baseline + GSIM runner).
+  - G4 `ses_dbb0e5531ffejWtfNkBTUycE8b` -- succeeded; branch `g4-semantics`
+    HEAD `a7faaac` (subset + difftest + checker).
+  - No new child sessions were created. The requested `subagent` tool is not
+    exposed in this session: `tools.subagent` returns
+    `Error: Unknown tool 'subagent'.` (also tried `tools.opencode.subagent`,
+    `tools.session.subagent`, `tools["subagent"]` -- all unknown). We did not
+    fall back to `opencode run`; no `opencode run` processes remain.
+  - Lead-side working tree contains an untracked fallback extractor
+    (`ir_fallback/`) and an integration copy of `gen/`; these are diagnostic
+    aids, not agent deliverables.
