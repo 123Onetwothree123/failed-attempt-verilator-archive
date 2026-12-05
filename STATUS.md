@@ -1,71 +1,111 @@
-# Integration status (lead)
+# E1 STATUS: EIR schema + builder
 
-Updated: 2026-12-05 (Stage 1 checkpoint).
+Branch: `e1-eir` (worktree `/home/abc/gsim-sv-proto-s2e1`).
+Owner: E1. Updated: 2026-12-05.
 
-## Stage 0 (frozen)
+## State
 
-Correctness PASS; A/B 0.56-0.58x. Details: `M2-M3-REPORT.md`,
-`bench/results/ab-proto/`.
+Milestone A is committed.  The frozen contract is copied to `docs/EIR.md` and
+extended only with builder/flatten/census implementation details (sections
+10-12).  `schema.py`, `build.py`, `flatten.py`, `census.py`, and
+`tests/eir/run_tests.py` are implemented.  Fixture EIRs and the full NPC EIR
+are materialized.
 
-## Stage 1 (active)
+Milestone B is in progress: fixture build -> flatten -> `gen/interp.py`
+cycle-by-cycle equivalence is green for all 13 fixtures under policies
+`none`/`cheap`/`cost` and caps 8/16/64.  The NPC 2,000-cycle prefix trace
+comparison is the next step.
 
-Program and metrics: `STAGE1-PROGRAM.md`. Full report: `STAGE1-REPORT.md`.
+## Artifacts
 
-### Candidate (committed)
+- NPC EIR: `/home/abc/gsim-sv-proto-s2e1/out/eir/npc.eir.json`
+- NPC census: `/home/abc/gsim-sv-proto-s2e1/out/eir/census.json`
+- Fixture EIRs: `/home/abc/gsim-sv-proto-s2e1/out/eir/fixtures/*.eir.json`
+- Policy sweep: `/home/abc/gsim-sv-proto-s2e1/out/eir/sweep.json`
 
-- IR: `out/stage1/npc-n1.ir.json` = N1 pipeline on the Stage 0 M2 IR
-  (`fold,simplify,cse,alias,dce`): **98,475 ops** (from 137,836), 23,013 vars,
-  C 47,592 with N3 grouping, wide >64 280.
-- Codegen: Stage 0 `gen/codegen.py` + N3 `gen/group.py` (topological DP/refine,
-  real cut cost). Commit `b33d50d`.
-- Full NPC, N4 harness, 1 run: **20.128 s**, 0.69x vs Verilator 13.911 s,
-  UART 513 B sha `0a299bbf...`, checksum `201d82f4a3363350`, halt
-  `0x80003aa6`, 1,510,403 cycles. A=10,189 ops/cycle, G=762/366,
-  `.text` 1,557,096 B, model 9.19 MB, RSS 136.7 MB.
-- Baseline on the same harness: 24.171 s -> candidate is 1.20x faster than
-  Stage 0; still 0.69x of Verilator.
-- Artifacts: `bench/results/stage1/lead-n1-groupn3/`.
+Exact NPC command:
 
-### Negative / not integrated
+```sh
+python3 -m gen.eir.build \
+    --ir /home/abc/gsim-sv-proto/out/stage1/npc-n1.ir.json \
+    --out out/eir/npc.eir.json --policy cost
+```
 
-- N2 `bits`: width narrowing composes to a model that does not boot
-  (0 UART at 2M cycles). Not accepted; N2 is bisecting. `patterns` alone is
-  near-neutral on N1's IR (<100 ops) and unvalidated on the full NPC.
-- N3 `375e0c1` codegen (64-bit/ctz, dirty commit, fusion, per-value lanes):
-  root cause of the dead model was `active_.fill(0xFF)` initializing only 8 of
-  64 bits; fixed in `34606e6`. Fusion/nofuse full measurements are pending.
-  Stage 0 codegen + N3 grouping is the current candidate.
-- N3 switch-chain code is uncommitted/experimental; not integrated.
+Builder defaults: `--max-expr-ops 64`, cost budget 6, cost fanout cap 8.
+The NPC EIR has `M=9324`, `M_comb=6601`, `M_state=2717`, `R=2707`,
+`M_sink=6`, `F=126536`, `extra_inline_instances=34118`,
+`synthetic_outputs=4`, `cap_promoted=362`.
 
-### Gate assessment
+## NPC policy sweep
 
-- Gate 1: flat F 98,475 (not <20k); materialized M 16,672 (<20k). The original
-  "<20k flat ops" target mixed GSIM nodes with primitive ops; see
-  `STAGE1-REPORT.md` section 2.1.
-- Gate 2: not met (0.69x vs >2x). Stop criterion (<1.2x) applies unless the
-  fixed fusion codegen produces a validated step change.
+`M` is nodes + sinks; `C`/`C_state` use the census contiguous fallback
+(cap 35, not E3 grouping).  All runs use the frozen N1 IR.
 
-## Session map
+| policy | cap | M | M_comb | M_state | R | M_sink | F | extra | G | C | C_state |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| none | 64 | 16844 | 14121 | 2717 | 2707 | 6 | 92418 | 0 | 481 | 35613 | 8257 |
+| cheap | 64 | 14434 | 11711 | 2717 | 2707 | 6 | 96136 | 3718 | 413 | 34803 | 9037 |
+| **cost** | **64** | **9324** | **6601** | **2717** | **2707** | **6** | **126536** | **34118** | **267** | **46484** | **10464** |
+| cost | 16 | 15877 | 13154 | 2717 | 2707 | 6 | 126412 | 33994 | 454 | 48453 | 11160 |
+| cost | 32 | 9686 | 6963 | 2717 | 2707 | 6 | 126468 | 34050 | 277 | 46426 | 10612 |
+| cost | 128 | 9172 | 6449 | 2717 | 2707 | 6 | 126532 | 34114 | 262 | 46590 | 10355 |
 
-| Workstream | Session | Worktree | Branch |
-|---|---|---|---|
-| N1 IR reduction | `ses_dbab01e6bffeVey7XHkIdlXfct` | `/home/abc/gsim-sv-proto-n1` | `n1-reduce` |
-| N2 expressions/bits | `ses_dbaae78c1ffeAXyK0cJ8x4V0Ro` | `/home/abc/gsim-sv-proto-n2` | `n2-expr` |
-| N3 codegen/runtime | `ses_dbaae7625ffejRytIpJUO4lrmO` | `/home/abc/gsim-sv-proto-n3` | `n3-codegen` |
-| N4 bench/correctness | `ses_dbab02c4cffe4AhMa5CD6o2esf` | `/home/abc/gsim-sv-proto-n4` | `n4-bench` |
+`cost`/64 reaches the Gate 1 IR size target (`M <= 12000`, target ~10000) but
+inflates `F` by 31% over `none` because multi-use cheap values are recomputed.
+E3 should decide whether that F/A trade is worth it; the artifact can be
+rebuilt with `--policy none` or a different cost budget without touching the
+schema or flattener.
 
-N1 and N4 are complete. N2 is debugging the bits pass; N3 is measuring the
-fixed fusion codegen. The lead integrates and owns the final A/B.
+## Fixture table (policy cost, cap 64)
 
-## Operational incidents
+| fixture | F | M | M_comb | R | flat ops |
+|---|---:|---:|---:|---:|---:|
+| alu | 3 | 6 | 1 | 0 | 8 |
+| bits | 9 | 13 | 9 | 0 | 13 |
+| dormant | 19 | 6 | 2 | 0 | 29 |
+| mem | 1 | 8 | 2 | 0 | 10 |
+| reg_reset | 2 | 5 | 1 | 1 | 9 |
+| side_effect | 3 | 7 | 1 | 0 | 10 |
+| signed | 4 | 8 | 4 | 0 | 8 |
+| simple | 5 | 6 | 1 | 1 | 12 |
+| wide_1017 | 23 | 34 | 23 | 1 | 38 |
+| wide_128 | 23 | 34 | 23 | 1 | 38 |
+| wide_129 | 23 | 34 | 23 | 1 | 38 |
+| wide_65 | 23 | 34 | 23 | 1 | 38 |
+| wide_71 | 23 | 34 | 23 | 1 | 38 |
 
-- Two wrong-IR `run_synth`/NPC runs hung at 100% CPU holding the shared build
-  lock (N1 slice bug, N3 codegen active-init bug). Both were terminated;
-  workers now use bounded `timeout` and 2M-cycle checks. `bench/stage1.py`
-  defaults to a 300 s prototype timeout and kills the process tree.
+## Equivalence
 
-## Stage 0 history (condensed)
+Command:
 
-G1 11/11 synthetic + 13/13 diff, G2 wide support 13/13, G3 baseline/GSIM A/B,
-G4 subset/difftest/NPC checker. `fwrite` enable remains a v1 limitation; NPC
-UART is compared from the pin stream.
+```sh
+python3 tests/eir/run_tests.py --write
+```
+
+Result: `PASS 13 fixtures`.  For every fixture, each of `none`/`cheap`/`cost`
+and `--max-expr-ops {8,16,64}` is built, schema-validated, flattened, lowered
+through `ir/validate.py` + `gen/opt/util.py`, and compared cycle-by-cycle
+against the original v1 IR using `gen/interp.py` for 32 deterministic cycles
+(top outputs, registers, memories, side-effect text, finish flag).  The suite
+also covers dirty negatives (bad ids, cycles, bad refs, missing reg expr, bad
+memory, duplicate state/driver nodes, output mismatch) and build determinism.
+
+## Notes / open items
+
+- `bits` has nine independent top outputs, each driven by a distinct op.  The
+  contract forces one materialized `comb` node per harness-visible driver, so
+  its `M_comb` is 9, not 1.  The `alu` check `M_comb == 1` is in the suite.
+  Flagging this for the lead rather than weakening the contract.
+- `F=126536` for NPC (`cost`) is the static primitive-instance count after
+  multi-use recomputation.  E2/E3 should measure `A` before freezing `cost`;
+  `none`/`cheap` are one flag away.
+- NPC 2,000-cycle prefix trace comparison is pending; Python interpreter cost
+  is ~0.1 s/cycle/IR, so the run is ~8-10 minutes in one process.
+- `C=46484` with the census contiguous fallback is not the E3 grouping result;
+  it is reported only so E3 has a deterministic baseline.
+
+## Next
+
+1. Run the NPC 2,000-cycle prefix equivalence in the background and record it.
+2. Re-check the `bits` M_comb note with the lead (no code change pending).
+3. Keep `out/eir/*` regenerated only with the exact commands above.
