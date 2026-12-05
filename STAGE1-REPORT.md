@@ -142,3 +142,10 @@ smaller, but per-op cost and a failed fusion/codegen attempt leave it at
 ~0.68x. A future attempt should start from GSIM-style node/expression-tree IR
 (fusion as the IR contract), not from flat primitive ops, and must validate a
 200k-cycle UART prefix before any full run.
+
+## 6. Stage 2 handoff
+
+See `STAGE2-HANDOFF.md` for the frozen point (`f98969a`), the
+measurable gap, the required expression-tree IR direction, and the validation
+protocol. Stage 2 starts from that commit; the Stage 1 branches/worktrees are
+kept as evidence.
