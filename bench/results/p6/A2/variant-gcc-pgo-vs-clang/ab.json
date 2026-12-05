@@ -1,0 +1,106 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "baseline": {
+    "tag": "r0-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 5.290201106996392,
+    "cpu_s": 5.289712,
+    "ratio": 1.0000924638234354,
+    "rss_kib": 136104,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r0-candidate-a0",
+    "binary": "out/p6/A2/gcc-pgo/npc",
+    "wall_s": 5.112966460001189,
+    "cpu_s": 5.112412999999999,
+    "ratio": 1.0001082580771918,
+    "rss_kib": 136436,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "baseline": {
+    "tag": "r1-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 5.31170945300255,
+    "cpu_s": 5.311272,
+    "ratio": 1.0000823631330782,
+    "rss_kib": 136108,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r1-candidate-a0",
+    "binary": "out/p6/A2/gcc-pgo/npc",
+    "wall_s": 5.126728802999423,
+    "cpu_s": 5.12603,
+    "ratio": 1.0001363244068848,
+    "rss_kib": 136464,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "baseline": {
+    "tag": "r2-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 5.306926977995317,
+    "cpu_s": 5.306374,
+    "ratio": 1.0001042101433706,
+    "rss_kib": 136108,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r2-candidate-a0",
+    "binary": "out/p6/A2/gcc-pgo/npc",
+    "wall_s": 5.109679034001601,
+    "cpu_s": 5.109222,
+    "ratio": 1.000089452758483,
+    "rss_kib": 136372,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "10",
+ "image": "bench/data/microbench_variant_test4x.bin",
+ "baseline": {
+  "median_s": 5.306926977995317,
+  "min_s": 5.290201106996392,
+  "max_s": 5.31170945300255,
+  "rss_kib": 136108,
+  "all_ok": true,
+  "isolated": true
+ },
+ "candidate": {
+  "median_s": 5.112966460001189,
+  "min_s": 5.109679034001601,
+  "max_s": 5.126728802999423,
+  "rss_kib": 136464,
+  "all_ok": true,
+  "isolated": true
+ },
+ "speedup_median": 1.0360816140488849,
+ "gain_pct": 3.6548556028445,
+ "status": "PASS"
+}
