@@ -83,7 +83,19 @@ Conclusion:
 3. **P7-C is therefore one small lever**: skip the pre settle when no input
    changed since the last step (`--lazy-pre`). Input setters already set
    active bits, so they also raise a dirty flag; the first step and every
-   image-load step still run it. Expected ~2%, measured below.
+   image-load step still run it.
+
+P7-C result (`--lazy-pre` vs g192 base, isolated core 11, interleaved):
+
+| run | rounds | base s | lazy-pre s | speedup |
+|---|---:|---:|---:|---:|
+| screen | 3 | 5.1220 | 5.0393 | 1.0151x |
+| **confirm** | **5** | **5.0555** | **4.9570** | **1.0172x** |
+
+Every confirmation round is 1.0135-1.0219x, `all_ok=true`,
+`wall/user <= 1.0005`. 200k and full UART are bit-identical. `.text`
++183 B (+0.012%), model source +190 B. **KEEP.** Cumulative: 4.957 s,
+2.542x Verilator (on this host run; the gate arithmetic uses the A/B delta).
 
 This also fixes the search target for A/B/D/E/F: 99.98% of executed work is
 the post-edge settle, so only levers that change its dispatch/body cost can
