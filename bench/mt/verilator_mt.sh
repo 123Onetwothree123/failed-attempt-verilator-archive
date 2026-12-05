@@ -6,19 +6,20 @@
 #   bench/mt/verilator_mt.sh run 1 2 4 8 [rounds]
 #
 # Builds are isolated by overriding NPC_OBJ_DIR and BIN_NPC on the make command
-# line; CONFIG_SIM_THREADS is a make override and is not part of the build
-# signature, so without this override the MT build would overwrite the
-# single-thread object/binary directory.
+# line.  CONFIG_SIM_THREADS is a make override and is not part of the build
+# signature, so without the path overrides the MT build would overwrite the
+# single-thread object/binary directory.  NPROC_MAX=24 is required because the
+# Makefile clamps SIM_THREADS to `nproc`, which is 3 under the build taskset.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 NPC=${NPC_REPO:-/home/abc/ysyx-workbench/npc}
 OUT=$ROOT/out/mt/verilator
 RES=$ROOT/bench/results/mt/verilator
-LOCK=/home/abc/gsim-probe/build.lock
-CPUS=${VERILATOR_CPUS:-3,4,5}
+BUILD_LOCK=/home/abc/gsim-probe/build.lock
+BENCH_LOCK=/home/abc/gsim-probe/bench.lock
+BUILD_CPUS=${VERILATOR_BUILD_CPUS:-3,4,5}
 IMG=${NPC_IMAGE:-/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin}
-GOLDEN=0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e
 MIN_FREE_GIB=6
 
 mkdir -p "$OUT" "$RES"
@@ -32,6 +33,20 @@ ORIG="$BASE/ysyx_26030103_npc"
 
 bin_for() { echo "$OUT/t$1/npc_t$1"; }
 
+cores_for() {
+  if [ -n "${VERILATOR_CPUS:-}" ]; then
+    echo "$VERILATOR_CPUS"
+    return
+  fi
+  case "$1" in
+    1) echo 3 ;;
+    2) echo 3,4 ;;
+    4) echo 3,4,5,8 ;;
+    8) echo 3,4,5,8,9,10,11,12 ;;
+    *) echo 3,4,5 ;;
+  esac
+}
+
 check_free() {
   local avail
   avail=$(free -g | awk '/^Mem:/ {print $7}')
@@ -41,14 +56,36 @@ check_free() {
   fi
 }
 
+wait_cores_idle() {
+  local cores=$1 timeout=$2 waited=0 c busy load
+  local -a list
+  IFS=, read -ra list <<< "$cores"
+  while :; do
+    busy=0
+    for c in "${list[@]}"; do
+      load=$(ps -eo psr=,pcpu=,comm= | awk -v c="$c" '$1 == c && $2 > 5 {print $3; exit}')
+      if [ -n "$load" ]; then
+        echo "core $c busy: $load" >&2
+        busy=1
+      fi
+    done
+    [ "$busy" -eq 0 ] && return 0
+    if [ "$waited" -ge "$timeout" ]; then
+      return 1
+    fi
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+
 build_one() {
   local n=$1
   local dir="$OUT/t$n"
   local bin
   bin=$(bin_for "$n")
   check_free
+  rm -rf "$dir"
   mkdir -p "$dir"
-  rm -f "$bin"
   if [ ! -x "$ORIG" ]; then
     echo "missing reference binary $ORIG" >&2
     exit 2
@@ -57,8 +94,8 @@ build_one() {
   before=$(sha256sum "$ORIG" | cut -d' ' -f1)
   echo "build T=$n -> $bin" | tee "$RES/t$n.build.log"
   set +e
-  flock "$LOCK" taskset -c "$CPUS" make -C "$NPC" -j2 NPROC=2 \
-    CONFIG_SIM_THREADS="$n" \
+  flock "$BUILD_LOCK" taskset -c "$BUILD_CPUS" make -C "$NPC" -j2 \
+    NPROC=2 NPROC_MAX=24 CONFIG_SIM_THREADS="$n" \
     NPC_OBJ_DIR="$dir/obj_dir_riscv32e_npc_SimTop" \
     BIN_NPC="$bin" "$bin" >> "$RES/t$n.build.log" 2>&1
   local rc=$?
@@ -72,6 +109,10 @@ build_one() {
     echo "build T=$n FAILED rc=$rc (see $RES/t$n.build.log)" >&2
     exit $rc
   fi
+  local vthreads mtasks
+  vthreads=$(grep -m1 -oE -- '--threads [0-9]+' "$RES/t$n.build.log" || true)
+  mtasks=$(grep -rhoE 'mtask[0-9]+' "$dir"/obj_dir_* 2>/dev/null |
+    sed 's/mtask//' | sort -n | tail -1)
   {
     echo "binary=$bin"
     echo "sha256=$(sha256sum "$bin" | cut -d' ' -f1)"
@@ -79,16 +120,24 @@ build_one() {
     echo "config_hash=$CONFIG_HASH"
     echo "build_signature=$BUILD_SIG"
     echo "original_unchanged=$after"
+    echo "verilator_threads=$vthreads"
+    echo "max_mtask_index=${mtasks:-unknown}"
+    echo "mtask_count=$(grep -rhoE "mtask[0-9]+" "$dir"/obj_dir_* 2>/dev/null | sort -u | wc -l)"
   } > "$RES/t$n.build.meta"
+  if [ -n "$vthreads" ] && [ "$vthreads" != "--threads $n" ]; then
+    echo "ERROR: requested --threads $n, log says $vthreads" >&2
+    exit 5
+  fi
   tail -3 "$RES/t$n.build.log"
 }
 
 run_one() {
   local n=$1
   local rounds=${2:-3}
-  local bin dir
+  local bin dir cores
   bin=$(bin_for "$n")
   dir="$OUT/t$n"
+  cores=$(cores_for "$n")
   if [ ! -x "$bin" ] && [ "$n" = "1" ] && [ -x "$ORIG" ]; then
     bin="$ORIG"
   fi
@@ -99,21 +148,37 @@ run_one() {
   fi
   mkdir -p "$dir"
   : > "$RES/t$n.run.csv"
-  echo "round,wall_s,user_s,sys_s,uart_sha256,uart_bytes,exit" >> "$RES/t$n.run.csv"
+  echo "round,wall_s,user_s,sys_s,uart_sha256,uart_bytes,exit,cores" >> "$RES/t$n.run.csv"
   local i
   for i in $(seq 1 "$rounds"); do
-    local t0 t1 rc
+    local rc
+    while :; do
+      if ! wait_cores_idle "$cores" 600; then
+        echo "cores $cores stayed busy; aborting" >&2
+        exit 6
+      fi
+      exec 9>"$BENCH_LOCK"
+      flock -w 600 9
+      if wait_cores_idle "$cores" 2; then
+        break
+      fi
+      flock -u 9
+      exec 9>&-
+      sleep 2
+    done
     set +e
     TIMEFORMAT='%R %U %S'
-    { time taskset -c "$CPUS" "$bin" "$IMG" > "$dir/round$i.stdout" 2> "$dir/round$i.uart"; } 2> "$dir/round$i.time"
+    { time taskset -c "$cores" "$bin" "$IMG" > "$dir/round$i.stdout" 2> "$dir/round$i.uart"; } 2> "$dir/round$i.time"
     rc=$?
     set -e
+    flock -u 9
+    exec 9>&-
     read -r wall user sys < "$dir/round$i.time"
     local sha bytes
     sha=$(sha256sum "$dir/round$i.uart" | cut -d' ' -f1)
     bytes=$(wc -c < "$dir/round$i.uart")
-    echo "$i,$wall,$user,$sys,$sha,$bytes,$rc" >> "$RES/t$n.run.csv"
-    echo "T=$n round=$i wall=$wall user=$user uart=$sha ($bytes B) rc=$rc"
+    echo "$i,$wall,$user,$sys,$sha,$bytes,$rc,$cores" >> "$RES/t$n.run.csv"
+    echo "T=$n round=$i cores=$cores wall=$wall user=$user uart=$sha ($bytes B) rc=$rc"
   done
 }
 

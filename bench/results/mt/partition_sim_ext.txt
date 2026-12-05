@@ -1,0 +1,84 @@
+static_ops_t2:optimistic       post={'1': 1321, '2': 18679} cross/cyc=   68.8 workops=   19667 imb= 1.25 idle=0.00 wall= 5.42s speedup=1.13x
+static_ops_t2:defer            post={'1': 6, '2': 19994} cross/cyc=   68.8 workops=   22791 imb= 1.13 idle=0.00 wall= 6.11s speedup=1.00x
+static_ops_t2:pull             post={'1': 6, '2': 19994} cross/cyc=   68.8 workops=   22912 imb= 1.25 idle=0.00 wall= 6.14s speedup=1.00x
+static_ops_t2:gates            post={'1': 20000} cross/cyc=    0.0 workops=   20419 imb= 0.00 idle=0.00 wall= 5.44s speedup=1.12x
+group_count_t2:optimistic      post={'1': 1321, '2': 18679} cross/cyc=   68.2 workops=   19667 imb= 1.25 idle=0.00 wall= 5.42s speedup=1.13x
+group_count_t2:defer           post={'1': 6, '2': 19994} cross/cyc=   68.2 workops=   22791 imb= 1.13 idle=0.00 wall= 6.11s speedup=1.00x
+group_count_t2:pull            post={'1': 6, '2': 19994} cross/cyc=   68.2 workops=   22912 imb= 1.25 idle=0.00 wall= 6.14s speedup=1.00x
+group_count_t2:gates           post={'1': 20000} cross/cyc=    0.0 workops=   20512 imb= 0.00 idle=0.00 wall= 5.46s speedup=1.12x
+active_bal_t2:optimistic       post={'1': 1321, '2': 18679} cross/cyc=   78.3 workops=   19667 imb= 1.24 idle=0.00 wall= 5.42s speedup=1.13x
+active_bal_t2:defer            post={'1': 6, '2': 19994} cross/cyc=   78.3 workops=   22791 imb= 1.12 idle=0.00 wall= 6.11s speedup=1.00x
+active_bal_t2:pull             post={'1': 6, '2': 19994} cross/cyc=   78.3 workops=   22912 imb= 1.24 idle=0.00 wall= 6.14s speedup=1.00x
+active_bal_t2:gates            post={'1': 20000} cross/cyc=    0.0 workops=   21393 imb= 0.00 idle=0.00 wall= 5.66s speedup=1.08x
+static_ops_t4:optimistic       post={'1': 1321, '2': 13892, '3': 751, '4': 4036} cross/cyc=  128.8 workops=   17243 imb= 2.23 idle=0.76 wall= 5.57s speedup=1.10x
+static_ops_t4:defer            post={'1': 6, '2': 15185, '3': 108, '4': 4701} cross/cyc=  128.8 workops=   20444 imb= 2.00 idle=0.76 wall= 6.30s speedup=0.97x
+static_ops_t4:pull             post={'1': 6, '2': 15185, '3': 71, '4': 4738} cross/cyc=  128.8 workops=   20976 imb= 2.24 idle=0.76 wall= 6.42s speedup=0.95x
+static_ops_t4:gates            post={'1': 20000} cross/cyc=    0.0 workops=   17173 imb= 0.00 idle=0.00 wall= 5.10s speedup=1.20x
+group_count_t4:optimistic      post={'1': 1316, '2': 13861, '3': 551, '4': 4272} cross/cyc=   85.5 workops=   17732 imb= 2.24 idle=0.76 wall= 5.68s speedup=1.08x
+group_count_t4:defer           post={'1': 6, '2': 15171, '3': 48, '4': 4775} cross/cyc=   85.5 workops=   20789 imb= 2.01 idle=0.76 wall= 6.38s speedup=0.96x
+group_count_t4:pull            post={'1': 6, '2': 15171, '3': 48, '4': 4775} cross/cyc=   85.5 workops=   21126 imb= 2.25 idle=0.76 wall= 6.45s speedup=0.95x
+group_count_t4:gates           post={'1': 20000} cross/cyc=    0.0 workops=   17400 imb= 0.00 idle=0.00 wall= 5.15s speedup=1.19x
+active_bal_t4:optimistic       post={'1': 2686, '2': 8097, '3': 9217} cross/cyc=  101.5 workops=   15033 imb= 1.71 idle=0.76 wall= 5.07s speedup=1.20x
+active_bal_t4:defer            post={'1': 6, '2': 10014, '3': 9980} cross/cyc=  101.5 workops=   17260 imb= 1.74 idle=0.76 wall= 5.62s speedup=1.09x
+active_bal_t4:pull             post={'1': 6, '2': 657, '3': 16942, '4': 2395} cross/cyc=  101.5 workops=   18361 imb= 1.72 idle=0.76 wall= 6.05s speedup=1.01x
+active_bal_t4:gates            post={'1': 20000} cross/cyc=    0.0 workops=   15850 imb= 0.00 idle=0.00 wall= 4.81s speedup=1.27x
+static_ops_t8:optimistic       post={'1': 1288, '2': 8838, '3': 5629, '4': 4130, '5': 115} cross/cyc=  147.9 workops=   11674 imb= 2.93 idle=0.76 wall= 5.55s speedup=1.10x
+static_ops_t8:defer            post={'1': 6, '2': 8937, '3': 6347, '4': 3865, '5': 845} cross/cyc=  147.9 workops=   13813 imb= 2.58 idle=0.76 wall= 6.13s speedup=1.00x
+static_ops_t8:pull             post={'1': 6, '2': 27, '3': 13248, '4': 2372, '5': 2053, '6': 2294} cross/cyc=  147.9 workops=   15347 imb= 2.96 idle=0.76 wall= 7.00s speedup=0.87x
+static_ops_t8:gates            post={'1': 20000} cross/cyc=    0.0 workops=   10658 imb= 0.00 idle=0.00 wall= 4.28s speedup=1.43x
+group_count_t8:optimistic      post={'1': 1142, '2': 9065, '3': 5431, '4': 3205, '5': 1157} cross/cyc=  122.2 workops=   12451 imb= 2.90 idle=0.76 wall= 5.76s speedup=1.06x
+group_count_t8:defer           post={'1': 6, '2': 8772, '3': 6447, '4': 1431, '5': 3320, '6': 24} cross/cyc=  122.2 workops=   14855 imb= 2.54 idle=0.76 wall= 6.45s speedup=0.95x
+group_count_t8:pull            post={'1': 6, '2': 27, '3': 13228, '4': 2273, '5': 1693, '6': 1676, '7': 1097} cross/cyc=  122.2 workops=   16557 imb= 2.93 idle=0.76 wall= 7.32s speedup=0.83x
+group_count_t8:gates           post={'1': 20000} cross/cyc=    0.0 workops=   10889 imb= 0.00 idle=0.00 wall= 4.33s speedup=1.41x
+active_bal_t8:optimistic       post={'1': 1146, '2': 6683, '3': 9078, '4': 3025, '5': 68} cross/cyc=  157.1 workops=   10503 imb= 2.30 idle=0.76 wall= 5.34s speedup=1.15x
+active_bal_t8:defer            post={'1': 6, '2': 6754, '3': 8121, '4': 4264, '5': 855} cross/cyc=  157.1 workops=   12315 imb= 2.31 idle=0.76 wall= 5.89s speedup=1.04x
+active_bal_t8:pull             post={'1': 6, '2': 27, '3': 2225, '4': 13280, '5': 2165, '6': 2197, '7': 100} cross/cyc=  157.1 workops=   13438 imb= 2.33 idle=0.76 wall= 6.94s speedup=0.88x
+active_bal_t8:gates            post={'1': 20000} cross/cyc=    0.0 workops=   10481 imb= 0.00 idle=0.00 wall= 4.24s speedup=1.44x
+blockcyclic_t2_k4:optimistic   post={'1': 2481, '2': 16369, '3': 1150} cross/cyc=   75.8 workops=   15330 imb= 1.22 idle=0.00 wall= 4.47s speedup=1.37x
+blockcyclic_t2_k4:defer        post={'1': 6, '2': 15255, '3': 4739} cross/cyc=   75.8 workops=   20503 imb= 1.14 idle=0.00 wall= 5.65s speedup=1.08x
+blockcyclic_t2_k8:optimistic   post={'1': 5370, '2': 5119, '3': 7869, '4': 1554, '5': 88} cross/cyc=   74.6 workops=   20539 imb= 1.27 idle=0.00 wall= 5.66s speedup=1.08x
+blockcyclic_t2_k8:defer        post={'1': 6, '2': 10184, '3': 8168, '4': 1554, '5': 88} cross/cyc=   74.6 workops=   23216 imb= 1.19 idle=0.00 wall= 6.29s speedup=0.97x
+blockcyclic_t2_k16:optimistic  post={'1': 6684, '2': 7185, '3': 2023, '4': 3538, '5': 570} cross/cyc=   98.0 workops=   19122 imb= 1.22 idle=0.00 wall= 5.34s speedup=1.14x
+blockcyclic_t2_k16:defer       post={'1': 6, '2': 13304, '3': 2567, '4': 3552, '5': 571} cross/cyc=   98.0 workops=   22965 imb= 1.25 idle=0.00 wall= 6.24s speedup=0.98x
+blockcyclic_t2_k32:optimistic  post={'1': 9869, '2': 3781, '3': 2453, '4': 3649, '5': 223, '6': 25} cross/cyc=   95.9 workops=   17864 imb= 1.07 idle=0.00 wall= 5.04s speedup=1.21x
+blockcyclic_t2_k32:defer       post={'1': 6, '2': 12009, '3': 3594, '4': 4117, '5': 245, '6': 29} cross/cyc=   95.9 workops=   21851 imb= 1.09 idle=0.00 wall= 6.00s speedup=1.02x
+blockcyclic_t2_k64:optimistic  post={'1': 8454, '2': 7113, '3': 506, '4': 3758, '5': 43, '6': 126} cross/cyc=   95.3 workops=   17725 imb= 1.12 idle=0.00 wall= 5.01s speedup=1.22x
+blockcyclic_t2_k64:defer       post={'1': 6, '2': 8362, '3': 7054, '4': 4383, '5': 58, '6': 137} cross/cyc=   95.3 workops=   22625 imb= 1.13 idle=0.00 wall= 6.20s speedup=0.99x
+blockcyclic_t4_k4:optimistic   post={'1': 1317, '2': 14291, '3': 4392} cross/cyc=   78.0 workops=   15859 imb= 2.24 idle=0.76 wall= 5.20s speedup=1.18x
+blockcyclic_t4_k4:defer        post={'1': 6, '2': 15255, '3': 4739} cross/cyc=   78.0 workops=   18683 imb= 2.01 idle=0.76 wall= 5.84s speedup=1.05x
+blockcyclic_t4_k8:optimistic   post={'1': 1155, '2': 10106, '3': 7116, '4': 1543, '5': 80} cross/cyc=  118.5 workops=   12818 imb= 1.58 idle=0.00 wall= 4.64s speedup=1.32x
+blockcyclic_t4_k8:defer        post={'1': 6, '2': 8841, '3': 8398, '4': 2667, '5': 88} cross/cyc=  118.5 workops=   14977 imb= 1.42 idle=0.00 wall= 5.18s speedup=1.18x
+blockcyclic_t4_k16:optimistic  post={'1': 2188, '2': 7197, '3': 8196, '4': 2086, '5': 333} cross/cyc=  132.7 workops=   13179 imb= 1.64 idle=0.00 wall= 4.75s speedup=1.29x
+blockcyclic_t4_k16:defer       post={'1': 6, '2': 8151, '3': 7554, '4': 3649, '5': 640} cross/cyc=  132.7 workops=   15582 imb= 1.64 idle=0.00 wall= 5.36s speedup=1.14x
+blockcyclic_t4_k32:optimistic  post={'1': 1750, '2': 11146, '3': 4306, '4': 1965, '5': 678, '6': 155} cross/cyc=  141.7 workops=   10100 imb= 1.42 idle=0.00 wall= 4.04s speedup=1.51x
+blockcyclic_t4_k32:defer       post={'1': 6, '2': 10767, '3': 4502, '4': 2280, '5': 1620, '6': 825} cross/cyc=  141.7 workops=   13212 imb= 1.46 idle=0.00 wall= 4.85s speedup=1.26x
+blockcyclic_t4_k64:optimistic  post={'1': 2457, '2': 8713, '3': 4922, '4': 3009, '5': 734, '6': 149, '7': 16} cross/cyc=  143.7 workops=   10636 imb= 1.27 idle=0.00 wall= 4.19s speedup=1.46x
+blockcyclic_t4_k64:defer       post={'1': 6, '2': 7009, '3': 7974, '4': 2332, '5': 2294, '6': 368, '7': 17} cross/cyc=  143.7 workops=   12348 imb= 1.30 idle=0.00 wall= 4.73s speedup=1.29x
+blockcyclic_t8_k8:optimistic   post={'1': 1142, '2': 9454, '3': 8005, '4': 1398, '5': 1} cross/cyc=  120.1 workops=   11002 imb= 2.89 idle=0.77 wall= 5.30s speedup=1.15x
+blockcyclic_t8_k8:defer        post={'1': 6, '2': 8841, '3': 8398, '4': 2667, '5': 88} cross/cyc=  120.1 workops=   13282 imb= 2.54 idle=0.77 wall= 5.94s speedup=1.03x
+blockcyclic_t8_k16:optimistic  post={'1': 1430, '2': 7003, '3': 7925, '4': 3166, '5': 476} cross/cyc=  153.5 workops=    8551 imb= 2.01 idle=0.26 wall= 4.91s speedup=1.24x
+blockcyclic_t8_k16:defer       post={'1': 6, '2': 6685, '3': 8923, '4': 2419, '5': 1967} cross/cyc=  153.5 workops=   10551 imb= 2.03 idle=0.26 wall= 5.52s speedup=1.11x
+blockcyclic_t8_k32:optimistic  post={'1': 810, '2': 9492, '3': 5448, '4': 2852, '5': 918, '6': 480} cross/cyc=  158.9 workops=    7888 imb= 2.01 idle=0.26 wall= 4.79s speedup=1.28x
+blockcyclic_t8_k32:defer       post={'1': 6, '2': 5992, '3': 9277, '4': 1482, '5': 2274, '6': 969} cross/cyc=  158.9 workops=    9330 imb= 2.06 idle=0.26 wall= 5.36s speedup=1.14x
+stratified_word_t2:optimistic  post={'1': 2256, '2': 7315, '3': 5244, '4': 2094, '5': 2525, '6': 468, '7': 98} cross/cyc=  105.3 workops=   20944 imb= 1.09 idle=0.00 wall= 5.84s speedup=1.05x
+stratified_word_t2:defer       post={'1': 6, '2': 8210, '3': 6530, '4': 2115, '5': 2573, '6': 467, '7': 99} cross/cyc=  105.3 workops=   24368 imb= 1.10 idle=0.00 wall= 6.61s speedup=0.92x
+stratified_word_t4:optimistic  post={'1': 1781, '2': 5320, '3': 7608, '4': 3331, '5': 1717, '6': 225, '7': 10, '8': 8} cross/cyc=  151.1 workops=   11787 imb= 1.25 idle=0.00 wall= 4.57s speedup=1.34x
+stratified_word_t4:defer       post={'1': 6, '2': 4802, '3': 9281, '4': 2177, '5': 1141, '6': 2042, '7': 530, '8': 14, '9': 7} cross/cyc=  151.1 workops=   13294 imb= 1.25 idle=0.00 wall= 5.05s speedup=1.21x
+stratified_word_t8:optimistic  post={'1': 810, '2': 6324, '3': 7358, '4': 2921, '5': 1294, '6': 514, '7': 437, '8': 217, '9': 125} cross/cyc=  173.5 workops=    7762 imb= 1.65 idle=0.00 wall= 5.01s speedup=1.22x
+stratified_word_t8:defer       post={'1': 6, '2': 4377, '3': 9564, '4': 2112, '5': 1104, '6': 839, '7': 1138, '8': 438, '9': 422} cross/cyc=  173.5 workops=    8330 imb= 1.75 idle=0.00 wall= 5.42s speedup=1.13x
+hot_cons_t2_k8:optimistic      post={'1': 14646, '2': 670, '3': 123, '4': 3532, '5': 813, '6': 216} cross/cyc=   24.5 workops=   24245 imb= 1.78 idle=0.53 wall= 6.40s speedup=0.96x
+hot_cons_t2_k8:defer           post={'1': 14646, '2': 670, '3': 123, '4': 3532, '5': 813, '6': 216} cross/cyc=   24.5 workops=   24245 imb= 1.78 idle=0.53 wall= 6.40s speedup=0.96x
+hot6_t2_k8:optimistic          post={'1': 5370, '2': 5119, '3': 7874, '4': 1552, '5': 85} cross/cyc=   73.2 workops=   20516 imb= 1.28 idle=0.00 wall= 5.66s speedup=1.08x
+hot6_t2_k8:defer               post={'1': 6, '2': 10184, '3': 8173, '4': 1552, '5': 85} cross/cyc=   73.2 workops=   23193 imb= 1.20 idle=0.00 wall= 6.29s speedup=0.97x
+hot_cons_t2_k16:optimistic     post={'1': 14646, '2': 670, '3': 123, '4': 3532, '5': 813, '6': 216} cross/cyc=   24.5 workops=   24245 imb= 1.78 idle=0.53 wall= 6.40s speedup=0.96x
+hot_cons_t2_k16:defer          post={'1': 14646, '2': 670, '3': 123, '4': 3532, '5': 813, '6': 216} cross/cyc=   24.5 workops=   24245 imb= 1.78 idle=0.53 wall= 6.40s speedup=0.96x
+hot6_t2_k16:optimistic         post={'1': 6978, '2': 7367, '3': 2345, '4': 2911, '5': 399} cross/cyc=   98.6 workops=   18193 imb= 1.25 idle=0.00 wall= 5.13s speedup=1.19x
+hot6_t2_k16:defer              post={'1': 6, '2': 12407, '3': 3481, '4': 3537, '5': 569} cross/cyc=   98.6 workops=   23524 imb= 1.31 idle=0.00 wall= 6.36s speedup=0.96x
+hot_cons_t4_k8:optimistic      post={'1': 3588, '2': 9636, '3': 1845, '4': 2859, '5': 1133, '6': 939} cross/cyc=   90.2 workops=   15268 imb= 1.72 idle=0.53 wall= 5.20s speedup=1.18x
+hot_cons_t4_k8:defer           post={'1': 6, '2': 11289, '3': 3774, '4': 2425, '5': 1561, '6': 945} cross/cyc=   90.2 workops=   16622 imb= 1.72 idle=0.53 wall= 5.60s speedup=1.09x
+hot6_t4_k8:optimistic          post={'1': 1144, '2': 9119, '3': 5038, '4': 3885, '5': 814} cross/cyc=  143.5 workops=   13970 imb= 1.57 idle=0.00 wall= 4.97s speedup=1.23x
+hot6_t4_k8:defer               post={'1': 6, '2': 8772, '3': 6442, '4': 79, '5': 2469, '6': 2232} cross/cyc=  143.5 workops=   15652 imb= 1.40 idle=0.00 wall= 5.48s speedup=1.11x
+hot_cons_t4_k16:optimistic     post={'1': 3655, '2': 8370, '3': 3399, '4': 2429, '5': 1246, '6': 864, '7': 37} cross/cyc=   85.4 workops=   15464 imb= 1.91 idle=0.53 wall= 5.26s speedup=1.16x
+hot_cons_t4_k16:defer          post={'1': 6, '2': 9839, '3': 5579, '4': 1546, '5': 2066, '6': 927, '7': 37} cross/cyc=   85.4 workops=   17016 imb= 1.87 idle=0.53 wall= 5.71s speedup=1.07x
+hot6_t4_k16:optimistic         post={'1': 2486, '2': 6401, '3': 8718, '4': 2068, '5': 327} cross/cyc=  131.6 workops=   13243 imb= 1.65 idle=0.00 wall= 4.76s speedup=1.28x
+hot6_t4_k16:defer              post={'1': 6, '2': 8151, '3': 7560, '4': 3643, '5': 640} cross/cyc=  131.6 workops=   15682 imb= 1.69 idle=0.00 wall= 5.38s speedup=1.13x

@@ -121,6 +121,55 @@ def equal_word_ranges(n, t):
     return out
 
 
+def runs_owner(n, t, k):
+    """K contiguous runs by group id, run r owned by slice r % T."""
+    sizes = [n // k + (1 if i < n % k else 0) for i in range(k)]
+    owner = np.zeros(n, dtype=np.int32)
+    start = 0
+    for r, size in enumerate(sizes):
+        owner[start:start + size] = r % t
+        start += size
+    return owner
+
+
+def stratified_owner(n, t, word=WORD):
+    """Activity-word round-robin: word w owned by slice w % T."""
+    owner = np.zeros(n, dtype=np.int32)
+    for g in range(n):
+        owner[g] = (g // word) % t
+    return owner
+
+
+def hot_owner(n, t, k, edges, include_consumers):
+    """Groups 135-140 (+ direct consumers) in slice 0; rest block-cyclic."""
+    hot = set(range(135, 141))
+    if include_consumers:
+        hot |= {b for a, b in edges if a in hot}
+    owner = np.zeros(n, dtype=np.int32)
+    rest = [g for g in range(n) if g not in hot]
+    targets = list(range(1, t)) if include_consumers else list(range(t))
+    if not targets:
+        targets = [0]
+    sizes = [len(rest) // k + (1 if i < len(rest) % k else 0)
+             for i in range(k)]
+    start = 0
+    for r, size in enumerate(sizes):
+        q = targets[r % len(targets)]
+        owner[np.asarray(rest[start:start + size], dtype=np.int64)] = q
+        start += size
+    return owner
+
+
+def build_phase_cache(tr, cycles):
+    cache = []
+    for cyc in cycles:
+        for k in (0, 1):
+            rec = int(cyc) * 2 + k
+            seed, src, dst = phase_arrays(tr, rec)
+            cache.append((k, rec, seed, src, dst))
+    return cache
+
+
 def slice_map(ranges, n):
     s = np.empty(n, dtype=np.int32)
     for q, (lo, hi) in enumerate(ranges):
@@ -284,7 +333,7 @@ def gates_phase(seed, src, dst, sl, ops, cross_preds, n, t_count):
     return int(cur.max()) if t_count else 0, int(active.sum())
 
 
-def summarize(tr, sl, ops, t_count, mode, cycles, with_cp=False,
+def summarize(tr, sl, ops, t_count, mode, phase_cache, with_cp=False,
               cross_preds=None):
     hist_pre = Counter()
     hist_post = Counter()
@@ -292,14 +341,12 @@ def summarize(tr, sl, ops, t_count, mode, cycles, with_cp=False,
     barrier_passes = 0
     work_per_pass_max = []
     imbalance = []
+    idle_phases = 0
     cp_vals = []
     ideal_work = []
     cross_targets = []
     n = tr.n_groups
-    for cyc in cycles:
-        for phase_k in (0, 1):
-            rec = int(cyc) * 2 + phase_k
-            seed, src, dst = phase_arrays(tr, rec)
+    for phase_k, rec, seed, src, dst in phase_cache:
             if not seed.any() and src.size == 0:
                 (hist_pre if phase_k == 0 else hist_post)["1"] += 1
                 barrier_passes += 1
@@ -330,6 +377,8 @@ def summarize(tr, sl, ops, t_count, mode, cycles, with_cp=False,
                 if per_slice.sum() > 0:
                     imbalance.append(float(per_slice.max() /
                                            (per_slice.sum() / t_count)))
+                    if np.any(per_slice == 0):
+                        idle_phases += 1
             if phase_k == 1:
                 em = np.unpackbits(
                     tr.evalm.reshape(-1, tr.n_words)[rec],
@@ -357,14 +406,17 @@ def summarize(tr, sl, ops, t_count, mode, cycles, with_cp=False,
         "cross_target_groups_per_phase": float(np.mean(cross_targets))
         if cross_targets else 0.0,
         "imbalance_max_over_mean": float(np.mean(imbalance)) if imbalance else 0.0,
+        "imbalance_p50": float(np.percentile(imbalance, 50)) if imbalance else 0.0,
         "imbalance_p90": float(np.percentile(imbalance, 90)) if imbalance else 0.0,
+        "idle_slice_fraction": (float(idle_phases / len(imbalance))
+                                if imbalance else 0.0),
         "critical_path_ops": {
             "mean": float(np.mean(cp_vals)) if cp_vals else 0.0,
             "p50": float(np.percentile(cp_vals, 50)) if cp_vals else 0.0,
             "p90": float(np.percentile(cp_vals, 90)) if cp_vals else 0.0,
             "max": int(max(cp_vals)) if cp_vals else 0,
         } if with_cp else None,
-        "n_cycles": len(cycles),
+        "n_cycles": len(phase_cache) // 2,
     }
 
 
@@ -394,6 +446,8 @@ def main(argv=None) -> int:
     ap.add_argument("--sample", type=int, default=20000)
     ap.add_argument("--all-cycles", action="store_true")
     ap.add_argument("--first-program-cycle", type=int, default=3827)
+    ap.add_argument("--extended", action="store_true",
+                    help="add block-cyclic, stratified and hot partitions")
     ap.add_argument("--barrier-ns", default=None,
                     help="JSON dict of thread count -> ns, or file path")
     args = ap.parse_args(argv)
@@ -415,14 +469,28 @@ def main(argv=None) -> int:
     active_ops_g = full.eval_count.astype(np.float64) * ops / ncy
     pair = full.pair_count.astype(np.float64) / ncy
     out_w = pair.sum(axis=1)
+    edges = dag["value_edge_list"]
 
-    partitions = {}
+    parts = {}
+
+    def add_part(name, t, owner=None, ranges=None, rule=""):
+        if owner is None:
+            sl = slice_map(ranges, n)
+        else:
+            sl = np.asarray(owner, dtype=np.int32)
+        parts[name] = {
+            "t": t,
+            "sl": sl,
+            "owner": None if owner is None else sl.copy(),
+            "ranges": ranges,
+            "rule": rule,
+        }
+
     for t in (2, 4, 8):
-        ranges, loads, _ = word_boundaries(n, t, ops.astype(np.float64))
-        partitions[f"static_ops_t{t}"] = {"ranges": ranges, "ops": loads}
+        ranges, _loads, _ = word_boundaries(n, t, ops.astype(np.float64))
+        add_part(f"static_ops_t{t}", t, ranges=ranges, rule="static-ops DP")
         ranges = equal_word_ranges(n, t)
-        loads = [float(sum(ops[lo:hi])) for lo, hi in ranges]
-        partitions[f"group_count_t{t}"] = {"ranges": ranges, "ops": loads}
+        add_part(f"group_count_t{t}", t, ranges=ranges, rule="equal words")
         total_active = active_ops_g.sum()
         cap = 1.05 * total_active / t
         res = None
@@ -431,13 +499,33 @@ def main(argv=None) -> int:
             if res is not None:
                 break
             cap *= 1.10
-        ranges, loads, cross = res
-        partitions[f"active_bal_t{t}"] = {
-            "ranges": ranges,
-            "active_ops": loads,
-            "cross_weight": cross,
-            "cap": cap,
-        }
+        ranges, _loads, _cross = res
+        add_part(f"active_bal_t{t}", t, ranges=ranges,
+                 rule="min cross weight under a 5% active-ops cap")
+
+    if args.extended:
+        for t in (2, 4):
+            for k in (4, 8, 16, 32, 64):
+                add_part(f"blockcyclic_t{t}_k{k}", t,
+                         owner=runs_owner(n, t, k),
+                         rule=f"{k} contiguous runs, run r -> slice r%{t}")
+        for t in (8,):
+            for k in (8, 16, 32):
+                add_part(f"blockcyclic_t{t}_k{k}", t,
+                         owner=runs_owner(n, t, k),
+                         rule=f"{k} contiguous runs, run r -> slice r%{t}")
+        for t in (2, 4, 8):
+            add_part(f"stratified_word_t{t}", t,
+                     owner=stratified_owner(n, t),
+                     rule="activity word w -> slice w%T")
+        for t in (2, 4):
+            for k in (8, 16):
+                add_part(f"hot_cons_t{t}_k{k}", t,
+                         owner=hot_owner(n, t, k, edges, True),
+                         rule="135-140 + direct consumers in slice 0; rest block-cyclic")
+                add_part(f"hot6_t{t}_k{k}", t,
+                         owner=hot_owner(n, t, k, edges, False),
+                         rule="135-140 in slice 0; rest block-cyclic")
 
     program = np.arange(args.first_program_cycle, pre.cycles.size)
     if args.all_cycles:
@@ -445,28 +533,62 @@ def main(argv=None) -> int:
     else:
         step = max(1, program.size // args.sample)
         cycles = program[::step][: args.sample]
+    cache = build_phase_cache(pre, cycles)
 
+    base_modes = {"static_ops", "group_count", "active_bal"}
+    all_modes = ("optimistic", "defer", "pull", "gates")
+    ext_modes = ("optimistic", "defer")
     results = {}
-    for name, part in partitions.items():
-        t = int(name.rsplit("_t", 1)[1])
-        sl = slice_map(part["ranges"], n)
+    for name, part in parts.items():
+        t = part["t"]
+        sl = part["sl"]
+        base = name.split("_t")[0]
+        modes = all_modes if base in base_modes else ext_modes
         cross_preds = {}
-        for a, b in dag["value_edge_list"]:
+        for a, b in edges:
             if sl[a] != sl[b]:
                 cross_preds.setdefault(int(b), []).append(int(a))
-        for mode in ("optimistic", "defer", "pull", "gates"):
+        for mode in modes:
             key = f"{name}:{mode}"
-            sim = summarize(pre, sl, ops, t, mode, cycles,
-                            with_cp=(t == 4 and mode == "optimistic"),
+            sim = summarize(pre, sl, ops, t, mode, cache,
+                            with_cp=(t == 4 and mode == "optimistic"
+                                     and base in base_modes),
                             cross_preds=cross_preds)
-            sim["ranges"] = part["ranges"]
-            sim["slice_static_ops"] = [int(sum(ops[lo:hi]))
-                                       for lo, hi in part["ranges"]]
-            sim["slice_active_ops"] = [
-                float(active_ops_g[lo:hi].sum()) for lo, hi in part["ranges"]]
+            sim["t"] = t
+            sim["rule"] = part["rule"]
+            if part["owner"] is not None:
+                sim["owner"] = part["owner"].tolist()
+            if part["ranges"] is not None:
+                sim["ranges"] = part["ranges"]
+            sim["slice_static_ops"] = [int(ops[sl == q].sum())
+                                       for q in range(t)]
+            sim["slice_active_ops"] = [float(active_ops_g[sl == q].sum())
+                                       for q in range(t)]
             sim["prediction"] = predict(sim, full.cycles.size,
                                         barrier_ns[str(t)])
             results[key] = sim
+
+    final = {}
+    for t in (2, 4, 8):
+        cands = [(sim["prediction"]["speedup_vs_t1"], key)
+                 for key, sim in results.items()
+                 if sim["t"] == t and key.endswith(":optimistic")]
+        if not cands:
+            continue
+        best_key = max(cands)[1]
+        best = results[best_key]
+        final[str(t)] = {
+            "key": best_key,
+            "rule": best["rule"],
+            "speedup": best["prediction"]["speedup_vs_t1"],
+            "wall_s": best["prediction"]["predicted_wall_s"],
+            "pass_hist_post": best["pass_hist_post"],
+            "cross_mean_per_phase": best["cross_mean_per_phase"],
+            "imbalance_max_over_mean": best["imbalance_max_over_mean"],
+            "idle_slice_fraction": best["idle_slice_fraction"],
+            "ranges": best.get("ranges"),
+            "owner": best.get("owner"),
+        }
 
     doc = {
         "n_groups": n,
@@ -475,18 +597,21 @@ def main(argv=None) -> int:
         "params": {"op_ns": OP_NS, "serial_ns": SERIAL_NS,
                    "barrier_ns": barrier_ns,
                    "baseline_wall_s": BASELINE_WALL},
-        "partitions": {k: {kk: vv for kk, vv in v.items() if kk != "ranges"}
-                       for k, v in partitions.items()},
+        "partitions": {
+            k: {kk: vv for kk, vv in v.items() if kk not in ("sl", "owner")}
+            for k, v in parts.items()},
+        "final_candidates": final,
         "results": results,
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n")
     for key, sim in results.items():
         pred = sim["prediction"]
-        print(f"{key:26s} post={sim['pass_hist_post']} "
+        print(f"{key:30s} post={sim['pass_hist_post']} "
               f"cross/cyc={sim['cross_mean_per_phase']:7.1f} "
               f"workops={sim['work_slowest_slice_ops_per_cycle']:8.0f} "
               f"imb={sim['imbalance_max_over_mean']:5.2f} "
+              f"idle={sim['idle_slice_fraction']:4.2f} "
               f"wall={pred['predicted_wall_s']:5.2f}s "
               f"speedup={pred['speedup_vs_t1']:4.2f}x")
     return 0

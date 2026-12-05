@@ -9,16 +9,15 @@ model code. Inputs are the frozen Stage 2 code point
 
 **Headline.** Option A is dead by construction (90 dependency levels, 90-115
 barriers per settle phase even after wave merging). Option C has no
-parallelism (one weakly connected component). Option B is implementable: its
-measured best is **1.20x at T=4** (5.07 s) with a 220 ns barrier and the
-optimistic same-pass absorption model; **eliding the empty pre settle raises it
-to 1.32x** (4.63 s), the stop-rule boundary. The one-pass fine-grained
-wavefront bound is 1.27x, or **1.40x with the pre settle elided**. The
-barrier-free ceiling of the barrier schedule is 1.54x and the ideal single-pass,
-perfectly balanced ceiling is 2.06x, so **G2 (1.8x) is out of reach by a wide
-margin**; the stop rule is only avoided by the pre-phase elision. The
-synchronisation and re-evaluation cost exceeds the benefit at group granularity
-on this image.
+parallelism (one weakly connected component). The contiguous slice design is
+1.20x at T=4 raw / 1.32x with the empty pre settle elided, but it leaves a
+slice idle in 76% of cycles. **Block-cyclic ownership fixes that**: 32 runs
+round-robin over 4 slices gives **1.51x raw / 1.70x pre-elided** (4.04 s /
+3.60 s), the best measured scheme. Stratified word round-robin reaches 1.34x
+raw; the hot-cone grouping is the worst (1.14x). G3 is comfortably met (GSIM
+3.60-4.04 s vs Verilator T=4 7.01 s); G2 (3.40 s) is close but not guaranteed
+because the cross-slice cache-line cost is not in the model. M2 should use
+block-cyclic K=32 at T=4, K=4 at T=2, K=32 at T=8.
 
 The frozen T=1 model is exactly one settle pass: every recorded activation
 targets a later group and no active bit is ever left over (0/203,827 pre and
@@ -287,6 +286,88 @@ the pred even when the pred is inactive; that is why the one-pass bound is no
 better than the barrier model. The bound also ignores producer stalls and all
 cache-line traffic, so it is an upper bound, not a forecast.
 
+### 6.3 Block-cyclic, stratified and hot owner maps
+
+The contiguous partition still leaves a slice idle in 76% of phases at T=4 and
+has a per-cycle max/mean of 1.71. The following owner maps break id
+contiguity while keeping each slice's internal execution order ascending:
+
+- `blockcyclic_K`: K contiguous runs by group id, run `r` owned by slice
+  `r % T` (K=4/8/16/32/64).
+- `stratified_word`: activity word `w` owned by slice `w % T` (K = 1 word).
+- `hot_cons`: groups 135-140 plus their 197 direct consumers (198 groups,
+  43% of static ops) in slice 0; the rest block-cyclic.
+- `hot6`: only groups 135-140 in slice 0; the rest block-cyclic.
+
+20k sampled cycles, same wall model (0.1441 ns/op; 220 ns barrier at T=4,
+100 ns at T=2, 420 ns at T=8). The last two columns remove the one empty pre
+barrier and its 72 ns scan per cycle, the same accounting as the contiguous
+1.32x number.
+
+| T | partition | passes 1/2/3/4/5/6+ | cross/phase | work ops | imb | idle | bar/cyc | wall s | speedup | pre-elided wall | pre-elided speedup |
+|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| T=2 | `blockcyclic_t2_k4` | 2481/16369/1150/0/0/0 | 76 | 15330 | 1.22 | 0.00 | 2.93 | 4.47 | 1.37 | 4.21 | 1.45 |
+| T=2 | `blockcyclic_t2_k32` | 9869/3781/2453/3649/223/248 | 96 | 17864 | 1.07 | 0.00 | 3.03 | 5.04 | 1.21 | 4.78 | 1.28 |
+| T=2 | `stratified_word_t2` | 2256/7315/5244/2094/2525/3091 | 105 | 20944 | 1.09 | 0.00 | 3.86 | 5.84 | 1.05 | 5.58 | 1.10 |
+| T=2 | `active_bal_t2` | 1321/18679/0/0/0/0 | 78 | 19667 | 1.24 | 0.00 | 2.93 | 5.42 | 1.13 | 5.16 | 1.18 |
+| T=4 | `blockcyclic_t4_k4` | 1317/14291/4392/0/0/0 | 78 | 15859 | 2.24 | 0.76 | 3.15 | 5.20 | 1.18 | 4.75 | 1.29 |
+| T=4 | `blockcyclic_t4_k8` | 1155/10106/7116/1543/80/80 | 118 | 12818 | 1.58 | 0.00 | 3.46 | 4.64 | 1.32 | 4.19 | 1.46 |
+| T=4 | `blockcyclic_t4_k16` | 2188/7197/8196/2086/333/333 | 133 | 13179 | 1.64 | 0.00 | 3.56 | 4.75 | 1.29 | 4.30 | 1.42 |
+| T=4 | `blockcyclic_t4_k32` | 1750/11146/4306/1965/678/833 | 142 | 10100 | 1.42 | 0.00 | 3.46 | 4.04 | 1.51 | 3.60 | 1.70 |
+| T=4 | `blockcyclic_t4_k64` | 2457/8713/4922/3009/734/899 | 144 | 10636 | 1.27 | 0.00 | 3.57 | 4.19 | 1.46 | 3.75 | 1.63 |
+| T=4 | `stratified_word_t4` | 1781/5320/7608/3331/1717/1960 | 151 | 11787 | 1.25 | 0.00 | 3.93 | 4.57 | 1.34 | 4.12 | 1.48 |
+| T=4 | `active_bal_t4` | 2686/8097/9217/0/0/0 | 101 | 15033 | 1.71 | 0.76 | 3.33 | 5.07 | 1.20 | 4.63 | 1.32 |
+| T=4 | `hot_cons_t4_k8` | 3588/9636/1845/2859/1133/2072 | 90 | 15268 | 1.72 | 0.53 | 3.56 | 5.20 | 1.18 | 4.76 | 1.28 |
+| T=4 | `hot6_t4_k16` | 2486/6401/8718/2068/327/327 | 132 | 13243 | 1.65 | 0.00 | 3.57 | 4.76 | 1.28 | 4.32 | 1.41 |
+| T=8 | `blockcyclic_t8_k16` | 1430/7003/7925/3166/476/476 | 153 | 8551 | 2.01 | 0.26 | 3.71 | 4.91 | 1.24 | 4.17 | 1.47 |
+| T=8 | `blockcyclic_t8_k32` | 810/9492/5448/2852/918/1398 | 159 | 7888 | 2.01 | 0.26 | 3.75 | 4.79 | 1.28 | 4.05 | 1.51 |
+| T=8 | `stratified_word_t8` | 810/6324/7358/2921/1294/2587 | 174 | 7762 | 1.65 | 0.00 | 4.13 | 5.01 | 1.22 | 4.26 | 1.43 |
+| T=8 | `active_bal_t8` | 1146/6683/9078/3025/68/68 | 157 | 10503 | 2.30 | 0.76 | 3.71 | 5.34 | 1.15 | 4.59 | 1.33 |
+
+What changed:
+
+- Block-cyclic works as hypothesised: K=32 lowers the per-cycle max/mean from
+  1.71 to 1.42 and idle-slice phases from 0.76 to 0.00; stratified (word
+  round-robin) goes to 1.25/0.00. The active work is packed into all slices.
+- The price is more cross-slice edges (102 -> 142 for K=32, 151 for
+  stratified) and more passes (K=32: 8.8% 1-pass, 55.7% 2-pass, 21.5% 3-pass,
+  9.8% 4-pass, 4.2% 5-6-pass; stratified reaches 9 passes). It is not
+  explosive, and the better work packing wins: work 15,033 -> 10,100 at K=32,
+  wall 5.07 -> 4.04 s, speedup 1.20 -> **1.51x** raw / **1.70x** with the
+  empty pre settle elided.
+- K is not monotonic: T=4 K=4 1.18x, K=8 1.32x, K=16 1.29x, K=32 1.51x,
+  K=64 1.46x. K=32 is the best; K=64 adds passes and cross traffic without
+  more balance. T=2 picks K=4 (1.37x raw / 1.45x pre-elided); T=8 picks K=32
+  (1.28x / 1.51x).
+- Stratified has the best balance but the most passes and the highest cross
+  traffic (151/phase), so it is not the fastest.
+- `hot_cons` is the worst: the hot cone is 198 groups / 43% of static ops and
+  makes one overloaded slice (0.93x at T=2, 1.14x at T=4, 47-53% idle).
+  `hot6` (the six hot groups only) is 1.28x at T=4, still below K=32. The
+  "put 135-140 and their consumers together" rule does not work at this
+  granularity.
+- Cross-slice fields: K=32 T=4 has 3,169 fields (3,146 <=64-bit, 21 class-1,
+  2 wide: 138 and 1017 bits), versus 1,925 for the contiguous active-balanced
+  partition. The unmodelled cache-line cost is therefore larger for K=32, so
+  its 1.51/1.70 is more optimistic than the contiguous number. This is the
+  main reason to prototype one real cross-slice edge before M2 commits.
+
+Cross-slice field totals for the final candidates:
+
+| T | partition | fields | <=64-bit | class-1 (16 B) | wide (>128-bit) | field reads |
+|---:|---|---:|---:|---:|---:|---:|
+| 2 | blockcyclic K=4 | 2,352 | 2,344 | 5 | 3 (138/236/1017) | 4,445 |
+| 4 | blockcyclic K=32 | 3,169 | 3,146 | 21 | 2 (138/1017) | 8,022 |
+| 8 | blockcyclic K=32 | 3,348 | 3,325 | 21 | 2 (138/1017) | 8,955 |
+| 4 | contiguous active_bal | 1,925 | 1,919 | 4 | 2 (138/1017) | 5,673 |
+
+**Judgment.** Under the same accounting as the earlier 1.32x contiguous
+conclusion (empty pre settle elided), block-cyclic K=32 at T=4 is 1.70x, above
+the 1.6x threshold, so **M2 should use block-cyclic K=32 for T=4** (K=4 for
+T=2, K=32 for T=8). Under the raw accounting with the pre barrier it is 1.51x,
+still well above every contiguous option (best contiguous 1.32x pre-elided /
+1.20x raw) and above the 1.4x "both stuck" threshold.
+
 ## 7. Verilator MT baseline (task 5)
 
 Same image, `bench/mt/verilator_mt.sh`, isolated `NPC_OBJ_DIR`/`BIN_NPC`
@@ -296,54 +377,73 @@ sha256 before/after; see `bench/results/mt/verilator/tN.build.meta`).
 hash, so without the path overrides the MT build would overwrite the
 single-thread build directory.
 
-| build | binary | wall 1/2/3 | UART | notes |
-|---|---|---:|---|---|
-| T=1 (reference) | `.../ysyx_26030103_npc` | 12.60 s (12.54/12.60/12.70) | golden | same cores 3,4,5 |
-| T=2 | `out/mt/verilator/t2/npc_t2` | 9.64 s (9.50/9.64/10.33) | golden | `--threads 2`, user/wall 2.0, 1.31x |
-| T=4 | `out/mt/verilator/t4/npc_t4` | 7.40 s (7.39/7.40/7.45) | golden | `--threads 4`, user/wall 2.97, 1.70x; 4 threads on 3 cores |
-| T=8 | `out/mt/verilator/t8/npc_t8` | 7.47 s (7.41/7.47/7.48) | golden | same sha as t4 (763da4), 1.69x; design exposes <=4 mtasks |
+| build | binary | wall median (min/med/max) | speedup vs T=1 | UART | cores / threads |
+|---|---|---:|---:|---|---|
+| T=1 | `.../ysyx_26030103_npc` | 12.60 s (12.54/12.60/12.70) | 1.00x | golden | 3,4,5 / 1 |
+| T=2 | `out/mt/verilator/t2/npc_t2` | 9.68 s (9.67/9.68/9.74) | 1.30x | golden | 3,4 / 2 |
+| T=4 | `out/mt/verilator/t4/npc_t4` | 7.01 s (6.98/7.01/7.01) | 1.80x | golden | 3,4,5,8 / 4 |
+| T=8 | `out/mt/verilator/t8/npc_t8` | 6.97 s (6.91/6.97/7.07) | 1.81x | golden | 3,4,5,8,9,10,11,12 / 8 |
 
-Every Verilator run, T=1..8: `HIT GOOD TRAP`, PC `0x80003aa6`, 1,510,403
-cycles, 513-byte UART sha `0a299bbf...`. The T=8 binary being byte-identical to
-T=4 means Verilator's mtask split for this design tops out at four tasks; the
-per-thread scaling numbers cannot be improved by adding threads.
+Every run: `HIT GOOD TRAP`, PC `0x80003aa6`, 1,510,403 cycles, 513-byte UART
+sha `0a299bbf...`, exit 0. `user/wall` is 1.99 (T=2), 3.97 (T=4) and 7.92
+(T=8). The T=8 round 1/3 waited for an unrelated `npc` on core 11 to finish
+before the timed run (the wrapper checks every target core and holds
+`bench.lock`); the reported rounds are clean.
 
-Caveat: M1 was restricted to cores 3/4/5, so Verilator T=4 is oversubscribed
-(4 threads on 3 cores) and its 1.70x (1.77x against the older 13.10 s Stage 3
-reference) is a lower bound; the MT-PROGRAM allows `3,4,5,8` for T=4. M3 must re-run the T=4/T=8 Verilator points on dedicated
-cores. Even so, the projected GSIM T=4 (5.07 s) is below Verilator T=4 on the
-same three cores (7.40 s), so G3 looks reachable while G2 does not. The T=8
-binary is byte-identical to T=4, so this design exposes at most four Verilator
-mtasks; more threads cannot help.
+**Build bug fixed in this revision.** The first T=4/T=8 build ran `make` under
+`taskset -c 3,4,5`; the Makefile sets `NPROC_MAX := $(shell nproc)`, so
+`NPROC_MAX` became 3 and `SIM_THREADS` was clamped to 3. Both logs said
+`--threads 3` and the two binaries were byte-identical; the "at most 4 mtasks"
+claim in the earlier revision was wrong. The wrapper now passes
+`NPROC_MAX=24` (plus `NPROC=2` for `-j2`) and rejects a build whose log does
+not say `--threads $N`. Corrected builds:
+
+| T | verilator log | sha256 | mtask max index / unique tokens | text bytes |
+|---:|---|---|---:|---:|
+| 4 | `--threads 4` | `139869b7...` | 44 / 45 | 2,180,608 |
+| 8 | `--threads 8` | `de59e5e7...` | 92 / 93 | 2,196,424 |
+
+The two shas differ and the generated code contains 45/93 mtask functions, so
+Verilator does not cap this design at four mtasks. Wall still saturates at
+~4 threads: T=8 uses 2x the CPU of T=4 (55.1 s vs 27.8 s user) for no wall
+gain, so the useful parallel width of this design is about four workers.
+
+**G3 impact.** The corrected Verilator T=4 is 7.01 s (the old wrong build was
+7.40 s). GSIM B is 5.07 s raw / 4.63 s with the empty pre settle elided, and
+the block-cyclic K=32 candidate is 4.04 s raw / 3.60 s pre-elided, so G3
+(GSIM T=4 <= Verilator T=4) is still met with a 1.7-1.9x margin. T=1 remains
+the same-day 12.60 s reference on the same cores.
 
 ## 8. Scheme comparison and selection
 
 | scheme | measured basis | verdict |
 |---|---|---|
 | **A level-synchronous + wave merge** | 90 levels; 115 waves at 320 ops/thread; 115 barriers/phase | dead: ~230 barriers/cycle, >76 s of barrier time |
-| **B contiguous slices + fixed-point** | replay: 1.20x at T=4 (5.07 s), 1.13x T=2, 1.15x T=8 | implementable; misses 1.8x gate and the 1.3x stop rule at the measured barrier |
+| **B contiguous slices + fixed-point** | replay: 1.20x raw / 1.32x pre-elided at T=4 (5.07/4.63 s) | works, but leaves 76% idle-slice phases |
+| **B' block-cyclic B (selected)** | replay: **1.51x raw / 1.70x pre-elided** at T=4 (4.04/3.60 s), 1.37x/1.45x T=2, 1.28x/1.51x T=8 | best measured; M2 partition |
 | **C independent components** | 1 weakly connected component | no parallelism (<=1.0x) |
-| D fine-grained wavefront (gates) | one-pass bound: 1.27x T=4, 1.44x T=8 | research option; see section 10, still below the stop rule at T=4 |
+| D fine-grained wavefront (gates) | one-pass bound: 1.27x T=4, 1.44x T=8 | not better than B'; see section 10 |
 
-**Selection: B with the activation-balanced partition**, because it is the only
-scheme with real (if modest) parallelism and a bounded implementation. The
-measured expectation is 1.20x at T=4 as specified and 1.32x with the empty-pre
-elision; D's one-pass upper bound is 1.27x/1.40x. This is at the 1.3x stop
-boundary but far below G2 (1.8x). The honest forecast is **no G2**; whether a
-~1.3x prototype is still worth M2 belongs to the lead. Section 9 specifies B
-precisely so M2 can implement it; section 10 lists what D would need.
+**Selection: B with the block-cyclic K=32 partition at T=4**, not the
+contiguous one. The measured expectation is 1.51x raw or 1.70x with the empty
+pre settle elided, versus 1.20x/1.32x for contiguous. G3 is met; G2 (1.8x,
+3.40 s) is missed by ~0.2 s in the optimistic pre-elided model and more once
+the cross-slice cache traffic is charged. Section 9 specifies the algorithm;
+section 9.7 adds the block-cyclic owner map. Section 10 lists what D would
+need.
 
 ### 8.1 Top risks and mitigations
 
 1. **Cross-core cache-line traffic is not in the wall model.** Each cross-slice
    activation writes a field and a pending bit; the consumer reads them. The
-   replay counts ~101 cross-slice activations per phase at T=4, but charges no
-   cache-line transfer. A transfer is 40-100 ns on this host; if even 30 per
+   replay counts ~142 cross-slice activations per phase for block-cyclic K=32
+   at T=4, but charges no cache-line transfer. A transfer is 40-100 ns on this host; if even 30 per
    cycle are cold, that is +1.2-3.0 us/cycle, which would erase the remaining
    gain. Mitigation: before M2 commits, build a two-slice spike that measures
    one real cross-slice group edge end to end; pad pending words and fields by
-   owner; keep the six hot supernodes (135-140) in one slice; abandon if the
-   measured cost exceeds 0.2 us/cycle.
+   owner; abandon if the measured cost exceeds 0.2 us/cycle. (Keeping the hot
+   supernodes plus their consumers in one slice was measured and is worse:
+   `hot_cons` is 1.14x at T=4.)
 2. **Spin barrier vs core count.** The measured barrier is 98 ns at T=2 and
    165 ns at T=3, but 4/8 spinning threads on 3 cores collapse to 4-8 ms per
    barrier. Mitigation: enforce threads <= dedicated cores, pin, use the
@@ -453,6 +553,29 @@ for each settle phase:
   1024 spins; per-thread OR slots rather than `fetch_or`.
 - Destructor joins; no condition variables in the hot loop.
 
+### 9.7 Block-cyclic owner map (selected for T=4)
+
+- Split the 518 group ids into K contiguous runs of 16-17 groups (K=32 at
+  T=4). Run `r` is owned by slice `r % T`; slice `q` owns runs `q, q+T, ...`.
+  Within a slice, groups still execute in ascending global id, so the
+  generated settle body is the concatenation of the slice's runs by id.
+- T=4 K=32 stats: static ops per slice 33.8/31.8/30.0/31.0 k (12% spread),
+  active ops 5.5/6.7/7.1/5.7 k, per-cycle max/mean 1.42, idle phases 0, cross
+  activations 142/phase, passes 1/2/3/4/5-6 =
+  8.8/55.7/21.5/9.8/4.2%.
+- T=2: K=4 (four runs of ~130 groups, two per slice), static 64.2/62.3 k,
+  1.37x raw. T=8: K=32, static 14.3-17.4 k, 1.28x raw.
+- Cross-slice fields: T=4 K=32 3,169 (3,146 <=64-bit, 21 class-1, 2 wide);
+  T=2 K=4 2,352; T=8 K=32 3,348. The 16 class-1 fields at T=4 are mostly
+  66-bit (16-byte atomics); the 138/1017-bit fields need same-slice placement
+  or the seqlock fallback.
+- A run boundary may split an 8-group activity word. That is fine because
+  each slice owns a private active-word array; the generator emits the group
+  -> (slice, local word, bit) map. Do not reuse the contiguous "word owned by
+  one slice" assumption.
+- Record the partition as `owner[g]` (518 bytes) and the run table in
+  `stats.json`; do not recompute it at run time.
+
 ## 10. Option D (only if the lead overrides the stop rule)
 
 Fine-grained wavefront: no barrier per pass. Each slice publishes a monotonic
@@ -493,9 +616,10 @@ non-default flag and already verified byte-identical in the default mode.
 ## 12. M2 implementation checklist
 
 1. `gen/eir/codegen.py`: add `--threads N` (default 1) and `--partition
-   FILE|auto`; compute/read the activation-balanced contiguous partition;
-   emit `settle_slice_q()`, the pool, the barrier, per-slice activity and
-   dirty lists only when N>1.
+   FILE|auto`; use the block-cyclic owner map (K=32 at T=4, K=4 at T=2, K=32
+   at T=8) recorded in `partition_sim.json` `final_candidates`; emit
+   `settle_slice_q()`, the pool, the barrier, per-slice activity and dirty
+   lists only when N>1.
 2. `gen/eir/rt/mt_runtime.inc` (new): padded spin barrier with OR, slice
    worker loop, pending words, pinning helper.
 3. `model.h` (N>1 only): slice index, barrier, inbox words, thread handles,
@@ -537,10 +661,10 @@ python3 bench/mt/trace_active.py --trace out/mt/trace_prefix_200k.bin \
   --out bench/results/mt/trace_summary_prefix.json
 python3 bench/mt/dag.py --eir out/eir/npc.eir.json \
   --groups out/eir/npc.groups.g320.json --out bench/results/mt/dag.json
-python3 bench/mt/sim_partition.py --dag bench/results/mt/dag.json \
+taskset -c 9 python3 bench/mt/sim_partition.py --dag bench/results/mt/dag.json \
   --full-trace out/mt/trace_full_count.bin \
   --prefix-trace out/mt/trace_prefix_200k.bin \
-  --out bench/results/mt/partition_sim.json --sample 20000
+  --out bench/results/mt/partition_sim.json --sample 20000 --extended
 
 g++ -O3 -std=c++17 -pthread bench/mt/barrier_bench.cpp -o out/mt/barrier_bench
 taskset -c 3,4,5 ./out/mt/barrier_bench 3,4,5 > bench/results/mt/barrier.csv
@@ -549,6 +673,8 @@ taskset -c 3,4,5 ./out/mt/barrier_bench 3,4,5 > bench/results/mt/barrier.csv
 taskset -c 3 env GSIM_MT_TRACE=out/mt/trace_full_count.bin GSIM_MT_MODE=count \
   ./out/mt/npc_prof <image> 2000000
 
+# builds use build.lock and NPROC_MAX=24; timing runs use bench.lock and the
+# per-T core sets: T=2 3,4 / T=4 3,4,5,8 / T=8 3,4,5,8,9,10,11,12
 bench/mt/verilator_mt.sh build 2 4 8
 bench/mt/verilator_mt.sh run 1 2 4 8 3   # T=1 uses the original binary
 ```

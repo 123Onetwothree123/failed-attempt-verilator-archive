@@ -13,10 +13,10 @@ measurements in `MT-DESIGN.md`.
 | trace instrumentation (measurement only) | `gen/eir/codegen.py --profile-mt` | default output byte-identical |
 | trace parser / settle summary | `bench/mt/trace_active.py` | complete |
 | DAG / field / wave analysis | `bench/mt/dag.py` | complete |
-| partition replay + wall model | `bench/mt/sim_partition.py` | complete |
-| cross-slice field counts | `bench/mt/partition_fields.py` | complete |
+| partition replay + wall model | `bench/mt/sim_partition.py` | contiguous, block-cyclic, stratified, hot |
+| cross-slice field counts | `bench/mt/partition_fields.py` | owner maps supported |
 | barrier microbench | `bench/mt/barrier_bench.cpp` | complete |
-| Verilator MT baseline | `bench/mt/verilator_mt.sh` | T=1/2/4/8 built and run, golden |
+| Verilator MT baseline | `bench/mt/verilator_mt.sh` | corrected `--threads 4/8`, golden |
 | raw traces / models | `out/mt/` | 1.2 GB, gitignored |
 | summaries / CSVs / logs | `bench/results/mt/` | committed |
 
@@ -33,39 +33,46 @@ measurements in `MT-DESIGN.md`.
 | wave count at 320 ops/thread (T=4) | 115 | `dag.json` |
 | dynamic critical path, mean/p90 | 2,292 / 4,010 ops | `partition_sim.json` |
 | barrier, spin+yield T=2/T=3 | 98 / 165 ns | `barrier_summary.csv` |
-| barrier, T=4 dedicated | not measurable (3-core limit), 220 ns used | — |
-| Verilator MT T=1/2/4/8 (same cores 3/4/5) | 12.60 / 9.64 / 7.40 / 7.47 s | `verilator/*.run.csv` |
-| predicted GSIM T=2/4/8 (B) | 5.42 / 5.07 / 5.34 s | `partition_sim.json` |
-| predicted speedup T=2/4/8 (B) | 1.13x / 1.20x / 1.15x | same |
-| B T=4 with the empty pre settle elided | 4.63 s, 1.32x | same model, minus one barrier/cycle |
-| best one-pass bound (gates, T=4 / T=8) | 4.81 s (1.27x) / 4.24 s (1.44x) | `partition_sim.json` |
-| gates with pre elided (T=4 / T=8) | 4.37 s (1.40x) / 3.50 s (1.75x) | same |
+| barrier, T=4 dedicated | not measured, 220 ns used | — |
+| Verilator MT T=1/2/4/8 | 12.60 / 9.68 / 7.01 / 6.97 s | `verilator/*.run.csv` |
+| Verilator speedup T=1/2/4/8 | 1.00 / 1.30 / 1.80 / 1.81 x | same |
+| Verilator threads / mtasks | 4/45, 8/93 (shas differ) | `verilator/t{4,8}.build.meta` |
+| contiguous active_bal T=4 | 5.07 s, 1.20x raw; 4.63 s, 1.32x pre-elided | `partition_sim.json` |
+| **block-cyclic K=32 T=4** | **4.04 s, 1.51x raw; 3.60 s, 1.70x pre-elided** | same |
+| block-cyclic K=4 T=2 | 4.47 s, 1.37x raw; 4.21 s, 1.45x pre | same |
+| block-cyclic K=32 T=8 | 4.79 s, 1.28x raw; 4.05 s, 1.51x pre | same |
+| block-cyclic K=32 cross fields | 3,169 (3,146 <=64-bit, 21 class-1, 2 wide) | `partition_fields.json` |
 
 ## Verdict
 
 Option A is dead (90 levels, 115 waves at T=4). Option C is dead (one
-component). Option B is implementable: 1.20x at T=4 (5.07 s) with the
-optimistic same-pass absorption and a 220 ns barrier, or 1.32x (4.63 s) if the
-empty pre settle is elided. The one-pass fine-grained gate bound is 1.27x
-(1.40x pre-elided). This sits at the program's 1.3x stop boundary, but G2
-(1.8x) is out of reach by a wide margin. Recommendation: report the measured
-negative result and let the lead decide whether a ~1.3x prototype is worth M2;
-do not promise G2. Option D is only marginally better (1.40x at T=4, 1.75x at T=8 with 8
-dedicated cores).
+component). Block-cyclic ownership fixes the contiguous load imbalance:
+T=4 K=32 is **1.51x raw / 1.70x pre-elided** (4.04/3.60 s), versus 1.20x/1.32x
+for contiguous active_bal. G3 is comfortably met (GSIM 3.60-4.04 s vs
+Verilator T=4 7.01 s); G2 (3.40 s) is missed by ~0.2 s in the optimistic
+pre-elided model and more once the cross-slice cache traffic is charged.
+**Recommendation: M2 uses block-cyclic K=32 at T=4** (K=4 at T=2, K=32 at
+T=8). The earlier "1.32x at the stop boundary" conclusion is superseded.
 
 ## Caveats / unfinished
 
-- M1 was restricted to cores 3/4/5. T=4/T=8 barrier and Verilator runs are
-  oversubscribed (4/8 threads on 3 cores); T=4 barrier is extrapolated at
-  220 ns. M2/M3 must re-measure on 4+ dedicated cores (`3,4,5,8`).
+- Verilator build bug fixed: the first T=4/T=8 builds ran `make` under
+  `taskset -c 3,4,5`, so `nproc`=3 and the Makefile clamped `SIM_THREADS` to 3
+  (`--threads 3` in both logs, identical binaries). The wrapper now passes
+  `NPROC_MAX=24`; corrected builds use `--threads 4/8`, have different shas and
+  45/93 mtasks. T=8 uses 2x the CPU of T=4 for no wall gain, so the useful
+  Verilator width is ~4.
+- Timing runs now use `/home/abc/gsim-probe/bench.lock` and the per-T core
+  sets: T=2 `3,4`, T=4 `3,4,5,8`, T=8 `3,4,5,8,9,10,11,12`; the wrapper waits
+  for every target core to be idle. T=8 rounds 1/3 waited for an unrelated
+  `npc` on core 11. Builds still use `build.lock` and cores 3/4/5.
 - The partition replay uses the 200 k-cycle trace and extrapolates per-cycle
   means to 1.514 M cycles. The full-image count trace validates the per-cycle
   op/group averages (25,018.5 vs 25,081.6 ops/cycle).
-- The wall model does not charge cross-core cache-line traffic for cross-slice
-  fields and inbox words. That cost is positive, so the predictions are
-  optimistic.
-- The Verilator T=8 binary is byte-identical to T=4 (same sha), i.e. the design
-  exposes at most four mtasks; T=8 adds no parallelism.
+- The wall model does not charge cross-core cache-line traffic. Block-cyclic
+  K=32 has 3,169 cross-slice fields (vs 1,925 contiguous), so its 1.70x is
+  more optimistic than the contiguous 1.32x. Prototype one real cross-slice
+  edge before committing M2.
 - The ysyx NPC generated config was restored to `CONFIG_SIM_THREADS=1` after the
   MT builds; the original single-thread binary sha is unchanged
   (`387dc87b...`) and still runs golden.
@@ -73,6 +80,7 @@ dedicated cores).
 
 ## Commands
 
-See `MT-DESIGN.md` section 13. Every build/benchmark ran under
-`flock /home/abc/gsim-probe/build.lock`, one at a time, on cores 3/4/5; the
+See `MT-DESIGN.md` section 13. Builds under
+`flock /home/abc/gsim-probe/build.lock`, timing runs under
+`flock /home/abc/gsim-probe/bench.lock`, one benchmark at a time. The
 single-thread baseline on core 3 passed `wall/user = 1.007`.
