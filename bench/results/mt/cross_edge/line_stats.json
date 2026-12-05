@@ -1,0 +1,53 @@
+{
+ "cross_fields_class0": 3808,
+ "cross_fields_total": 5191,
+ "edges_per_phase": {
+  "max": 1550.0,
+  "mean": 174.68705,
+  "p50": 79.0,
+  "p90": 342.0,
+  "p99": 1214.0
+ },
+ "edges_total": 3493741,
+ "field_lines_max": {
+  "max": 437.0,
+  "mean": 64.49855,
+  "p50": 36.0,
+  "p90": 117.0,
+  "p99": 391.0
+ },
+ "field_lines_min": {
+  "max": 388.0,
+  "mean": 44.6538,
+  "p50": 21.0,
+  "p90": 80.0,
+  "p99": 320.0
+ },
+ "n_groups": 795,
+ "n_words": 100,
+ "owned_words": {
+  "0": 35,
+  "1": 45,
+  "2": 35,
+  "3": 45
+ },
+ "producer_target_words": {
+  "max": 219.0,
+  "mean": 50.19015,
+  "p50": 37.0,
+  "p90": 101.0,
+  "p99": 199.0
+ },
+ "sampled_phases": 20000,
+ "schedule_phases": 20000,
+ "skipped_non_class0_edges": 1948,
+ "static_field_lines": 628,
+ "t_count": 4,
+ "target_words": {
+  "max": 124.0,
+  "mean": 32.56915,
+  "p50": 24.0,
+  "p90": 69.0,
+  "p99": 115.0
+ }
+}

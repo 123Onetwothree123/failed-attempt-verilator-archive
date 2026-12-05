@@ -245,23 +245,65 @@ pre-elided walls):
 | four spread 14.66 ns | +3.879 | 6.829 s | 0.74x | 6.412 s | 0.78x | no |
 | four hot 9.88 ns | +2.614 | 5.564 s | 0.90x | 5.147 s | 0.98x | no |
 
-**The 1.70x/1.98x predictions do not survive the measured edge cost.** Even the
-most optimistic (pair fetch_or only) correction gives 1.08x serial / 1.18x
-commit4, i.e. a net loss against the 5.019 s single-thread model; the
-four-thread steady state is 0.74-0.78x (slower than T=1). G2 is not met in any
-case. G3 against Verilator 7.01 s is still met for the pair and the four-thread
-spread (4.66/4.24 and 6.83/6.41), but the four-thread spread is marginal and
-the GSIM advantage over T=1 is gone.
+The hot-line pair/four-thread numbers above give 1.08-1.18x (pair) and
+0.74-0.78x (four-thread) after correction; even the optimistic pair lower
+bound does not reach G2. The real-layout measurement below is decisive.
 
-Consequence for M2: the current K=64 owner map is **not viable as-is** on this
-host. The dominant cost is the cross-slice field/pending traffic, not the
-barrier or the pass count (the barrier is 1.12 s; the edge traffic is
-1.7-3.9 s). Batching the inbox alone does not remove the field line transfers;
-M2 needs an order-of-magnitude reduction in cross-slice activity (coarser
-slices with far fewer cross fields, or a different execution model), or should
-stop. Before any further MT build, prototype one real cross-slice edge in the
-generated g192 model and measure this same end-to-end cost; the microbench is a
-lower bound.
+**Real layout (decisive).** The 4x4/4-line run above is a hot-line worst case.
+The real design has `inbox[4][4][104]` (13 KB, cache-line aligned) and
+`fields[5201]` (41 KB), with the per-phase edge schedule taken from the g192
+K=64 trace (`cross_edge_prepare.py`, 20 k phases, 174.7 edges/phase). Trace
+statistics:
+
+| per phase | mean | p50 | p90 | p99 | max |
+|---|---:|---:|---:|---:|---:|
+| cross edges | 174.7 | 79 | 342 | 1214 | 1550 |
+| distinct field lines (one field/edge) | 44.7 | 21 | 80 | 320 | 388 |
+| distinct field lines (all fields/edge, upper bound) | 64.5 | 36 | 117 | 391 | 437 |
+| distinct target words | 32.6 | 24 | 69 | 115 | 124 |
+| distinct producer-target words | 50.2 | 37 | 101 | 199 | 219 |
+
+The 3,808 class-0 cross fields occupy 628 cache lines; only ~45 of them are
+touched per phase on average. The consumer owns 35/45/35/45 activity words, so
+draining every owned word for every producer is 4 x ~40 = 160 exchanges per
+phase; only ~33 target words are actually active.
+
+Real-layout benchmark (`cross_edge_real.cpp`, cores 3,4,5,8, 5 reps median,
+`bench/results/mt/cross_edge/real_raw.csv`):
+
+| mode | us/phase |
+|---|---:|
+| barrier only | 0.392 |
+| barrier + inbox drain | 1.217 |
+| barrier + drain + edge traffic | **1.960** |
+
+- Extra over the barrier: **1.568 us/phase** (edge part 0.743, drain 0.825).
+- Full drain correction: `2.95 + 1.568*1.514 = 5.324 s` serial (0.94x) and
+  `2.53 + 2.374 = 4.907 s` commit4 (1.02x).
+- Optimized drain (only the ~33 active words instead of 160): 0.168 us;
+  extra 0.911 us/phase, T=4 4.329 s (1.16x) / 3.912 s (1.28x).
+- Edge traffic alone (zero drain): 0.743 us/phase, T=4 4.074 s (1.23x) /
+  3.658 s (1.37x).
+
+The in-situ 4-thread barrier is 0.392 us, not the 0.215 us used in the model;
+adding the difference (0.27 s) makes every case worse.
+
+**Verdict: the real layout exceeds the 1.0 us/phase failure threshold
+(1.568 us), so the K=64 T=4 design fails; even the edge-only 0.743 us/phase is
+above the 0.4 us "G2 still possible" line and gives 1.23x/1.37x, not G2. The
+cross-slice traffic, not the barrier or the pass count, is the limiter. Stop
+the current T=4 K=64 design; a viable MT design needs roughly an order of
+magnitude fewer cross-slice edges (much coarser slices) or a different
+execution model. The owner map remains published but is not viable as-is.**
+
+
+
+Consequence for M2: the current K=64 owner map is **not viable** on this host.
+The dominant cost is the cross-slice field/pending traffic, not the barrier or
+the pass count. Even the edge-only traffic (0.743 us/phase) is above the
+0.4 us G2 line; the full drain is 1.568 us/phase, above the 1.0 us failure
+line. M2 needs roughly an order of magnitude fewer cross-slice edges (much
+coarser slices) or a different execution model, or should stop.
 
 ## 1. What was measured and how (g320 study, historical)
 
@@ -683,10 +725,11 @@ need.
 
 ### 8.1 Top risks and mitigations
 
-The g192 measurement in section 0.5 supersedes the estimates below: the
-measured marginal cost is 6.4 ns/edge (pair fetch_or) to 14.7 ns/edge
-(four-thread steady state), so 174.8 edges/phase costs 1.7-3.9 s and the
-1.70x/1.98x predictions do not survive.
+The g192 real-layout measurement in section 0.5 supersedes the estimates
+below: the full-layout extra is **1.568 us/phase** (0.743 edge + 0.825 drain),
+so 174.8 edges/phase costs 2.37 s and T=4 becomes 5.32 s serial / 4.91 s
+commit4; even the edge-only 0.743 us/phase gives 4.07/3.66 s. The 0.4-1.0 us
+thresholds are both crossed; the K=64 design fails.
 
 1. **Cross-core cache-line traffic is not in the wall model.** Each cross-slice
    activation writes a field and a pending bit; the consumer reads them. The
@@ -797,11 +840,13 @@ for each settle phase:
   also orders the field write before the consumer's read (the consumer must
   poll the pending word before reading).
 - The dirty lists and the inbox words must not share a cache line.
-- Measured marginal cost on the g192 K=64 owner map: 6.4 ns/edge for the
-  producer `fetch_or` pair, 14.7 ns/edge for the four-thread steady state;
-  174.8 edges/phase adds 1.7-3.9 s to the 2.95/2.53 s walls (section 0.5).
-  A batched inbox alone does not remove the field line transfers; M2 needs
-  ~10x fewer cross-slice edges to keep the MT gain.
+- Measured on the real g192 layout: 174.8 edges/phase costs 1.568 us/phase
+  total (0.743 edge + 0.825 drain), i.e. +2.37 s over the image; the full-drain
+  T=4 is 5.32 s (0.94x) / 4.91 s (1.02x), the optimized-drain case 4.33/3.91 s
+  (1.16/1.28x), and even the edge-only case 4.07/3.66 s (1.23/1.37x). The
+  ~45 distinct field lines/phase are cheap; the 160 inbox-word exchanges and
+  the per-edge fetch_or dominate. M2 needs ~10x fewer cross edges, not just a
+  batched inbox.
 
 ### 9.6 Thread pool
 

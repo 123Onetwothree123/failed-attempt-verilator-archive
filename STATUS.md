@@ -40,28 +40,33 @@ sections 1-13 are the historical g320 study.
 | commit4 pre-elided T=4 | 2.53 s, 1.98x | same |
 | K=64 T=2 / T=8 (pre) | 3.08 s (1.63x) / 3.33 s (1.51x) | same |
 | cross fields K=64 T=4 | 3,835 (3,808 <=64, 25 class-1, 2 wide) | `partition_fields_g192.json` |
-| cross-edge pair (fetch_or) | 6.44 ns/edge, +1.71 s at 174.8/phase | `cross_edge/summary.csv` |
-| cross-edge 4-thread spread | 14.66 ns/edge, 2.58 us/phase, +3.88 s | same |
-| corrected T=4 serial / commit4 | 4.65 s (1.08x) / 4.24 s (1.18x) pair; 6.83/6.41 s spread | `cross_edge/correction.json` |
+| cross-edge hot-line pair (lower bound) | 6.44 ns/edge, +1.71 s at 174.8/phase | `cross_edge/summary.csv` |
+| **cross-edge real layout** | **1.960 us/phase total; 0.743 edge + 0.825 drain + 0.392 barrier** | `cross_edge/real_raw.csv`, `line_stats.json` |
+| real extra over barrier | **1.568 us/phase** (174.7 edges, 45 field lines, 33 active words) | `correction.json` |
+| corrected T=4 full drain | 5.324 s (0.94x) / 4.907 s (1.02x) | `correction_real.json` |
+| corrected T=4 opt. drain / edge only | 4.329/3.912 s (1.16/1.28x) / 4.074/3.658 s (1.23/1.37x) | same |
 
 ## Verdict
 
 The g192 scan selects **block-cyclic K=64, run r -> slice r%4** (64 runs of
 12-13 groups, slice counts 199/199/199/198, owner SHA `ddfdb34a...`). The
 barrier/pass model alone predicts 2.95 s pre-elided (1.70x) or 2.53 s with a
-4-thread commit (1.98x). **The measured cross-slice edge cost invalidates
-that prediction:** 6.44 ns/edge for the producer fetch_or pair and 14.66 ns/edge
-in the four-thread steady state, so 174.8 edges/phase adds 1.71-3.88 s. The
-corrected T=4 is 4.65 s (1.08x) serial or 4.24 s (1.18x) commit4 in the
-optimistic case, and 6.83 s (0.74x) / 6.41 s (0.78x) in the four-thread
-steady state. **G2 is not met; the MT design is communication-bound and loses
-to the 5.019 s single-thread model in the steady-state case.**
+4-thread commit (1.98x). **The measured cross-slice edge cost invalidates that prediction.** The
+hot-line pair gives 6.44 ns/edge (a lower bound); the **real layout**
+(13 KB `inbox[4][4][104]`, 41 KB `fields[5201]`, 20 k-phase trace schedule)
+gives **1.960 us/phase** total: 0.392 barrier + 0.743 edge + 0.825 drain. The
+extra over the barrier is **1.568 us/phase**, above the 1.0 us failure
+threshold; 174.8 edges/phase costs 2.37 s. Corrected T=4 is 5.324 s (0.94x)
+serial / 4.907 s (1.02x) commit4 for the full drain, 4.329/3.912 s
+(1.16/1.28x) with an optimized dirty-word drain, and 4.074/3.658 s
+(1.23/1.37x) with zero drain. **G2 is not met in any case.**
 
-**Recommendation: stop the current K=64 design.** Batching the inbox alone is
-not enough (the field line transfers remain); M2 needs ~10x fewer cross-slice
-edges (much coarser slices) or a different execution model, and must first
-prototype one real cross-slice edge in the generated model. The owner array is
-published for reference, but do not start a full M2 build expecting 1.7x.
+**Recommendation: stop the current T=4 K=64 design.** The ~45 field lines per
+phase are cheap; the 160 inbox-word exchanges and the per-edge fetch_or
+dominate. Batching the inbox alone is not enough; M2 needs ~10x fewer
+cross-slice edges (much coarser slices) or a different execution model. The
+owner array remains published for reference, but do not start a full M2 build
+expecting 1.7x.
 
 ## Caveats
 
