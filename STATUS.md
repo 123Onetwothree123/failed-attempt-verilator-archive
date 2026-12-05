@@ -35,13 +35,21 @@ Updated: 2026-12-05 (checkpoint after Milestone A, before the full NPC run).
 ## Commands
 
 ```sh
+python3 tests/eir_opt/run_tests.py          # 17 tests incl. E1 NPC topology
 python3 tests/eir_opt/test_group.py
+python3 tests/eir_opt/test_opt.py
 
 python3 -m gen.eir.group --eir <eir> --out <groups.json> \
     --cap 35 [--cap-ops 64] [--objective cut|amp]
 
 python3 -m gen.eir.opt --eir <eir> --out <opt.eir.json> \
     [--max-expr-ops 64] [--report <report.json>]
+
+# Official NPC groups already written:
+# out/eir/g{24..384}.json, out/eir/g{32,40,48}_amp*.json,
+# manifest out/eir/E3-GROUPS.md
+# Fixture-only optimizer artifacts: out/eir/fixtures_opt/*.opt.eir.json,
+# report out/eir/opt-fixtures.json
 ```
 
 ## Fixture results (hand-made, flatten equivalence)
