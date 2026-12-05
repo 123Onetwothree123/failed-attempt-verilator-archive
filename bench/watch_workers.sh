@@ -2,7 +2,7 @@
 set -u
 G1=/home/abc/gsim-sv-proto-g1
 G2=/home/abc/gsim-sv-proto-g2
-G1_BASE=504d9c5
+G1_BASE=14a0f96
 G2_BASE=e34b165
 deadline=$((SECONDS + ${1:-1800}))
 while [ $SECONDS -lt $deadline ]; do
