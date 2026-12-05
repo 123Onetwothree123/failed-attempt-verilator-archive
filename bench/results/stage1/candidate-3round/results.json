@@ -1,0 +1,997 @@
+{
+  "schema": "gsim-sv-stage1-v1",
+  "schema_version": 1,
+  "created": "2026-12-05T10:03:45.041751+00:00",
+  "label": "candidate-3round",
+  "workspace": "/home/abc/gsim-sv-proto",
+  "out_dir": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3",
+  "image": {
+    "path": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+    "sha256": "36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9",
+    "bytes": 30456
+  },
+  "ir": {
+    "path": "/home/abc/gsim-sv-proto/out/stage1/npc-n1.ir.json",
+    "sha256": "c3ac11c2ed6d8b1a2607e8f35127b5e6bfad491ca545f56228dd1f41ba7c5933",
+    "bytes": 12761420,
+    "cap": 35,
+    "F": 98475,
+    "M": 16672,
+    "C": 47592,
+    "groups": 3580,
+    "group_avg_ops": 27.33,
+    "group_max_ops": 35,
+    "dp_reported_cut_edges": 47581,
+    "materialized_parts": {
+      "multi_use_values": 13922,
+      "regs": 2707,
+      "mems": 6,
+      "inputs": 10,
+      "outputs": 21,
+      "sinks": 6
+    }
+  },
+  "options": {
+    "rounds": 3,
+    "cap": 35,
+    "reuse_model": true,
+    "cpu": "2",
+    "lock": "/home/abc/gsim-probe/build.lock",
+    "timeout_s": 300.0
+  },
+  "golden": {
+    "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "uart_bytes": 513,
+    "uart_checksum": "201d82f4a3363350",
+    "halt_pc": 2147498662,
+    "halt_code": 0,
+    "cycles": 1510403,
+    "trap": "good",
+    "exit_code": 0
+  },
+  "status": "PASS",
+  "checks": [
+    {
+      "check": "run1.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "run1.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "run1.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "run1.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "run1.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "run1.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "run1.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "run1.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    },
+    {
+      "check": "run2.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "run2.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "run2.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "run2.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "run2.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "run2.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "run2.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "run2.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    },
+    {
+      "check": "run3.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "run3.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "run3.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "run3.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "run3.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "run3.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "run3.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "run3.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run1.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run1.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run1.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run1.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run1.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run1.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run1.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run1.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run2.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run2.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run2.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run2.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run2.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run2.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run2.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run2.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run3.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run3.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run3.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run3.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run3.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run3.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run3.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "ab.baseline.run3.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run1.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run1.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run1.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run1.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run1.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run1.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run1.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run1.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run2.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run2.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run2.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run2.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run2.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run2.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run2.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run2.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run3.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run3.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run3.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run3.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run3.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run3.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run3.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "ab.gsim.run3.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    },
+    {
+      "check": "profile.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "profile.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "profile.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "profile.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "profile.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "profile.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "profile.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "profile.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    }
+  ],
+  "mismatches": [],
+  "steps": {
+    "ab": {
+      "command": [
+        "flock",
+        "/home/abc/gsim-probe/build.lock",
+        "/usr/sbin/python3",
+        "/home/abc/gsim-sv-proto/bench/run_ab.py",
+        "--image",
+        "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+        "--baseline",
+        "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc {image}",
+        "--gsim",
+        "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim {image}",
+        "--prototype",
+        "/usr/sbin/python3 /home/abc/gsim-sv-proto-n4/bench/stage1.py --rss-exec /home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/logs/rss.log -- /home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/npc_proto {image}",
+        "--runs",
+        "3",
+        "--cpus",
+        "2",
+        "--out-dir",
+        "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab",
+        "--sim-exe",
+        "verilator=/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+        "--sim-exe",
+        "gsim=/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+        "--sim-exe",
+        "prototype=/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/npc_proto",
+        "--model-dir",
+        "prototype=/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/model",
+        "--timeout",
+        "300.0"
+      ],
+      "cwd": "/home/abc/gsim-sv-proto",
+      "log": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/logs/ab.log",
+      "exit_code": 0,
+      "wall_s": 120.84961378200387
+    },
+    "profile_run": {
+      "command": [
+        "flock",
+        "/home/abc/gsim-probe/build.lock",
+        "/usr/sbin/python3",
+        "/home/abc/gsim-sv-proto/bench/run_one.py",
+        "--name",
+        "prototype_profile",
+        "--image",
+        "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+        "--out-dir",
+        "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/profile/run",
+        "--json",
+        "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/profile/run/run.json",
+        "--sim-exe",
+        "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/profile/npc_profile",
+        "--model-dir",
+        "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/profile/model",
+        "--timeout",
+        "300.0",
+        "--",
+        "/usr/sbin/python3",
+        "/home/abc/gsim-sv-proto-n4/bench/stage1.py",
+        "--rss-exec",
+        "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/logs/profile_rss.log",
+        "--",
+        "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/profile/npc_profile"
+      ],
+      "cwd": "/home/abc/gsim-sv-proto",
+      "log": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/logs/profile_run.log",
+      "exit_code": 0,
+      "wall_s": 57.58851324800344
+    }
+  },
+  "runs": [
+    {
+      "index": 1,
+      "wall_s": 20.45993717500096,
+      "user_s": 20.395500000000002,
+      "sys_s": 0.05998200000000001,
+      "cycles": 1510403,
+      "halt_pc": 2147498662,
+      "halt_pc_hex": "0x0000000080003aa6",
+      "halt_code": 0,
+      "trap": "good",
+      "exit_code": 0,
+      "timed_out": false,
+      "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "uart_bytes": 513,
+      "uart_stream": "stdout",
+      "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/prototype/prototype_run1/stdout.raw",
+      "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/prototype/prototype_run1/stderr.raw",
+      "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/prototype/prototype_run1/uart.txt",
+      "uart_checksum": "201d82f4a3363350",
+      "rss_kb": 136848
+    },
+    {
+      "index": 1,
+      "wall_s": 20.344807478999428,
+      "user_s": 20.289171000000003,
+      "sys_s": 0.05202799999999996,
+      "cycles": 1510403,
+      "halt_pc": 2147498662,
+      "halt_pc_hex": "0x0000000080003aa6",
+      "halt_code": 0,
+      "trap": "good",
+      "exit_code": 0,
+      "timed_out": false,
+      "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "uart_bytes": 513,
+      "uart_stream": "stdout",
+      "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/prototype/prototype_run1/stdout.raw",
+      "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/prototype/prototype_run1/stderr.raw",
+      "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/prototype/prototype_run1/uart.txt",
+      "uart_checksum": "201d82f4a3363350",
+      "rss_kb": 136720
+    },
+    {
+      "index": 1,
+      "wall_s": 20.168186998002056,
+      "user_s": 20.10892600000001,
+      "sys_s": 0.04781599999999997,
+      "cycles": 1510403,
+      "halt_pc": 2147498662,
+      "halt_pc_hex": "0x0000000080003aa6",
+      "halt_code": 0,
+      "trap": "good",
+      "exit_code": 0,
+      "timed_out": false,
+      "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "uart_bytes": 513,
+      "uart_stream": "stdout",
+      "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/prototype/prototype_run1/stdout.raw",
+      "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/prototype/prototype_run1/stderr.raw",
+      "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/prototype/prototype_run1/uart.txt",
+      "uart_checksum": "201d82f4a3363350",
+      "rss_kb": 136812
+    }
+  ],
+  "ab": {
+    "dir": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab",
+    "results_json": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/results.json",
+    "report_md": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/report.md",
+    "checks_passed": true,
+    "candidates": {
+      "baseline": {
+        "wall_s": {
+          "median": 13.059256900996843,
+          "min": 12.844508408001275,
+          "max": 13.112773252993065
+        },
+        "user_s": {
+          "median": 13.004404000000001,
+          "min": 12.781120999999999,
+          "max": 13.056840000000001
+        },
+        "sys_s": {
+          "median": 0.051988,
+          "min": 0.05198599999999998,
+          "max": 0.05998700000000001
+        },
+        "cycles": {
+          "median": 1510403,
+          "min": 1510403,
+          "max": 1510403
+        },
+        "runs": [
+          {
+            "index": 1,
+            "wall_s": 13.112773252993065,
+            "user_s": 13.056840000000001,
+            "sys_s": 0.051988,
+            "cycles": 1510403,
+            "halt_pc": 2147498662,
+            "halt_pc_hex": "0x0000000080003aa6",
+            "halt_code": 0,
+            "trap": "good",
+            "exit_code": 0,
+            "timed_out": false,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_bytes": 513,
+            "uart_stream": "stderr",
+            "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/baseline/baseline_run1/stdout.raw",
+            "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/baseline/baseline_run1/stderr.raw",
+            "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/baseline/baseline_run1/uart.txt",
+            "uart_checksum": "201d82f4a3363350",
+            "rss_kb": null
+          },
+          {
+            "index": 1,
+            "wall_s": 13.059256900996843,
+            "user_s": 13.004404000000001,
+            "sys_s": 0.05198599999999998,
+            "cycles": 1510403,
+            "halt_pc": 2147498662,
+            "halt_pc_hex": "0x0000000080003aa6",
+            "halt_code": 0,
+            "trap": "good",
+            "exit_code": 0,
+            "timed_out": false,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_bytes": 513,
+            "uart_stream": "stderr",
+            "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/baseline/baseline_run1/stdout.raw",
+            "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/baseline/baseline_run1/stderr.raw",
+            "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/baseline/baseline_run1/uart.txt",
+            "uart_checksum": "201d82f4a3363350",
+            "rss_kb": null
+          },
+          {
+            "index": 1,
+            "wall_s": 12.844508408001275,
+            "user_s": 12.781120999999999,
+            "sys_s": 0.05998700000000001,
+            "cycles": 1510403,
+            "halt_pc": 2147498662,
+            "halt_pc_hex": "0x0000000080003aa6",
+            "halt_code": 0,
+            "trap": "good",
+            "exit_code": 0,
+            "timed_out": false,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_bytes": 513,
+            "uart_stream": "stderr",
+            "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/baseline/baseline_run1/stdout.raw",
+            "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/baseline/baseline_run1/stderr.raw",
+            "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/baseline/baseline_run1/uart.txt",
+            "uart_checksum": "201d82f4a3363350",
+            "rss_kb": null
+          }
+        ]
+      },
+      "gsim": {
+        "wall_s": {
+          "median": 2.881757369999832,
+          "min": 2.874819341006514,
+          "max": 2.9067231829976663
+        },
+        "user_s": {
+          "median": 2.7223199999999963,
+          "min": 2.6415989999999994,
+          "max": 2.738232
+        },
+        "sys_s": {
+          "median": 0.168137,
+          "min": 0.15212900000000007,
+          "max": 0.239782
+        },
+        "cycles": {
+          "median": 1510403,
+          "min": 1510403,
+          "max": 1510403
+        },
+        "runs": [
+          {
+            "index": 1,
+            "wall_s": 2.9067231829976663,
+            "user_s": 2.738232,
+            "sys_s": 0.168137,
+            "cycles": 1510403,
+            "halt_pc": 2147498662,
+            "halt_pc_hex": "0x0000000080003aa6",
+            "halt_code": 0,
+            "trap": "good",
+            "exit_code": 0,
+            "timed_out": false,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_bytes": 513,
+            "uart_stream": "stdout",
+            "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/gsim/gsim_run1/stdout.raw",
+            "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/gsim/gsim_run1/stderr.raw",
+            "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/gsim/gsim_run1/uart.txt",
+            "uart_checksum": "201d82f4a3363350",
+            "rss_kb": null
+          },
+          {
+            "index": 1,
+            "wall_s": 2.881757369999832,
+            "user_s": 2.6415989999999994,
+            "sys_s": 0.239782,
+            "cycles": 1510403,
+            "halt_pc": 2147498662,
+            "halt_pc_hex": "0x0000000080003aa6",
+            "halt_code": 0,
+            "trap": "good",
+            "exit_code": 0,
+            "timed_out": false,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_bytes": 513,
+            "uart_stream": "stdout",
+            "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/gsim/gsim_run1/stdout.raw",
+            "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/gsim/gsim_run1/stderr.raw",
+            "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/gsim/gsim_run1/uart.txt",
+            "uart_checksum": "201d82f4a3363350",
+            "rss_kb": null
+          },
+          {
+            "index": 1,
+            "wall_s": 2.874819341006514,
+            "user_s": 2.7223199999999963,
+            "sys_s": 0.15212900000000007,
+            "cycles": 1510403,
+            "halt_pc": 2147498662,
+            "halt_pc_hex": "0x0000000080003aa6",
+            "halt_code": 0,
+            "trap": "good",
+            "exit_code": 0,
+            "timed_out": false,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_bytes": 513,
+            "uart_stream": "stdout",
+            "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/gsim/gsim_run1/stdout.raw",
+            "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/gsim/gsim_run1/stderr.raw",
+            "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/gsim/gsim_run1/uart.txt",
+            "uart_checksum": "201d82f4a3363350",
+            "rss_kb": null
+          }
+        ]
+      },
+      "prototype": {
+        "wall_s": {
+          "median": 20.344807478999428,
+          "min": 20.168186998002056,
+          "max": 20.45993717500096
+        },
+        "user_s": {
+          "median": 20.289171000000003,
+          "min": 20.10892600000001,
+          "max": 20.395500000000002
+        },
+        "sys_s": {
+          "median": 0.05202799999999996,
+          "min": 0.04781599999999997,
+          "max": 0.05998200000000001
+        },
+        "cycles": {
+          "median": 1510403,
+          "min": 1510403,
+          "max": 1510403
+        },
+        "runs": [
+          {
+            "index": 1,
+            "wall_s": 20.45993717500096,
+            "user_s": 20.395500000000002,
+            "sys_s": 0.05998200000000001,
+            "cycles": 1510403,
+            "halt_pc": 2147498662,
+            "halt_pc_hex": "0x0000000080003aa6",
+            "halt_code": 0,
+            "trap": "good",
+            "exit_code": 0,
+            "timed_out": false,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_bytes": 513,
+            "uart_stream": "stdout",
+            "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/prototype/prototype_run1/stdout.raw",
+            "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/prototype/prototype_run1/stderr.raw",
+            "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-01/prototype/prototype_run1/uart.txt",
+            "uart_checksum": "201d82f4a3363350",
+            "rss_kb": null
+          },
+          {
+            "index": 1,
+            "wall_s": 20.344807478999428,
+            "user_s": 20.289171000000003,
+            "sys_s": 0.05202799999999996,
+            "cycles": 1510403,
+            "halt_pc": 2147498662,
+            "halt_pc_hex": "0x0000000080003aa6",
+            "halt_code": 0,
+            "trap": "good",
+            "exit_code": 0,
+            "timed_out": false,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_bytes": 513,
+            "uart_stream": "stdout",
+            "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/prototype/prototype_run1/stdout.raw",
+            "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/prototype/prototype_run1/stderr.raw",
+            "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-02/prototype/prototype_run1/uart.txt",
+            "uart_checksum": "201d82f4a3363350",
+            "rss_kb": null
+          },
+          {
+            "index": 1,
+            "wall_s": 20.168186998002056,
+            "user_s": 20.10892600000001,
+            "sys_s": 0.04781599999999997,
+            "cycles": 1510403,
+            "halt_pc": 2147498662,
+            "halt_pc_hex": "0x0000000080003aa6",
+            "halt_code": 0,
+            "trap": "good",
+            "exit_code": 0,
+            "timed_out": false,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_bytes": 513,
+            "uart_stream": "stdout",
+            "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/prototype/prototype_run1/stdout.raw",
+            "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/prototype/prototype_run1/stderr.raw",
+            "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/ab/round-03/prototype/prototype_run1/uart.txt",
+            "uart_checksum": "201d82f4a3363350",
+            "rss_kb": null
+          }
+        ]
+      }
+    }
+  },
+  "metrics": {
+    "groups_checked": 1150282004,
+    "groups_active": 552632171,
+    "ops_evaluated": 15390099218,
+    "cycles": 1510403,
+    "A": 10189.399264964384,
+    "G_checked_per_cycle": 761.5729073631342,
+    "G_active_per_cycle": 365.88392038416237
+  },
+  "model": {
+    "dir": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/model",
+    "source_files": 1,
+    "source_bytes": 9192280
+  },
+  "build": {
+    "binary": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/npc_proto",
+    "binary_sha256": "f22bdd250a50a79d282ed63d6012d0e5549cba51cbc649a0543bf6238f1830b8",
+    "text_bytes": 1557096,
+    "compiler": "g++",
+    "flags": "-O3 -std=c++17",
+    "compile_wall_s": null
+  },
+  "profile_build": {
+    "model_dir": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/profile/model",
+    "binary": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/profile/npc_profile",
+    "source_bytes": 9420798,
+    "text_bytes": 1620584,
+    "compile_wall_s": null
+  },
+  "verilator_wall_s": 13.059256900996843,
+  "verilator_wall_source": "live interleaved A/B",
+  "gsim_wall_s": 2.881757369999832,
+  "speedup_vs_verilator": 0.6418963125837899,
+  "speedup_vs_gsim": 0.14164584122874968,
+  "rss_kb": 136848,
+  "profile_run": {
+    "index": 1,
+    "wall_s": 20.260398922000604,
+    "user_s": 20.18227,
+    "sys_s": 0.05974899999999999,
+    "cycles": 1510403,
+    "halt_pc": 2147498662,
+    "halt_pc_hex": "0x0000000080003aa6",
+    "halt_code": 0,
+    "trap": "good",
+    "exit_code": 0,
+    "timed_out": false,
+    "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "uart_bytes": 513,
+    "uart_stream": "stdout",
+    "stdout_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/profile/run/prototype_profile_run1/stdout.raw",
+    "stderr_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/profile/run/prototype_profile_run1/stderr.raw",
+    "uart_path": "/home/abc/gsim-sv-proto/out/stage1/lead-n1-groupn3/profile/run/prototype_profile_run1/uart.txt",
+    "uart_checksum": "201d82f4a3363350",
+    "rss_kb": 136732
+  }
+}

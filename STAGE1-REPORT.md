@@ -16,13 +16,25 @@ This is an interim/final report; numbers marked (1 run) still need the final
 | active ops/cycle A | 12,690 | 10,189 | -19.7% |
 | `.text` | 2,071,721 B | 1,557,096 B | -24.8% |
 | model source | 12.44 MB | 9.19 MB | -26% |
-| wall (full NPC) | 24.17 s (same harness) | 20.128 s (1 run) | 1.20x |
-| speedup vs Verilator | 0.58x | 0.69x (1 run) | |
+| wall (full NPC, 3-run A/B) | 24.844 s | **20.345 s** | 1.22x |
+| speedup vs Verilator | 0.56x | **0.64x** | |
 | correctness | PASS | PASS | |
 
 Gate 2 (`>2x`, wall <6.95 s) is **not met**. The candidate is below the 1.2x
 stop threshold, so per the Stage 0/1 criteria the backend is not integrated as
 a product and the negative result is recorded.
+
+Final 3-run interleaved A/B (taskset -c 2, same image):
+
+| Simulator | Wall median s | min/max | Speedup | Cycles | UART |
+|---|---:|---:|---:|---:|---|
+| Verilator | 13.059 | 12.845/13.113 | 1.00x | 1,510,403 | correct |
+| GSIM | 2.882 | 2.875/2.907 | 4.53x | 1,510,403 | correct |
+| Stage 1 prototype | **20.345** | 20.168/20.460 | **0.64x** | 1,510,403 | correct |
+
+The prototype is 1.22x faster than Stage 0 (24.844 s -> 20.345 s); the host's
+Verilator also improved (13.911 -> 13.059 s), so the relative speedup moved
+from 0.56x to 0.64x.
 
 ## 2. What was done
 
@@ -62,10 +74,10 @@ Consequences:
 - N3 replaced it with a real cut-edge objective, a check/amplification term,
   a topological assertion, and a boundary-refinement pass.
 - On N1's IR this yields 3,580 groups (avg 27.3), C = **47,592** (real),
-  full NPC PASS, and **20.128 s** with the Stage 0 codegen (N4 harness,
-  1 run; vs 21.725 s with the Stage 0 grouping, -7.3%). Integrated on
+  full NPC PASS, and **20.345 s** (3-run A/B median) with the Stage 0
+  codegen; the single-run harness number was 20.128 s. Integrated on
   `master` as b33d50d. A=10,189 ops/cycle, G=762 checked / 366 active,
-  `.text` 1,557,096 B, model 9.19 MB, RSS 136.7 MB.
+  `.text` 1,557,096 B, model 9.19 MB, RSS 136.8 MB.
 
 ### 2.4 N2: patterns, bit level, cost model (`n2-expr`)
 
