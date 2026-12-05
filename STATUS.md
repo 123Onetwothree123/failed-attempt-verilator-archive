@@ -1,3 +1,35 @@
+# M4 status: synthetic independent-bank MT scaling
+
+Branch `m4-synth`, worktree `/home/abc/gsim-sv-proto-m4`, base `50eb191`
+(master, already contains the MT codegen).  Goal: show whether the MT execution
+model itself can exploit design parallelism, independent of the NPC.
+
+**Positive.**  `bench/mt/synth/` generates 32 independent clocked banks
+(one 32-bit register and 1024 combinational levels per bank, 40,960 primitive
+ops/cycle, one group per bank, zero cross-slice fields) and builds the T=1/2/4/8
+models from it.  On 100,000 cycles, all T produce the same every-64 output XOR,
+the same FNV-1a hash over every output on every cycle, and the same final XOR.
+
+| T | cores | median wall | speedup | efficiency |
+|---|---|---|---|---|
+| 1 | 3 | 0.7636 s | 1.00x | 1.000 |
+| 2 | 3,4 | 0.4420 s | 1.73x | 0.864 |
+| 4 | 3,4,5,8 | 0.2675 s | **2.85x** | 0.714 |
+| 8 | 3,4,5,8,9,10,11,12 | 0.2485 s | 3.07x | 0.384 |
+
+T=4 clears the 2.5x target.  A g192 grouping (224 groups, op cap 192 at bank
+boundaries, 192 intra-slice cut edges, still zero cross-slice fields) gives
+2.83x / 3.15x at T=4/8.  T=8 is limited by a roughly constant per-cycle
+barrier/commit cost (~0.6/0.8/1.5 us at T=2/4/8), not by imbalance or
+cross-slice fields; a 1536-level variant (61,440 ops/cycle) raises T=8 to 4.02x
+and T=4 to 3.09x.  Without `GSIM_MT_PIN` T=8 is bimodal from worker migration;
+the runner pins worker `q` to the `q`-th allocated core.
+
+Artifacts: `bench/mt/synth/{gen_synth.py,synth_main.cpp,run.py,README.md}`,
+results in `bench/results/mt/synth/` (plus `g192/` and `levels1536/`), analysis
+in `SYNTH-MT.md`.  Builds under `build.lock` on cores 3,4,5; timing under
+`bench.lock`; the runner stops below 6 GB available.
+
 # M3 status: MT correctness and fair A/B
 
 Branch `m3-bench`, worktree `/home/abc/gsim-sv-proto-m3`.  Base was `2b54e60`
