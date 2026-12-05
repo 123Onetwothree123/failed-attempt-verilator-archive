@@ -3,6 +3,8 @@
 Date: 2026-12-05. Owner: lead. Base: Stage 1 `f98969a` (docs `5a29f9c`).
 Status: **Gate 2 met with the plain `-O3` build (2.15x Verilator); a PGO build
 reaches 2.96x. Gate 1's IR/size/prefix gates are met; its A target is not.**
+Frozen: code point `129fcea`; this docs/status commit follows on top. No new
+optimization, workers, or A/B runs.
 
 ## 1. Headline
 
@@ -152,46 +154,60 @@ g++ -O3 -std=c++17 -fprofile-use=<pgo-dir> -fprofile-correction ... -o npc_pgo
 
 ## 7. Reproduce the primary result
 
+Run from the mainline integration tree `/home/abc/gsim-sv-proto` (branch
+`master` @ `129fcea`).
+
 ```sh
+cd /home/abc/gsim-sv-proto
+
 # EIR from the frozen Stage 1 N1 IR
 python3 -m gen.eir.build \
     --ir /home/abc/gsim-sv-proto/out/stage1/npc-n1.ir.json \
-    --out out/eir/npc.eir.json --policy cost
+    --out /home/abc/gsim-sv-proto/out/eir/npc.eir.json --policy cost
 
 # grouping: 518 groups, cap 35 nodes / cap 320 ops
-python3 -m gen.eir.group --eir out/eir/npc.eir.json \
-    --out out/eir/npc.groups.g320.json --cap 35 --cap-ops 320
+python3 -m gen.eir.group --eir /home/abc/gsim-sv-proto/out/eir/npc.eir.json \
+    --out /home/abc/gsim-sv-proto/out/eir/npc.groups.g320.json \
+    --cap 35 --cap-ops 320
 
 # fused codegen (compact dirty commit; CSE off, chunk 4 by default)
-python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
-    --groups out/eir/npc.groups.g320.json --cap 320 \
-    --out out/stage2/final/model_plain --dirty-regs
+python3 -m gen.eir.codegen --eir /home/abc/gsim-sv-proto/out/eir/npc.eir.json \
+    --groups /home/abc/gsim-sv-proto/out/eir/npc.groups.g320.json --cap 320 \
+    --out /home/abc/gsim-sv-proto/out/stage2/final/model_plain --dirty-regs
 
-g++ -O3 -std=c++17 -I out/stage2/final/model_plain \
-    out/stage2/final/model_plain/model.cpp bench/npc_main.cpp \
-    -o out/stage2/final/npc_plain2
+g++ -O3 -std=c++17 -I /home/abc/gsim-sv-proto/out/stage2/final/model_plain \
+    /home/abc/gsim-sv-proto/out/stage2/final/model_plain/model.cpp \
+    /home/abc/gsim-sv-proto/bench/npc_main.cpp \
+    -o /home/abc/gsim-sv-proto/out/stage2/final/npc_plain2
 
 # one-command prefix + full + 3-round A/B (E4 harness)
-python3 bench/stage2.py --workspace . \
-    --eir out/eir/npc.eir.json \
-    --groups out/eir/npc.groups.g320.json --cap 320 \
+python3 /home/abc/gsim-sv-proto/bench/stage2.py --workspace /home/abc/gsim-sv-proto \
+    --eir /home/abc/gsim-sv-proto/out/eir/npc.eir.json \
+    --groups /home/abc/gsim-sv-proto/out/eir/npc.groups.g320.json --cap 320 \
     --codegen-arg=--dirty-regs --mode both --prefix-cycles 200000 \
-    --rounds 3 --out bench/results/stage2/final-stage2
+    --rounds 3 --out /home/abc/gsim-sv-proto/bench/results/stage2/final-stage2
 ```
 
-Artifacts:
+Artifacts on mainline `/home/abc/gsim-sv-proto`:
 
-- EIR: `out/eir/npc.eir.json` (sha `6da3283d...`), groups
-  `out/eir/npc.groups.g320.json` (sha `c152102b...`).
-- Model/binary: `out/stage2/final/model_plain/`, `npc_plain2` (sha `9f762bba...`).
-- Primary A/B: `bench/results/stage2/final-stage2/` (PASS, 2.15x).
-- PGO A/B: `bench/results/stage2/final-ab/` (PASS, 2.96x).
+- EIR: `/home/abc/gsim-sv-proto/out/eir/npc.eir.json` (sha `6da3283d...`),
+  groups `/home/abc/gsim-sv-proto/out/eir/npc.groups.g320.json` (sha
+  `c152102b...`).
+- Model/binary: `/home/abc/gsim-sv-proto/out/stage2/final/model_plain/`,
+  `/home/abc/gsim-sv-proto/out/stage2/final/npc_plain2` (sha `9f762bba...`).
+- Primary A/B: `/home/abc/gsim-sv-proto/bench/results/stage2/final-stage2/`
+  (PASS, 2.15x; raw rounds in `full/ab/round-*`).
+- PGO A/B: `/home/abc/gsim-sv-proto/bench/results/stage2/final-ab/`
+  (PASS, 2.96x; raw rounds in `round-*`).
+- Plain manual A/B: `/home/abc/gsim-sv-proto/bench/results/stage2/final-ab-plain/`
+  (raw rounds in `round-*`).
 
 ## 8. Branches / worktrees
 
 | branch | worktree | HEAD | state |
 |---|---|---|---|
-| `s2-lead` | `/home/abc/gsim-sv-proto-s2lead` | integration | E1+E2+E3+E4 merged, report |
+| `master` (mainline) | `/home/abc/gsim-sv-proto` | `129fcea` | frozen Stage 2 integration |
+| `s2-lead` | `/home/abc/gsim-sv-proto-s2lead` | `129fcea` | E1+E2+E3+E4 merged, report/logs |
 | `e1-eir` | `/home/abc/gsim-sv-proto-s2e1` | `f919d66` | EIR schema/builder/flatten/census, equivalence |
 | `e2-codegen` | `/home/abc/gsim-sv-proto-s2e2` | `f6b9511` | fused codegen, compact dirty, fixtures |
 | `e3-opt` | `/home/abc/gsim-sv-proto-s2e3` | `fef3b79` | grouping + opt, official groups |
