@@ -61,7 +61,7 @@ def census(d, want_groups=False, want_patterns=True):
     out["multi_use_values"] = sum(1 for _, n in fan if n > 1)
     out["max_fanout"] = max(n for _, n in fan) if fan else 0
     out["fanout_hist"] = dict(collections.Counter(
-        n if n <= 8 else ">8" for _, n in fan))
+        str(n) if n <= 8 else ">8" for _, n in fan))
 
     out["dead_pure_ops"] = sum(
         1 for o in ops
@@ -89,6 +89,60 @@ def census(d, want_groups=False, want_patterns=True):
         sigs[sig] += 1
     out["unique_expressions"] = len(sigs)
     out["duplicate_instances"] = sum(v - 1 for v in sigs.values() if v > 1)
+    dup_by_op = collections.Counter()
+    for sig, n in sigs.items():
+        if n > 1:
+            dup_by_op[sig[0]] += n - 1
+    out["duplicate_by_op"] = dict(dup_by_op.most_common())
+
+    per_op = {}
+    const_ids = set()
+    for o in ops:
+        if o["op"] == "const":
+            const_ids.add(o["id"])
+        e = per_op.setdefault(o["op"], {
+            "ops": 0, "multi_use": 0, "max_fanout": 0, "width_max": 0,
+            "width_hist": collections.Counter()})
+        e["ops"] += 1
+        n = len(use.get(o["id"], ()))
+        if n > 1:
+            e["multi_use"] += 1
+        e["max_fanout"] = max(e["max_fanout"], n)
+        e["width_max"] = max(e["width_max"], o["width"])
+        e["width_hist"][width_bucket(o["width"])] += 1
+    for e in per_op.values():
+        e["width_hist"] = dict(e["width_hist"])
+    out["per_op"] = {k: per_op[k] for k in sorted(per_op)}
+
+    all_const = collections.Counter()
+    alias = collections.Counter()
+    for o in ops:
+        args = o.get("args", ())
+        if util.is_pure(o) and args and all(a in const_ids for a in args):
+            all_const[o["op"]] += 1
+        if o["op"] in ("zext", "sext") and args:
+            if by_id[args[0]]["width"] == o["width"]:
+                alias[o["op"] + "_same_width"] += 1
+        elif o["op"] == "slice" and args:
+            if o.get("lsb", 0) == 0 and by_id[args[0]]["width"] == o["width"]:
+                alias["slice_full"] += 1
+        elif o["op"] == "concat" and len(args) == 1:
+            alias["concat_one"] += 1
+        elif o["op"] == "replicate" and o.get("count") == 1:
+            alias["replicate_one"] += 1
+    out["all_const_args"] = dict(all_const.most_common())
+    out["alias_candidates"] = dict(alias.most_common())
+
+    dead = set()
+    for o in reversed(ops):
+        if not (util.is_pure(o) or o["op"] == "mem_read"):
+            continue
+        us = use.get(o["id"], ())
+        if not us or all(u in dead for u in us):
+            dead.add(o["id"])
+    out["dead_cone_ops"] = len(dead)
+    out["dead_cone_by_op"] = dict(collections.Counter(
+        by_id[i]["op"] for i in dead).most_common())
 
     if want_patterns:
         pat = collections.Counter()
