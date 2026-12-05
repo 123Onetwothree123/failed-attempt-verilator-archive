@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import shlex
@@ -57,6 +58,12 @@ GATE_RATIO = 1.8
 GATE_RATIOS = (1.8, 1.98)
 P7_FLAGS = ("--lazy-pre", "--commit-changed")
 PGO_MARKERS = ("-fprofile-use", "-fprofile-generate", "profile-use", "pgo")
+VERILATOR_REF = {1: 12.76, 2: 9.68, 4: 7.01}
+PUBLISHED_META = {
+    "clang++": {"text_bytes": 1017687, "rss_kb": 136084},
+    "g++": {"text_bytes": 1421000, "rss_kb": 136408},
+    "gcc-pgo": {"text_bytes": 1451865, "rss_kb": 136520},
+}
 
 
 def has_p7_flags(text: str | None) -> bool:
@@ -400,3 +407,132 @@ def verilator_threads_check(
         and detail["meta_sha256"] == detail["binary_sha256"]
     )
     return detail
+
+
+def load_json(path: Path) -> dict:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _dig(data, dotted):
+    current = data
+    for key in dotted.split("."):
+        if not isinstance(current, dict) or key not in current:
+            return None
+        current = current[key]
+    return current
+
+
+def _first(data, paths):
+    for path in paths:
+        value = _dig(data, path)
+        if value is not None:
+            return value
+    return None
+
+
+def find_stats(path: Path | None) -> Path | None:
+    if path is None:
+        return None
+    if path.is_dir():
+        candidate = path / "stats.json"
+        return candidate if candidate.is_file() else None
+    return path if path.is_file() else None
+
+
+def extract_decomposition(stats: dict) -> dict:
+    owner = _first(stats, ("mt.owner", "partition.owner", "owner"))
+    pass_hist = _first(
+        stats,
+        ("mt.pass_hist", "mt.pass_histogram", "pass_hist", "pass_histogram"),
+    )
+    return {
+        "threads": _first(stats, ("mt.threads", "threads", "partition.threads")),
+        "cross_fields": _first(
+            stats, ("mt.cross_fields", "cross_fields", "partition.cross_fields")
+        ),
+        "cross_pairs": _first(
+            stats, ("mt.cross_pairs", "cross_pairs", "partition.cross_pairs")
+        ),
+        "cross_field_classes": _first(
+            stats,
+            ("mt.cross_field_classes", "cross_field_classes",
+             "partition.cross_field_classes"),
+        ),
+        "inbox_words": _first(stats, ("mt.n_inbox_words", "n_inbox_words")),
+        "inbox_pad": _first(stats, ("mt.n_inbox_pad", "n_inbox_pad")),
+        "inbox_live": _first(stats, ("mt.inbox_live", "inbox_live")),
+        "exchange": _first(
+            stats,
+            ("mt.exchange", "mt.exchanges", "mt.counters.exchange",
+             "mt.counters.exchanges", "counters.exchange",
+             "counters.exchanges", "runtime.exchange", "profile.exchange",
+             "exchange", "exchanges"),
+        ),
+        "fetch_or": _first(
+            stats,
+            ("mt.fetch_or", "mt.fetch_ors", "mt.rmw", "mt.counters.fetch_or",
+             "mt.counters.rmw", "counters.fetch_or", "counters.rmw",
+             "runtime.fetch_or", "runtime.rmw", "profile.fetch_or",
+             "fetch_or", "rmw"),
+        ),
+        "pending_line": _first(
+            stats,
+            ("mt.pending_line", "mt.pending_lines", "mt.pending_line_per_cycle",
+             "mt.counters.pending_line", "counters.pending_line",
+             "runtime.pending_line", "profile.pending_line",
+             "pending_line"),
+        ),
+        "barrier_ns": _first(
+            stats,
+            ("mt.barrier_ns", "mt.barrier", "mt.counters.barrier_ns",
+             "counters.barrier_ns", "runtime.barrier_ns", "profile.barrier_ns",
+             "barrier_ns", "barrier.ns"),
+        ),
+        "passes": _first(
+            stats,
+            ("mt.passes", "mt.pass_count", "mt.passes_per_phase",
+             "mt.counters.passes", "counters.passes", "runtime.passes",
+             "profile.passes", "passes", "pass_count", "passes_per_phase"),
+        ),
+        "pass_hist": pass_hist or _first(
+            stats,
+            ("mt.counters.pass_hist", "runtime.pass_hist",
+             "profile.pass_hist"),
+        ),
+        "owner_groups": len(owner) if isinstance(owner, list) else None,
+        "absorb": _first(stats, ("mt.absorb", "absorb")),
+        "keys": sorted(stats.keys()),
+    }
+
+
+def read_meta(path: Path) -> dict:
+    data = {}
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        key, sep, value = line.partition("=")
+        if sep:
+            data[key.strip()] = value.strip()
+    return data
+
+
+def load_meta_any(path: Path) -> dict:
+    if not path.is_file():
+        return {}
+    if path.suffix == ".json":
+        data = load_json(path)
+        if not isinstance(data, dict):
+            return {}
+        flat = {}
+        for key, value in data.items():
+            if isinstance(value, (str, int, float, bool)) or value is None:
+                flat[key] = value
+        for key in ("binary", "compiler", "model", "partition", "pgo"):
+            block = data.get(key)
+            if isinstance(block, dict):
+                for sub, value in block.items():
+                    if isinstance(value, (str, int, float, bool)):
+                        flat[f"{key}_{sub}"] = value
+        return flat
+    return read_meta(path)

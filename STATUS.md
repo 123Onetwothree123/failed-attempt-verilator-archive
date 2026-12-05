@@ -25,7 +25,7 @@ binary `387dc87b`.
 | frozen T=1 reference build | `bench/mt/build_t1.sh` | clang (Gate) and gcc (cross-check), source-sha guarded |
 | shared lock/core/timing/golden helpers | `bench/mt/common.py` | complete |
 | 200k prefix + full golden checker with bisection | `bench/mt/check_mt.py` | complete |
-| fair interleaved A/B, JSON + report | `bench/mt/ab_mt.py` | tagged points, compiler labels, per-compiler T=1 baselines |
+| fair interleaved A/B, JSON + report | `bench/mt/ab_mt.py` | tagged points, M2 meta/stats, best-T table, PGO release check |
 | self-check raw runs | `bench/results/mt/{check-self-p7,ab-self-p7-prefix,ab-self-p7-full}` | committed |
 | M2 golden checks | `bench/results/mt/{check-m2-t1-clang,check-m2-t1-gcc,check-m2-t2-clang,check-m2-t2-gcc}` | committed |
 | T=1 build meta | `bench/results/mt/{t1,t1_gcc}.build.meta` | committed (clang / gcc) |
@@ -94,12 +94,54 @@ is measured from a timestamp written after the bench lock is acquired.
 - The earlier GCC-only self-check (5.026 s) and clang non-P7 self-check
   (4.598/4.633 s) remain in `bench/results/mt/` as history.
 
-## M2 milestone checks (2026-12-06)
+## Final objective and A/B readiness (bitmap phase)
+
+The objective changed after the interim stop: **G2 is withdrawn**.  M2 is now
+using a bitmap design to pick the best thread count (T=2 or T=4, possibly only
+T=2); the prototype ships if the best point is **>= 1.15x** against clang+P7
+T=1, otherwise the result is reported as negative.  M3 has **not** run the
+final A/B yet: it waits for M2's "best T" report and frozen binaries.
+
+The harness already accepts the bitmap artifacts:
+
+- point identity: `--proto [TAG:]T=PATH`, `--compiler TAG=CXX`,
+  `--pgo TAG`, `--p7-flags [TAG:]T=FLAGS`;
+- M2 metadata: `--proto-meta [TAG:]T=PATH` accepts a key=value `.build.meta`
+  or a JSON manifest (sha, cxx, flags/generator, pgo, train_cycles, model,
+  text_bytes); `--proto-stats [TAG:]T=PATH` accepts `stats.json` or a model
+  directory and fills the decomposition table;
+- decomposition aliases: cross fields/pairs/classes, inbox words/pad,
+  `exchange`/`fetch_or`/RMW/`pending_line`, `barrier_ns`, pass count and
+  histogram, looked up under `mt.*`, `mt.counters.*`, `counters.*`,
+  `runtime.*`, `profile.*`; missing fields print `-`;
+- `--best-t N` puts only the selected T in the main table; other T>1 points
+  go to the appendix;
+- the release check compares GCC PGO + MT against clang + MT at the same T:
+  `>= 1.05x` marks it a release alternative, otherwise the report says
+  "not >=5%"; PGO is always labelled workload-specific;
+- a prototype point whose meta/declaration lacks
+  `--lazy-pre --commit-changed` is refused (exit 3) before any timing.
+
+Final table columns are fixed: T=1 clang plain (3.9015) and GCC PGO (2.9758),
+the measured best T (clang/gcc/PGO as available), Verilator at the same T
+(measured, else 12.76 / 9.68 / 7.01), and GSIM 2.870; every row carries wall
+min/median/max, speedup vs T=1, speedup vs Verilator at the same T, RSS,
+`.text`, and golden status.
+
+Run protocol once M2 freezes: one interleaved 3-round A/B for the best T only,
+outer `build.lock` + inner `bench.lock`, cores per T, then commit/push the
+results and this report.  T=4 goes into the main table only if it is faster
+than T=2; otherwise it is an appendix row.  T=8 remains G1-only: one prefix
+and one full on `3,4,5,8,9,10,11,12` (never fewer than eight cores); if M2
+does not provide T=8, G1 T=8 stays uncovered.
+
+### Previous milestone (superseded by the bitmap phase)
 
 M2 published P7-based T=1 and T=2 builds under
-`/home/abc/gsim-sv-proto-m2/out/mt/` and then stopped: its T=2 poll build is
-0.36x against T=1 clang, far below the 1.05x milestone, so **no T=4, T=8,
-PGO or TSan was produced**.  M3 independently ran the G1 golden check on every
+`/home/abc/gsim-sv-proto-m2/out/mt/` and then hit the earlier stop rule: its
+T=2 poll build was 0.36x against T=1 clang.  That result is now superseded by
+the bitmap work; the golden checks below remain valid for the binaries they
+name, and no T=4/T=8/PGO binary existed at that point.  M3 independently ran the G1 golden check on every
 published binary (`bench/mt/check_mt.py`, bench.lock, the per-T core set):
 
 | build | binary | T | prefix | full | wall s (single run) | user s | RSS KiB |
@@ -142,7 +184,7 @@ Notes and gaps:
 
 G1 is **not** satisfied at T=4 and T=8; this is a coverage gap, not a pass.
 
-## Final Gate table (to fill when M2 publishes T=4)
+## Final Gate table (fill when M2 reports the best bitmap point)
 
 Gate is **clang plain + P7**: T=4 must be <= 3.9015/1.8 = **2.167 s**.
 The release table adds GCC PGO + MT (absolute wall and ratios), always marked
@@ -224,7 +266,9 @@ What M3 needs in M2's `STATUS.md` before the first T=2 run:
 
 1. Paths, source/binary shas, build flags, generator arguments for every T
    (threads, partition/owner map, block-cyclic K, dirty-reg changes), for
-   **both clang and gcc** (same model source, `.text` and binary sha differ).
+   **clang, gcc and GCC PGO** (same model source, `.text` and binary sha
+   differ).  Also state the **best T** chosen by the bitmap scan and whether
+   T=4 beat T=2.
    M1 publishes the owner arrays in `bench/mt/partitions.json` and
    `bench/results/mt/owner_map_t{2,4,8}_k64.json`; M2 must pass the owner
    array, not a K number (M2's run length vs M1's run count differ).
@@ -233,40 +277,36 @@ What M3 needs in M2's `STATUS.md` before the first T=2 run:
 3. Barrier cost measured per T on the dedicated core set (not extrapolated),
    including the T=4 number on `3,4,5,8`.
 4. TSan result on the 200k prefix, with compiler and flags.
-5. `stats.json` partition keys: `threads`, slice/owner map, cross-slice field
-   and activation counts, and whether the empty pre-settle is elided.
+5. `stats.json` partition/runtime keys: `threads`, slice/owner map, cross
+   fields/pairs/classes, inbox words/pad, exchange/fetch_or/pending-line
+   counters, barrier ns, pass count/histogram.  M3 accepts them under
+   `mt.*`, `counters.*`, `runtime.*` or `profile.*`; absent fields are shown
+   as `-`, but cross fields and pass counts are required for the
+   decomposition table.
 6. Thread selection mechanism and pinning environment (`GSIM_THREADS`,
    `GSIM_MT_PIN`, or one binary per T), plus any deviation from the M1 design.
 7. A same-generator T=1 build so codegen regressions are separable from MT.
 
-## M2 handoff status
+## Waiting on M2 (bitmap best T)
 
-M2 stopped at the T=2 milestone (0.36x; no T=4, T=8, PGO or TSan).  M3 has
-therefore finished everything that is measurable today:
+Blocking inputs for the final A/B:
 
-- T=1 and T=2, clang and gcc: G1 golden PASS (prefix + full) on the actual
-  `out/mt` binaries, including both M2 T=1 builds (see the coverage table).
-- The frozen clang + P7 T=1 Gate baseline is measured cleanly:
-  3.902-3.910 s wall, user 3.840-3.854 s.
-- T=4 and T=8 G1 are **not covered** because no binary exists; the final Gate
-  T=4 row is "not produced", not a pass.  The T=8 procedure is ready
-  (`check_mt.py --bin 8=PATH`, one prefix + one full on
-  `3,4,5,8,9,10,11,12`, never fewer than eight cores) and will be used if a
-  late T=8 build appears.
-- A formal T=2 A/B is still pending and needs two things: M2 metadata that
-  records `--lazy-pre --commit-changed` for the T=2 binaries (or an explicit
-  `--p7-flags` declaration accepted by the lead), and a lead-scheduled window
-  on `3,4`.  Until then the only T=2 timing is M2's own 3-round 10.871 s and
-  M3's single-run 10.744 s (clang) / 11.357 s (gcc).
-- No GCC PGO MT binary exists.  The release table can only quote the T=1
-  PGO reference 2.9758 s (workload-specific, P6); a PGO + MT row is
-  "not produced".
+1. The announced **best T** (T=2 or T=4) and whether T=4 is faster than T=2
+   (if slower it is appendix-only).
+2. Frozen binary paths for clang, gcc, and GCC PGO at that T, with shas; the
+   same model source and stats.
+3. A `*.build.meta` (or JSON manifest) per binary containing
+   `--lazy-pre --commit-changed` and the PGO training fields; otherwise M3
+   will refuse the table.  `--proto-meta` accepts either format.
+4. `stats.json` with the bitmap decomposition fields; missing aliases print
+   `-` but cross fields/pairs and inbox are expected.
+5. A T=8 binary if one exists (G1-only single run); otherwise G1 T=8 is
+   recorded as uncovered.
 
-If the lead asks for the T=2 A/B, run it as three interleaved rounds with
-`clang:1`, `gcc:1`, `clang:2`, `gcc:2` and Verilator T=1/T=2, passing
-`--p7-flags clang:2='--lazy-pre --commit-changed'` (and the same for gcc) so
-the refusal rule is satisfied explicitly, and label those declarations as
-M2-declared rather than meta-verified.
+When those arrive, run one interleaved 3-round A/B for the best T (outer
+`build.lock`, inner `bench.lock`, per-T cores), then `check_mt.py --bin 8=...`
+if applicable, update this file and the result JSON, and push `m3-bench` for
+the lead to merge.  No A/B is running while waiting.
 
 ## Known limits / follow-ups
 

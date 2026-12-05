@@ -82,3 +82,49 @@ image once each, on all eight cores `3,4,5,8,9,10,11,12` under `bench.lock`
 (fewer than eight cores is refused).  The T=8 wall is reported as a single
 run, never as a 3-round median; `ab_mt.py` refuses multi-round T=8 unless
 `--allow-t8-rounds` is given.  If M2 has no T=8 binary, G1 T=8 is uncovered.
+
+## Final A/B for the bitmap design
+
+The final objective is to ship the bitmap design's best thread count when it
+reaches **>= 1.15x** against clang+P7 T=1 (G2 is withdrawn).  The final A/B is
+one interleaved 3-round run, under an outer `build.lock` and an inner
+`bench.lock`, after M2 freezes the binaries.
+
+Accepted M2 inputs:
+
+- `--proto [TAG:]T=PATH` for each binary (`clang`, `gcc`, `gcc-pgo` tags);
+- `--proto-meta [TAG:]T=PATH` for a key=value `.build.meta` or JSON manifest
+  (`binary_sha256`, `cxx`, `flags`/`generator`, `pgo`, `train_cycles`,
+  `model`, `text_bytes`);
+- `--proto-stats [TAG:]T=PATH` for `stats.json` or a model directory;
+- `--p7-flags [TAG:]T=FLAGS` only when no meta records
+  `--lazy-pre --commit-changed` (otherwise the run is refused);
+- `--best-t N` to put the selected T in the main table and the others in the
+  appendix.
+
+The report gains a decomposition table (cross fields/pairs/classes, inbox
+words/pad, exchange, fetch_or/RMW, pending line, barrier ns, passes/histogram;
+aliases under `mt.*`, `counters.*`, `runtime.*`, `profile.*`) and a final
+table with wall min/med/max, speedup vs T=1, speedup vs Verilator at the same
+T, RSS, `.text` and golden.  At the best T it also compares GCC PGO + MT
+against clang + MT: `>= 1.05x` marks PGO a release alternative, otherwise the
+report says it is not >= 5%.
+
+Example once the best T is T=4:
+
+```sh
+flock /home/abc/gsim-probe/build.lock bash -c '
+  cd /home/abc/gsim-sv-proto-m3 &&
+  python3 bench/mt/ab_mt.py --rounds 3 --best-t 4 \
+    --proto clang:1=out/mt/npc_t1 --proto gcc:1=out/mt/npc_t1_gcc \
+    --proto clang:4=<m2 clang t4> --proto gcc:4=<m2 gcc t4> \
+    --proto gcc-pgo:4=<m2 pgo t4> --pgo gcc-pgo \
+    --proto-meta clang:4=<meta> --proto-meta gcc:4=<meta> \
+    --proto-meta gcc-pgo:4=<meta> \
+    --proto-stats clang:4=<model_t4> --proto-stats gcc-pgo:4=<model_t4> \
+    --verilator 4=out/mt/verilator/t4/npc_t4'
+```
+
+T=8 is a correctness-only single run:
+`python3 bench/mt/check_mt.py --bin 8=PATH` (prefix + full once, eight
+dedicated cores); no 3-round T=8 timing.

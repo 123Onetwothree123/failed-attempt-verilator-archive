@@ -131,6 +131,20 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
         (tag, thread): value
         for tag, thread, value in parse_points(args.verilator_model, "verilator")
     }
+    proto_meta = {}
+    for item in args.proto_meta:
+        lhs, _, value = item.partition("=")
+        tag = "prototype"
+        if ":" in lhs:
+            tag, _, lhs = lhs.partition(":")
+        proto_meta[(tag, int(lhs))] = value
+    proto_stats = {}
+    for item in args.proto_stats:
+        lhs, _, value = item.partition("=")
+        tag = "prototype"
+        if ":" in lhs:
+            tag, _, lhs = lhs.partition(":")
+        proto_stats[(tag, int(lhs))] = value
     compilers = dict(item.split("=", 1) for item in args.compiler)
     pgo_tags = set(args.pgo)
     p7_flags: dict[tuple[str, int], str] = {}
@@ -174,6 +188,20 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
         version = None
         meta = None
         source_flags = None
+        ez_meta = {}
+        data = None
+        if (tag, thread) in proto_meta:
+            ez_path = Path(proto_meta[(tag, thread)])
+            ez_meta = mt.load_meta_any(ez_path)
+            if ez_meta:
+                meta = str(ez_path)
+                compiler = compiler or ez_meta.get("cxx") or ez_meta.get("compiler")
+                version = ez_meta.get("cxx_version") or ez_meta.get("compiler_version")
+                source_flags = p7_source({
+                    "generator": ez_meta.get("generator", ""),
+                    "flags": ez_meta.get("flags", ""),
+                    "model_flags": ez_meta.get("model_flags", ""),
+                })
         if compiler is None or args.build_meta_dir.is_dir():
             found, found_version, found_meta, data = compiler_from_meta(
                 sha, args.build_meta_dir
@@ -189,26 +217,43 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
             model = Path(model_from_meta)
         if (tag, thread) in p7_flags:
             source_flags = p7_flags[(tag, thread)]
-        meta_blob = ""
-        if data:
-            meta_blob = " ".join(
-                str(data.get(key, ""))
-                for key in ("kind", "pgo", "flags", "generator", "model_flags")
-            ).lower()
+        if ez_meta:
+            compiler = compilers.get(tag) or ez_meta.get("cxx") or ez_meta.get("compiler") or compiler
+            source_flags = source_flags or p7_source({
+                "generator": ez_meta.get("generator", ""),
+                "flags": ez_meta.get("flags", ""),
+                "model_flags": ez_meta.get("model_flags", ""),
+            })
+            if model is None and ez_meta.get("model"):
+                model = Path(str(ez_meta["model"]))
+            meta = str(ez_path)
+        meta_blob = " ".join(
+            str((ez_meta or data or {}).get(key, ""))
+            for key in ("kind", "pgo", "flags", "generator", "model_flags")
+        ).lower()
+        meta_pgo = str(ez_meta.get("pgo", "")).lower() in ("1", "true", "yes")
         pgo = (
             tag in pgo_tags
             or tag.lower().endswith("-pgo")
             or (data is not None and str(data.get("pgo", "")).lower()
                 in ("1", "true", "yes"))
+            or meta_pgo
             or any(marker in meta_blob for marker in mt.PGO_MARKERS)
         )
         pgo_training = None
-        if data:
+        meta_info = ez_meta or data or {}
+        if meta_info:
             pgo_training = (
-                data.get("train_cycles")
-                or data.get("pgo_train_cycles")
-                or data.get("profile_dir")
+                meta_info.get("train_cycles")
+                or meta_info.get("pgo_train_cycles")
+                or meta_info.get("profile_dir")
             )
+        stats_path = None
+        if (tag, thread) in proto_stats:
+            stats_path = mt.find_stats(Path(proto_stats[(tag, thread)]))
+        if stats_path is None and model is not None:
+            stats_path = mt.find_stats(model)
+        stats = mt.load_json(stats_path) if stats_path else {}
         add(
             {
                 "kind": "prototype",
@@ -222,11 +267,13 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
                 "binary_sha256": sha,
                 "text": mt.text_bytes(binary) if binary.is_file() else {},
                 "model_source": mt.model_source_size(model),
+                "stats_path": str(stats_path) if stats_path else None,
+                "decomposition": mt.extract_decomposition(stats) if stats else None,
                 "source_flags": source_flags,
                 "p7_ok": mt.has_p7_flags(source_flags),
                 "pgo": pgo,
                 "pgo_training": pgo_training,
-                "meta": data,
+                "meta": ez_meta or data,
                 "env": {**env_all, **proto_env.get((tag, thread), {})},
                 "cores": cores[thread],
             }
@@ -251,6 +298,8 @@ def build_points(args, cores: dict[int, str]) -> list[dict]:
                 "binary_sha256": mt.sha256_file(binary) if binary.is_file() else None,
                 "text": mt.text_bytes(binary) if binary.is_file() else {},
                 "model_source": mt.model_source_size(model),
+                "stats_path": None,
+                "decomposition": None,
                 "source_flags": None,
                 "p7_ok": None,
                 "pgo": False,
@@ -489,6 +538,28 @@ def markdown(payload: dict) -> str:
             f"{'yes' if '--commit-changed' in flags else 'no'} | "
             f"{'yes' if check['ok'] else 'NO'} |"
         )
+    decomp = [point for point in points if point.get("decomposition")]
+    if decomp:
+        lines += [
+            "",
+            "## Decomposition (M2 stats)",
+            "",
+            "| point | T | cross fields | cross pairs | classes | inbox words/pad | "
+            "exchange | fetch_or/RMW | pending line | barrier ns | passes | pass hist |",
+            "|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|",
+        ]
+        for point in decomp:
+            d = point["decomposition"]
+            lines.append(
+                f"| {point['label']} | {point['thread']} | "
+                f"{d.get('cross_fields', '-')} | {d.get('cross_pairs', '-')} | "
+                f"{json.dumps(d.get('cross_field_classes'), separators=(',', ':')) if d.get('cross_field_classes') else '-'} | "
+                f"{d.get('inbox_words', '-')}/{d.get('inbox_pad', '-')} | "
+                f"{d.get('exchange', '-')} | {d.get('fetch_or', '-')} | "
+                f"{d.get('pending_line', '-')} | {d.get('barrier_ns', '-')} | "
+                f"{d.get('passes', '-')} | "
+                f"{json.dumps(d.get('pass_hist'), separators=(',', ':')) if d.get('pass_hist') else '-'} |"
+            )
     lines += [
         "",
         "## Timing",
@@ -525,6 +596,8 @@ def markdown(payload: dict) -> str:
             f"{point['cores']} | {fmt(wall['min'])} | {fmt(median)} | "
             f"{fmt(wall['max'])} | {fmt(summary['variance_pct'], 2)} | "
             f"{fmt(user)} | {fmt(sys_)} | {fmt(rss, 0)} | "
+            f"{fmt(point['text'].get('text_bytes'), 0)} | "
+            f"{fmt((point['model_source'] or {}).get('bytes'), 0)} | "
             f"{ratio(median, any_verilator_t1)} | {ratio(median, same)} | "
             f"{ratio(median, published_base)} | "
             f"{ratio(median, own_base)} | "
@@ -623,6 +696,152 @@ def markdown(payload: dict) -> str:
             f"Verilator T=4 reference: {ctx['verilator_t4']:.3f} s"
         )
 
+    best = ctx.get("best_t")
+    pub_clang = published.get("clang++")
+    pub_pgo = published.get("gcc-pgo")
+    measured = {
+        point["label"]: point for point in points
+        if point["label"] in summaries
+        and summaries[point["label"]]["wall_s"]["median"] is not None
+    }
+
+    def final_row(
+        label, compiler, thread, median, lo, hi, rss, text, golden, note,
+        verilator_override=None,
+    ):
+        vs_t1 = f"{pub_clang / median:.3f}x" if pub_clang and median else "-"
+        vt = (
+            verilator_override
+            if verilator_override is not None
+            else (mt.VERILATOR_REF.get(thread) if thread else None)
+        )
+        for point in points:
+            if point["kind"] == "verilator" and point["thread"] == thread:
+                summary = summaries.get(point["label"])
+                if summary and summary["wall_s"]["median"]:
+                    vt = summary["wall_s"]["median"]
+        vs_v = f"{vt / median:.3f}x" if vt and median else "-"
+        return (
+            f"| {label} | {compiler} | {thread} | {fmt(lo)}/{fmt(median)}/{fmt(hi)} | "
+            f"{vs_t1} | {vs_v} | {fmt(rss, 0)} | {fmt(text, 0)} | {golden} | {note} |"
+        )
+
+    lines += [
+        "",
+        "## Final table",
+        "",
+        "Only the M2-selected thread count is in the main table; other T>1 "
+        "points are in the appendix.  `vs T=1` uses the published clang plain "
+        f"{pub_clang:.4f} s; `vs V` uses the measured Verilator point at the "
+        "same T or the published reference (12.76 / 9.68 / 7.01 s).",
+        "",
+        "| build | compiler | T | wall min/med/max s | vs T=1 | vs V same T | "
+        "RSS KiB | .text B | golden | note |",
+        "|---|---|---:|---|---:|---:|---:|---:|---|---|",
+    ]
+    if pub_clang:
+        meta = mt.PUBLISHED_META["clang++"]
+        lines.append(final_row(
+            "frozen T=1 clang plain (published)", "clang++", 1, pub_clang,
+            pub_clang, pub_clang, meta["rss_kb"], meta["text_bytes"],
+            "published", "Gate baseline, P6",
+        ))
+    if pub_pgo:
+        meta = mt.PUBLISHED_META["gcc-pgo"]
+        lines.append(final_row(
+            "frozen T=1 GCC PGO (published)", "g++ (PGO, workload-specific)", 1,
+            pub_pgo, pub_pgo, pub_pgo, meta["rss_kb"], meta["text_bytes"],
+            "published", "release alt, P6 same-day",
+        ))
+    for label, point in measured.items():
+        if point["kind"] != "prototype":
+            continue
+        if point["thread"] != 1 and best is not None and point["thread"] != best:
+            continue
+        summary = summaries[label]
+        wall = summary["wall_s"]
+        runs = summary["runs"]
+        lines.append(final_row(
+            label, compiler_label(point), point["thread"], wall["median"],
+            wall["min"], wall["max"],
+            wall_stats([run["rss_kb"] for run in runs])["median"],
+            point["text"].get("text_bytes"),
+            "ok" if all(run["golden_ok"] for run in runs) else "MISMATCH",
+            "best T" if point["thread"] == best else "",
+        ))
+    if best is not None:
+        verilator_rows = [
+            point for point in points
+            if point["kind"] == "verilator" and point["thread"] == best
+            and point["label"] in measured
+        ]
+        for point in verilator_rows:
+            summary = summaries[point["label"]]
+            wall = summary["wall_s"]
+            runs = summary["runs"]
+            lines.append(final_row(
+                "Verilator", "Verilator", best, wall["median"], wall["min"],
+                wall["max"], wall_stats([run["rss_kb"] for run in runs])["median"],
+                point["text"].get("text_bytes"),
+                "ok" if all(run["golden_ok"] for run in runs) else "MISMATCH",
+                "same T",
+            ))
+    lines.append(final_row(
+        "GSIM", "GSIM", 1, ctx["gsim"], ctx["gsim"], ctx["gsim"], None, None,
+        "reference", "P6", verilator_override=ctx["verilator_t4"],
+    ))
+
+    if best is not None:
+        clang_med = wall_for("prototype", best, "clang++")
+        pgo_med = (
+            wall_for("prototype", best, None, tag="gcc-pgo")
+            or wall_for("prototype", best, "g++", tag="gcc-pgo")
+        )
+        lines.append("")
+        if clang_med and pgo_med:
+            pgo_ratio = clang_med / pgo_med
+            verdict = (
+                "release alternative (>=5%)"
+                if pgo_ratio >= 1.05 else "not >=5%, keep clang plain"
+            )
+            lines.append(
+                f"- GCC PGO + MT at T={best}: {fmt(pgo_med)} s vs clang+MT "
+                f"{fmt(clang_med)} s = {pgo_ratio:.3f}x; {verdict}.  "
+                "PGO is workload-specific."
+            )
+        elif pgo_med is None:
+            lines.append(
+                f"- GCC PGO + MT at T={best}: **not produced** (no PGO MT "
+                "binary); release alt not evaluated."
+            )
+
+    if best is not None:
+        others = [
+            point for point in points
+            if point["kind"] == "prototype" and point["thread"] > 1
+            and point["thread"] != best and point["label"] in measured
+        ]
+        if others:
+            lines += [
+                "",
+                f"## Appendix: other thread counts (best is T={best})",
+                "",
+                "| point | compiler | T | wall median | vs T=1 | RSS KiB | .text B | golden |",
+                "|---|---|---:|---:|---:|---:|---:|---|",
+            ]
+            for point in others:
+                summary = summaries[point["label"]]
+                runs = summary["runs"]
+                wall = summary["wall_s"]
+                lines.append(
+                    f"| {point['label']} | {compiler_label(point)} | "
+                    f"{point['thread']} | {fmt(wall['median'])} | "
+                    f"{ratio(wall['median'], pub_clang)} | "
+                    f"{fmt(wall_stats([run['rss_kb'] for run in runs])['median'], 0)} | "
+                    f"{fmt(point['text'].get('text_bytes'), 0)} | "
+                    f"{'ok' if all(run['golden_ok'] for run in runs) else 'MISMATCH'} |"
+                )
+
     lines += [
         "",
         "## Sanity and retries",
@@ -676,6 +895,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--proto", action="append", default=[], metavar="[TAG:]T=PATH")
     parser.add_argument("--verilator", action="append", default=[], metavar="[TAG:]T=PATH")
     parser.add_argument("--proto-model", action="append", default=[], metavar="[TAG:]T=DIR")
+    parser.add_argument(
+        "--proto-meta",
+        action="append",
+        default=[],
+        metavar="[TAG:]T=PATH",
+        help="M2 build meta (key=value) or JSON manifest for this point",
+    )
+    parser.add_argument(
+        "--proto-stats",
+        action="append",
+        default=[],
+        metavar="[TAG:]T=PATH",
+        help="M2 stats.json (or model dir) for the decomposition table",
+    )
     parser.add_argument("--verilator-model", action="append", default=[], metavar="[TAG:]T=DIR")
     parser.add_argument("--compiler", action="append", default=[], metavar="TAG=CXX")
     parser.add_argument(
@@ -701,6 +934,12 @@ def main(argv: list[str] | None = None) -> int:
         "--skip-p7-check",
         action="store_true",
         help="diagnostics only: do not refuse points without --lazy-pre/--commit-changed",
+    )
+    parser.add_argument(
+        "--best-t",
+        type=int,
+        default=None,
+        help="thread count M2 selected; other T>1 points go to the appendix",
     )
     parser.add_argument(
         "--gate-ratios",
@@ -811,6 +1050,7 @@ def main(argv: list[str] | None = None) -> int:
         "gate_ratios": [
             float(value) for value in args.gate_ratios.split(",") if value
         ],
+        "best_t": args.best_t,
         "prefix_sha": prefix_sha,
         "notes": args.notes,
     }
