@@ -180,6 +180,47 @@ merged.
 | P7-E chunk 8/16/25/100 | 0.98 / 1.004 / 0.97 / 0.92 prefix | no-go |
 | P7-F heat reorder | 1.0003x full, 1.0072x image 2 | no-go |
 
+## 5b. Fusion-parameter recalibration under P7/maskor/clang
+
+The EIR builder's fusion parameters were chosen before P7/maskor/clang. The
+EIR was rebuilt from the frozen Stage 1 IR
+(`/home/abc/gsim-sv-proto/out/stage1/npc-n1.ir.json`) for every point, then
+re-grouped with the product settings (cap 35 nodes / 192 ops), emitted with
+the P7 defaults, and built with clang 23 `-O3`. The default point reproduces
+the frozen EIR (`6da3283d...`) and groups (`2b112c92...`) byte-for-byte, and
+every variant's 200k prefix UART matches the golden.
+
+Screen: 200k prefix, 3 interleaved rounds against the current default
+(clang + P7, 0.5486 s prefix), isolated core 11, `wall/user < 1.15`.
+
+| variant | max-expr | budget | fanout | M | F | fields | groups | `.text` B | A ops/cyc | exec/cyc | prefix |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **default** | **64** | **6** | **8** | 9,324 | 126,536 | 5,201 | 795 | 1,017,687 | 19,319.9 | 123.09 | 1.0000 |
+| m32 | 32 | 6 | 8 | 9,686 | 126,468 | 5,269 | 801 | 1,017,111 | 19,197.7 | 122.16 | 0.9675 |
+| m128 | 128 | 6 | 8 | 9,172 | 126,532 | 5,282 | 796 | 1,014,231 | 19,524.7 | 126.24 | 0.9815 |
+| m256 | 256 | 6 | 8 | 9,093 | 126,532 | 5,237 | 786 | 1,014,263 | 19,415.1 | 121.33 | 0.9970 |
+| b4f8 | 64 | 4 | 8 | 13,772 | 98,775 | 5,215 | 655 | 985,527 | 16,615.9 | 112.30 | 0.9976 |
+| b8f8 | 64 | 8 | 8 | 9,196 | 127,952 | 5,137 | 803 | 1,030,135 | 19,850.9 | 124.79 | 0.9868 |
+| b6f4 | 64 | 6 | 4 | 9,738 | 124,026 | 5,613 | 788 | 1,039,671 | 18,401.8 | 119.58 | 0.9784 |
+| b4f4 | 64 | 4 | 4 | 13,902 | 98,092 | 5,337 | 650 | 987,911 | 16,523.8 | 110.62 | **1.0011** |
+| b8f4 | 64 | 8 | 4 | 9,658 | 124,926 | 5,570 | 791 | 1,048,919 | 18,702.2 | 121.24 | 0.9503 |
+
+**No candidate reaches the 1% prefix bar** (best: budget 4 / fanout 4 at
++0.11%, inside noise), so none was promoted to a full-NPC A/B. Conclusion:
+**the fusion policy is unchanged after P7**; keep `max-expr-ops = 64`,
+`cost_budget = 6`, `cost_max_fanout = 8`.
+
+The sweep also sharpens two points:
+
+- Extracting more (budget 4) cuts executed work **14.5%** (19,320 -> 16,524
+  A), fields +0.3%, `.text` -2.9%, but wall is flat. This is the strongest
+  A-is-not-wall-proxy datapoint in the project: the saved activations are
+  paid back in field compares/activation entries.
+- Tree size is already at its optimum: smaller trees (32) add M/fields/groups
+  and lose 3.3%; larger trees (128/256) save a few nodes but increase fields
+  and executed groups and lose 1.9% / 0.3%. Fanout 4 alone loses 2.2%; it
+  only ties when combined with budget-4 extraction.
+
 ## 6. Reproduce
 
 ```sh

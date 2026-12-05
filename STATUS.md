@@ -58,6 +58,17 @@ live), switch/computed-goto dispatch (-36% / -6.3%), chunk sizes other than
   lost most. Stable on both images. P6's GCC PGO on the same model is
   2.976 s / 4.29x but workload-trained.
 
+## P7 fusion recalibration (post-P7, clang)
+
+Rebuilt the EIR from the frozen Stage 1 IR and re-swept the builder:
+`max-expr-ops` 32/64/128/256 and cost budget 4/6/8 x fanout 4/8 (9 points,
+200k prefix, clang + P7 defaults, cap 35/192). No candidate reaches +1%
+(best budget4/fanout4 +0.11%), so no full-NPC run and no parameter change:
+**fusion policy unchanged after P7** (64 / 6 / 8). Budget 4 cuts A 14.5% and
+`.text` 2.9% but wall is flat; max-expr 32 loses 3.3%, 128/256 lose
+1.9%/0.3%; fanout 4 alone loses 2.2%. Script `bench/p7_fuse_gen.py`, data
+`out/p7/fuse/`, screens `bench/results/p7/fuse-pfx-*`.
+
 ## Rules in force
 
 `-j2` builds under `build.lock`; timed runs under `bench.lock` with a
