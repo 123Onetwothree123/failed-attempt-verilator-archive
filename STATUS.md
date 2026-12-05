@@ -1,86 +1,73 @@
-# Stage 2 final status (frozen)
+# M1 status
 
-Frozen: 2026-12-05. Code point `master` @ `129fcea`; this docs/status commit
-follows on top. Stage 2 is frozen; no new optimization, workers, or A/B runs.
+Branch: `m1-design`. Worktree: `/home/abc/gsim-sv-proto-m1`.
+Base `47c82eb`. Design and all measurements in `MT-DESIGN.md`.
 
-## Gate 2: PASS (plain `-O3`, 2.15x)
+## Delivered
 
-Full NPC, same image, `taskset -c 2`, 3 interleaved rounds:
-
-| simulator | wall median s | min/max s | speedup | cycles | UART |
-|---|---:|---:|---:|---:|---|
-| Verilator | 12.765 | 12.760/12.887 | 1.00x | 1,510,403 | correct |
-| GSIM | 2.871 | 2.864/2.887 | 4.45x | 1,510,403 | correct |
-| **Stage 2 plain** | **5.924** | 5.910/5.935 | **2.15x** | 1,510,403 | correct |
-| Stage 2 PGO (extra) | 4.344 | 4.319/4.382 | 2.96x | 1,510,403 | correct |
-
-Correctness (all runs): UART 513 B sha256
-`0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`,
-checksum `201d82f4a3363350`, halt PC `0x80003aa6`, halt code 0, 1,510,403
-cycles, good trap. 200k UART prefix: 80 B, byte-identical, 0.856 s.
-
-## Gate 1: IR/prefix/C met, A missed
-
-| item | result | verdict |
-|---|---:|---|
-| EIR M (nodes+sinks) | 9,324 | PASS (<=12k, target ~10k) |
-| 200k UART prefix | 80 B exact | PASS |
-| C (E3 unique cut edges) | 23,092 | PASS (<30k) |
-| A | 25,082 ops/cycle | FAIL (<=3k target) |
-| codegen boot / full NPC | PASS | PASS |
-
-Final model: F=126,536 tree instances, M=9,324 (M_comb 6,601, M_state 2,717,
-R 2,707, sinks 6), 518 groups (cap 35 nodes / 320 ops), `.text` 1,410,415 B,
-model source 8,365,868 B, max RSS 136,436 KiB, G=194.7 checked / 103.7 active.
-
-## Remaining gap
-
-- **A did not fall; it rose.** Stage 1 A=10,189, Stage 2 A=25,082 (2.46x).
-  Fusion cut the wall/A per-op proxy from ~1.32 ns to ~0.16 ns (about 8x),
-  which is the whole win. The NPC's node activity is high, and inlining shared
-  values adds recomputation, so node-level fusion is a per-op-cost transform,
-  not an active-work reduction.
-- **vs GSIM**: GSIM is 2.871 s (4.45x); the prototype is 5.924 s (2.15x), i.e.
-  2.06x slower than GSIM. Closing that would need active-work reduction
-  (single-pass edge / node-level DCE / bit-level narrowing / further codegen),
-  not more grouping. Grouping plateaued at g192-g320; smaller groups, low-F/
-  high-M builders, local CSE and the old switch dirty commit were all measured
-  losses.
-- PGO reaches 4.344 s (2.96x), but the profile is workload-specific (trained
-  on the first 200k cycles of the same image); the 2.15x out-of-the-box result
-  does not depend on it.
-
-## Artifacts (mainline paths)
-
-- `/home/abc/gsim-sv-proto/STAGE2-REPORT.md`
-- `/home/abc/gsim-sv-proto/docs/EIR.md`, `STAGE2-PROGRAM.md`
-- `/home/abc/gsim-sv-proto/out/eir/npc.eir.json` (sha `6da3283d...`)
-- `/home/abc/gsim-sv-proto/out/eir/npc.groups.g320.json` (sha `c152102b...`)
-- `/home/abc/gsim-sv-proto/out/stage2/final/model_plain/`, `npc_plain2`,
-  `npc_pgo`
-- `/home/abc/gsim-sv-proto/bench/results/stage2/final-stage2/` (plain A/B,
-  raw rounds)
-- `/home/abc/gsim-sv-proto/bench/results/stage2/final-ab/` (PGO A/B)
-- `/home/abc/gsim-sv-proto/bench/results/stage2/final-ab-plain/` (manual plain)
-
-## Branches / HEADs (pushed)
-
-| branch | HEAD | state |
+| item | path | state |
 |---|---|---|
-| `master` (mainline) | `129fcea` + docs | frozen Stage 2 |
-| `s2-lead` | `129fcea` | integration mirror |
-| `e1-eir` | `f919d66` | EIR schema/build/flatten/census |
-| `e2-codegen` | `f6b9511` | fused codegen, compact dirty |
-| `e3-opt` | `fef3b79` | grouping + opt |
-| `e4-bench` | `4de4360` | Stage 2 harness |
+| design + measurements | `MT-DESIGN.md` | complete |
+| trace instrumentation (measurement only) | `gen/eir/codegen.py --profile-mt` | default output byte-identical |
+| trace parser / settle summary | `bench/mt/trace_active.py` | complete |
+| DAG / field / wave analysis | `bench/mt/dag.py` | complete |
+| partition replay + wall model | `bench/mt/sim_partition.py` | complete |
+| cross-slice field counts | `bench/mt/partition_fields.py` | complete |
+| barrier microbench | `bench/mt/barrier_bench.cpp` | complete |
+| Verilator MT baseline | `bench/mt/verilator_mt.sh` | T=1/2/4 done, T=8 build running |
+| raw traces / models | `out/mt/` | 605 MB, gitignored |
+| summaries / CSVs / logs | `bench/results/mt/` | committed |
 
-Stage 1 branches/worktrees are untouched.
+## Core numbers
 
-## Tests
+| quantity | value | source |
+|---|---:|---|
+| settle passes, frozen model | 1 pass, 100% of pre and post calls | `trace_summary_{prefix,full}.json` |
+| reverse activations / leftover bits | 0 / 0 | same |
+| pre-edge op share | 0.0033% | same |
+| post-edge groups/cycle | 103.4 (p50 67, p90 237) | same |
+| DAG levels / max level width / components | 90 / 24 / 1 | `dag.json` |
+| max fanout / fanin | 159 (g135) / 26 (g45) | `dag.json` |
+| wave count at 320 ops/thread (T=4) | 115 | `dag.json` |
+| dynamic critical path, mean/p90 | 2,292 / 4,010 ops | `partition_sim.json` |
+| barrier, spin+yield T=2/T=3 | 98 / 165 ns | `barrier_summary.csv` |
+| barrier, T=4 dedicated | not measurable (3-core limit), 220 ns used | — |
+| Verilator MT T=1/2/4/8 (same cores 3/4/5) | 12.60 / 9.64 / 7.40 / 7.47 s | `verilator/*.run.csv` |
+| predicted GSIM T=2/4/8 (B) | 5.42 / 5.07 / 5.34 s | `partition_sim.json` |
+| predicted speedup T=2/4/8 (B) | 1.13x / 1.20x / 1.15x | same |
+| best one-pass bound (gates, T=4 / T=8) | 4.81 s (1.27x) / 4.24 s (1.44x) | `partition_sim.json` |
 
-- `tests/run_all.py`: PASS 13 fixtures on mainline after the merge.
-- `tests/eir/run_tests.py`: 13 fixtures x policies/caps PASS (E1).
-- `tests/eir_codegen/run_tests.py --e1-fixtures --dirty-regs --cse-max-ops 0`:
-  14/14 PASS (E2).
-- `tests/eir_opt/test_group.py` + `test_opt.py`: 17 tests PASS (E3).
-- `bench/stage2_check.py bench/results/stage2/final-stage2`: PASS (131 checks).
+## Verdict
+
+Option A is dead (90 levels, 115 waves at T=4). Option C is dead (one
+component). Option B is implementable but its measured best is 1.20x at T=4
+(5.07 s) with the optimistic same-pass absorption and a 220 ns barrier; the
+one-pass fine-grained gate bound is 1.27x (4.81 s). Both are below the
+program's 1.3x stop rule. Recommendation: report the negative result; do not
+build the full MT product unless the lead overrides the stop rule or funds
+option D (fine-grained wavefront), whose optimistic bound is also only 1.27x
+at T=4 (1.44x at T=8, but T=8 needs 8 dedicated cores).
+
+## Caveats / unfinished
+
+- M1 was restricted to cores 3/4/5. T=4/T=8 barrier and Verilator runs are
+  oversubscribed (4/8 threads on 3 cores); T=4 barrier is extrapolated at
+  220 ns. M2/M3 must re-measure on 4+ dedicated cores (`3,4,5,8`).
+- The partition replay uses the 200 k-cycle trace and extrapolates per-cycle
+  means to 1.514 M cycles. The full-image count trace validates the per-cycle
+  op/group averages (25,018.5 vs 25,081.6 ops/cycle).
+- The wall model does not charge cross-core cache-line traffic for cross-slice
+  fields and inbox words. That cost is positive, so the predictions are
+  optimistic.
+- The Verilator T=8 binary is byte-identical to T=4 (same sha), i.e. the design
+  exposes at most four mtasks; T=8 adds no parallelism.
+- The ysyx NPC generated config was restored to `CONFIG_SIM_THREADS=1` after the
+  MT builds; the original single-thread binary sha is unchanged
+  (`387dc87b...`) and still runs golden.
+- M1 did not implement any parallel model (out of scope).
+
+## Commands
+
+See `MT-DESIGN.md` section 13. Every build/benchmark ran under
+`flock /home/abc/gsim-probe/build.lock`, one at a time, on cores 3/4/5; the
+single-thread baseline on core 3 passed `wall/user = 1.007`.

@@ -11,8 +11,9 @@ model code. Inputs are the frozen Stage 2 code point
 barriers per settle phase even after wave merging). Option C has no
 parallelism (one weakly connected component). Option B is implementable but
 its measured best is **1.20x at T=4** (predicted wall 5.07 s) with a
-220 ns barrier and the optimistic same-pass absorption model, **below the
-program's 1.3x stop rule**. The barrier-free ceiling of the same schedule is
+220 ns barrier and the optimistic same-pass absorption model; the one-pass
+fine-grained wavefront bound is **1.27x** (4.81 s). Both are **below the
+program's 1.3x stop rule**. The barrier-free ceiling of the barrier schedule is
 1.54x; the ideal single-pass, perfectly balanced ceiling is 2.06x. The
 synchronisation and re-evaluation cost exceeds the benefit at group
 granularity on this image.
@@ -225,8 +226,10 @@ sum of full-image cross-slice activation weights subject to every slice's
 average active ops within 5% of the mean. Its ranges at T=4 are
 `[0,88) [88,200) [200,400) [400,518)`; static ops are deliberately unbalanced
 (18.4/29.0/55.3/23.8 k) because average active ops are balanced
-(6.16/6.47/6.31/6.08 k). Cross-slice fields: 2,493 unique (class 0: 2,488,
-class 1: 3, wide: 2), 1,842 group pairs, 7,164 field reads.
+(6.16/6.47/6.31/6.08 k). Cross-slice fields: 1,925 unique (class 0: 1,919,
+class 1: 4, wide: 2), 5,673 field/reader-group pairs. The cross-slice matrix is
+`0->1 403, 0->3 1806, 1->2 2666, 1->3 528, 2->3 270`: most traffic jumps over
+one or two slices, which is why even the balanced partition needs 2-3 passes.
 
 ### 6.2 Why the passes cost so much, and the one-pass bound
 
@@ -237,12 +240,15 @@ work at T=4 is 10,538 ops/cycle; the actual schedule spends 15,033. That gap is
 the difference between 1.54x (work only, no barrier) and 1.20x.
 
 A fine-grained wavefront ("gates": each group waits for its cross-slice
-producers with per-slice progress words instead of a barrier per pass) could
-keep one pass. Its optimistic bound is the per-phase completion time of the
-dynamic gate DAG, not the sum of per-pass maxima. **Measured bound: see
-`partition_sim.json` key `gates`; the result is reported in section 7.** The
-bound ignores producer stalls and all cache-line traffic, so it is an upper
-bound on what an implementation could reach, not a forecast.
+producers with per-slice progress words instead of a barrier per pass) keeps
+one pass. Its optimistic bound is the per-phase completion time of the dynamic
+gate DAG, not the sum of per-pass maxima. Measured at T=4 (active balanced,
+20 k cycles): one pass always, completion 15,850 ops/cycle, wall 4.81 s,
+**1.27x**; at T=8: 10,481 ops, 4.24 s, 1.44x. The gate waits are on static
+cross-slice predecessors, so a consumer waits for the producer slice to pass
+the pred even when the pred is inactive; that is why the one-pass bound is no
+better than the barrier model. The bound also ignores producer stalls and all
+cache-line traffic, so it is an upper bound, not a forecast.
 
 ## 7. Verilator MT baseline (task 5)
 
@@ -255,10 +261,18 @@ single-thread build directory.
 
 | build | binary | wall 1/2/3 | UART | notes |
 |---|---|---:|---|---|
-| T=1 (reference) | `.../ysyx_26030103_npc` | 13.10 s (Stage 3) | golden | existing |
-| T=2 | `out/mt/verilator/t2/npc_t2` | see `t2.run.csv` | see csv | `--threads 2` |
-| T=4 | | | | |
-| T=8 | | | | |
+| T=1 (reference) | `.../ysyx_26030103_npc` | 12.60 s (12.54/12.60/12.70) | golden | same cores 3,4,5 |
+| T=2 | `out/mt/verilator/t2/npc_t2` | 9.64 s (9.50/9.64/10.33) | golden | `--threads 2`, user/wall 2.0, 1.31x |
+| T=4 | `out/mt/verilator/t4/npc_t4` | 7.40 s (7.39/7.40/7.45) | golden | `--threads 4`, user/wall 2.97, 1.70x; 4 threads on 3 cores |
+| T=8 | `out/mt/verilator/t8/npc_t8` | 7.47 s (7.41/7.47/7.48) | golden | same sha as t4 (763da4), 1.69x; design exposes <=4 mtasks |
+
+Caveat: M1 was restricted to cores 3/4/5, so Verilator T=4 is oversubscribed
+(4 threads on 3 cores) and its 1.77x is a lower bound; the MT-PROGRAM allows
+`3,4,5,8` for T=4. M3 must re-run the T=4/T=8 Verilator points on dedicated
+cores. Even so, the projected GSIM T=4 (5.07 s) is below Verilator T=4 on the
+same three cores (7.40 s), so G3 looks reachable while G2 does not. The T=8
+binary is byte-identical to T=4, so this design exposes at most four Verilator
+mtasks; more threads cannot help.
 
 ## 8. Scheme comparison and selection
 
@@ -267,14 +281,14 @@ single-thread build directory.
 | **A level-synchronous + wave merge** | 90 levels; 115 waves at 320 ops/thread; 115 barriers/phase | dead: ~230 barriers/cycle, >76 s of barrier time |
 | **B contiguous slices + fixed-point** | replay: 1.20x at T=4 (5.07 s), 1.13x T=2, 1.15x T=8 | implementable; misses 1.8x gate and the 1.3x stop rule at the measured barrier |
 | **C independent components** | 1 weakly connected component | no parallelism (<=1.0x) |
-| D fine-grained wavefront (gates) | one-pass bound, no cache traffic | research option; see section 7 |
+| D fine-grained wavefront (gates) | one-pass bound: 1.27x T=4, 1.44x T=8 | research option; see section 7, still below the stop rule at T=4 |
 
 **Selection: B with the activation-balanced partition**, because it is the only
 scheme with real (if modest) parallelism and a bounded implementation. The
-measured expectation is ~1.2x at T=4. Under the program's stop rule
-("<1.3x at T=4 → stop") the recommended action is to **report the negative
-result and not build a full MT product**, unless the lead wants to fund D as a
-research prototype. Section 9 specifies B precisely so M2 can implement it if
+measured expectation is ~1.2x at T=4 (1.27x for the D upper bound). Under the
+program's stop rule ("<1.3x at T=4 → stop") the recommended action is to
+**report the negative result and not build a full MT product**, unless the lead
+wants to fund D as a research prototype. Section 9 specifies B precisely so M2 can implement it if
 the lead overrides the stop rule; section 10 lists what D would need.
 
 ## 9. Option B: exact algorithm for M2

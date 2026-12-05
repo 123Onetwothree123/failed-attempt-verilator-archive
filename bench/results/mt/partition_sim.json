@@ -145,6 +145,53 @@
    ],
    "work_slowest_slice_ops_per_cycle": 22790.80440977951
   },
+  "active_bal_t2:gates": {
+   "barrier_passes": 40000,
+   "critical_path_ops": null,
+   "cross_max_per_phase": 0,
+   "cross_mean_per_phase": 0.0,
+   "cross_p90_per_phase": 0.0,
+   "cross_target_groups_per_phase": 0.0,
+   "cross_total": 0,
+   "ideal_slowest_slice_ops_per_cycle": 14735.6006,
+   "imbalance_max_over_mean": 0.0,
+   "imbalance_p90": 0.0,
+   "n_cycles": 20000,
+   "pass_hist_post": {
+    "1": 20000
+   },
+   "pass_hist_pre": {
+    "1": 20000
+   },
+   "prediction": {
+    "barrier_ns": 100.0,
+    "barrier_s": 0.302846,
+    "barriers_per_cycle": 2.0,
+    "predicted_wall_s": 5.655259206099896,
+    "serial_s": 0.68443196,
+    "speedup_vs_t1": 1.0805870743127972,
+    "work_s": 4.667981246099896
+   },
+   "ranges": [
+    [
+     0,
+     208
+    ],
+    [
+     208,
+     518
+    ]
+   ],
+   "slice_active_ops": [
+    13077.010788321455,
+    11941.51107229417
+   ],
+   "slice_static_ops": [
+    49862,
+    76674
+   ],
+   "work_slowest_slice_ops_per_cycle": 21393.078046097697
+  },
   "active_bal_t2:optimistic": {
    "barrier_passes": 58679,
    "critical_path_ops": null,
@@ -301,6 +348,65 @@
     23814
    ],
    "work_slowest_slice_ops_per_cycle": 17259.969101544924
+  },
+  "active_bal_t4:gates": {
+   "barrier_passes": 40000,
+   "critical_path_ops": null,
+   "cross_max_per_phase": 0,
+   "cross_mean_per_phase": 0.0,
+   "cross_p90_per_phase": 0.0,
+   "cross_target_groups_per_phase": 0.0,
+   "cross_total": 0,
+   "ideal_slowest_slice_ops_per_cycle": 10538.41955,
+   "imbalance_max_over_mean": 0.0,
+   "imbalance_p90": 0.0,
+   "n_cycles": 20000,
+   "pass_hist_post": {
+    "1": 20000
+   },
+   "pass_hist_pre": {
+    "1": 20000
+   },
+   "prediction": {
+    "barrier_ns": 220.0,
+    "barrier_s": 0.6662612,
+    "barriers_per_cycle": 2.0,
+    "predicted_wall_s": 4.809079472335022,
+    "serial_s": 0.68443196,
+    "speedup_vs_t1": 1.2707213584542485,
+    "work_s": 3.458386312335022
+   },
+   "ranges": [
+    [
+     0,
+     88
+    ],
+    [
+     88,
+     200
+    ],
+    [
+     200,
+     400
+    ],
+    [
+     400,
+     518
+    ]
+   ],
+   "slice_active_ops": [
+    6160.2245319403255,
+    6467.594975003797,
+    6308.0314879509715,
+    6082.670865720531
+   ],
+   "slice_static_ops": [
+    18411,
+    29043,
+    55268,
+    23814
+   ],
+   "work_slowest_slice_ops_per_cycle": 15849.577021148943
   },
   "active_bal_t4:optimistic": {
    "barrier_passes": 66531,
@@ -516,6 +622,89 @@
     13758
    ],
    "work_slowest_slice_ops_per_cycle": 12315.071346432678
+  },
+  "active_bal_t8:gates": {
+   "barrier_passes": 40000,
+   "critical_path_ops": null,
+   "cross_max_per_phase": 0,
+   "cross_mean_per_phase": 0.0,
+   "cross_p90_per_phase": 0.0,
+   "cross_target_groups_per_phase": 0.0,
+   "cross_total": 0,
+   "ideal_slowest_slice_ops_per_cycle": 6738.2805,
+   "imbalance_max_over_mean": 0.0,
+   "imbalance_p90": 0.0,
+   "n_cycles": 20000,
+   "pass_hist_post": {
+    "1": 20000
+   },
+   "pass_hist_pre": {
+    "1": 20000
+   },
+   "prediction": {
+    "barrier_ns": 420.0,
+    "barrier_s": 1.2719532,
+    "barriers_per_cycle": 2.0,
+    "predicted_wall_s": 4.243402696884176,
+    "serial_s": 0.68443196,
+    "speedup_vs_t1": 1.4401178574183293,
+    "work_s": 2.287017536884176
+   },
+   "ranges": [
+    [
+     0,
+     40
+    ],
+    [
+     40,
+     96
+    ],
+    [
+     96,
+     144
+    ],
+    [
+     144,
+     208
+    ],
+    [
+     208,
+     320
+    ],
+    [
+     320,
+     392
+    ],
+    [
+     392,
+     440
+    ],
+    [
+     440,
+     518
+    ]
+   ],
+   "slice_active_ops": [
+    3381.05049431064,
+    3414.4836920414996,
+    2760.6413338792654,
+    3520.8352680900525,
+    3534.825808496728,
+    2089.748862458147,
+    3268.1232276470546,
+    3048.813173692239
+   ],
+   "slice_static_ops": [
+    8328,
+    11951,
+    12363,
+    17220,
+    29682,
+    20824,
+    12410,
+    13758
+   ],
+   "work_slowest_slice_ops_per_cycle": 10481.26418679066
   },
   "active_bal_t8:optimistic": {
    "barrier_passes": 74186,
@@ -741,6 +930,53 @@
    ],
    "work_slowest_slice_ops_per_cycle": 22790.80440977951
   },
+  "group_count_t2:gates": {
+   "barrier_passes": 40000,
+   "critical_path_ops": null,
+   "cross_max_per_phase": 0,
+   "cross_mean_per_phase": 0.0,
+   "cross_p90_per_phase": 0.0,
+   "cross_target_groups_per_phase": 0.0,
+   "cross_total": 0,
+   "ideal_slowest_slice_ops_per_cycle": 14426.2169,
+   "imbalance_max_over_mean": 0.0,
+   "imbalance_p90": 0.0,
+   "n_cycles": 20000,
+   "pass_hist_post": {
+    "1": 20000
+   },
+   "pass_hist_pre": {
+    "1": 20000
+   },
+   "prediction": {
+    "barrier_ns": 100.0,
+    "barrier_s": 0.302846,
+    "barriers_per_cycle": 2.0,
+    "predicted_wall_s": 5.462928720648818,
+    "serial_s": 0.68443196,
+    "speedup_vs_t1": 1.1186307404857028,
+    "work_s": 4.475650760648818
+   },
+   "ranges": [
+    [
+     0,
+     264
+    ],
+    [
+     264,
+     518
+    ]
+   ],
+   "slice_active_ops": [
+    15194.881850181278,
+    9823.640010434347
+   ],
+   "slice_static_ops": [
+    65174,
+    61362
+   ],
+   "work_slowest_slice_ops_per_cycle": 20511.638968051597
+  },
   "group_count_t2:optimistic": {
    "barrier_passes": 58679,
    "critical_path_ops": null,
@@ -898,6 +1134,65 @@
     26168
    ],
    "work_slowest_slice_ops_per_cycle": 20789.34398280086
+  },
+  "group_count_t4:gates": {
+   "barrier_passes": 40000,
+   "critical_path_ops": null,
+   "cross_max_per_phase": 0,
+   "cross_mean_per_phase": 0.0,
+   "cross_p90_per_phase": 0.0,
+   "cross_target_groups_per_phase": 0.0,
+   "cross_total": 0,
+   "ideal_slowest_slice_ops_per_cycle": 11167.41,
+   "imbalance_max_over_mean": 0.0,
+   "imbalance_p90": 0.0,
+   "n_cycles": 20000,
+   "pass_hist_post": {
+    "1": 20000
+   },
+   "pass_hist_pre": {
+    "1": 20000
+   },
+   "prediction": {
+    "barrier_ns": 220.0,
+    "barrier_s": 0.6662612,
+    "barriers_per_cycle": 2.0,
+    "predicted_wall_s": 5.147444628603328,
+    "serial_s": 0.68443196,
+    "speedup_vs_t1": 1.1871910124185476,
+    "work_s": 3.7967514686033277
+   },
+   "ranges": [
+    [
+     0,
+     136
+    ],
+    [
+     136,
+     264
+    ],
+    [
+     264,
+     392
+    ],
+    [
+     392,
+     518
+    ]
+   ],
+   "slice_active_ops": [
+    9078.03753590934,
+    6116.844314271939,
+    3506.7036090950514,
+    6316.936401339294
+   ],
+   "slice_static_ops": [
+    30288,
+    34886,
+    35194,
+    26168
+   ],
+   "work_slowest_slice_ops_per_cycle": 17400.28423578821
   },
   "group_count_t4:optimistic": {
    "barrier_passes": 67779,
@@ -1115,6 +1410,89 @@
     10093
    ],
    "work_slowest_slice_ops_per_cycle": 14854.766061696915
+  },
+  "group_count_t8:gates": {
+   "barrier_passes": 40000,
+   "critical_path_ops": null,
+   "cross_max_per_phase": 0,
+   "cross_mean_per_phase": 0.0,
+   "cross_p90_per_phase": 0.0,
+   "cross_target_groups_per_phase": 0.0,
+   "cross_total": 0,
+   "ideal_slowest_slice_ops_per_cycle": 7141.2766,
+   "imbalance_max_over_mean": 0.0,
+   "imbalance_p90": 0.0,
+   "n_cycles": 20000,
+   "pass_hist_post": {
+    "1": 20000
+   },
+   "pass_hist_pre": {
+    "1": 20000
+   },
+   "prediction": {
+    "barrier_ns": 420.0,
+    "barrier_s": 1.2719532,
+    "barriers_per_cycle": 2.0,
+    "predicted_wall_s": 4.332339420691328,
+    "serial_s": 0.68443196,
+    "speedup_vs_t1": 1.4105543002502892,
+    "work_s": 2.3759542606913286
+   },
+   "ranges": [
+    [
+     0,
+     72
+    ],
+    [
+     72,
+     136
+    ],
+    [
+     136,
+     200
+    ],
+    [
+     200,
+     264
+    ],
+    [
+     264,
+     328
+    ],
+    [
+     328,
+     392
+    ],
+    [
+     392,
+     456
+    ],
+    [
+     456,
+     518
+    ]
+   ],
+   "slice_active_ops": [
+    6160.2206540618,
+    2917.8168818475397,
+    3549.781971034783,
+    2567.0623432371567,
+    1751.3535328186604,
+    1755.3500762763913,
+    4115.306695151991,
+    2201.629706187303
+   ],
+   "slice_static_ops": [
+    14770,
+    15518,
+    17166,
+    17720,
+    16616,
+    18578,
+    16075,
+    10093
+   ],
+   "work_slowest_slice_ops_per_cycle": 10888.85585720714
   },
   "group_count_t8:optimistic": {
    "barrier_passes": 74170,
@@ -1340,6 +1718,53 @@
    ],
    "work_slowest_slice_ops_per_cycle": 22790.80440977951
   },
+  "static_ops_t2:gates": {
+   "barrier_passes": 40000,
+   "critical_path_ops": null,
+   "cross_max_per_phase": 0,
+   "cross_mean_per_phase": 0.0,
+   "cross_p90_per_phase": 0.0,
+   "cross_target_groups_per_phase": 0.0,
+   "cross_total": 0,
+   "ideal_slowest_slice_ops_per_cycle": 14450.4789,
+   "imbalance_max_over_mean": 0.0,
+   "imbalance_p90": 0.0,
+   "n_cycles": 20000,
+   "pass_hist_post": {
+    "1": 20000
+   },
+   "pass_hist_pre": {
+    "1": 20000
+   },
+   "prediction": {
+    "barrier_ns": 100.0,
+    "barrier_s": 0.302846,
+    "barriers_per_cycle": 2.0,
+    "predicted_wall_s": 5.442670140461093,
+    "serial_s": 0.68443196,
+    "speedup_vs_t1": 1.1227944818059996,
+    "work_s": 4.455392180461093
+   },
+   "ranges": [
+    [
+     0,
+     256
+    ],
+    [
+     256,
+     518
+    ]
+   ],
+   "slice_active_ops": [
+    14966.627709132692,
+    10051.894151482931
+   ],
+   "slice_static_ops": [
+    62950,
+    63586
+   ],
+   "work_slowest_slice_ops_per_cycle": 20418.79511024449
+  },
   "static_ops_t2:optimistic": {
    "barrier_passes": 58679,
    "critical_path_ops": null,
@@ -1497,6 +1922,65 @@
     30824
    ],
    "work_slowest_slice_ops_per_cycle": 20443.637218139094
+  },
+  "static_ops_t4:gates": {
+   "barrier_passes": 40000,
+   "critical_path_ops": null,
+   "cross_max_per_phase": 0,
+   "cross_mean_per_phase": 0.0,
+   "cross_p90_per_phase": 0.0,
+   "cross_target_groups_per_phase": 0.0,
+   "cross_total": 0,
+   "ideal_slowest_slice_ops_per_cycle": 10992.7999,
+   "imbalance_max_over_mean": 0.0,
+   "imbalance_p90": 0.0,
+   "n_cycles": 20000,
+   "pass_hist_post": {
+    "1": 20000
+   },
+   "pass_hist_pre": {
+    "1": 20000
+   },
+   "prediction": {
+    "barrier_ns": 220.0,
+    "barrier_s": 0.6662612,
+    "barriers_per_cycle": 2.0,
+    "predicted_wall_s": 5.09780317049548,
+    "serial_s": 0.68443196,
+    "speedup_vs_t1": 1.1987516574528794,
+    "work_s": 3.7471100104954798
+   },
+   "ranges": [
+    [
+     0,
+     144
+    ],
+    [
+     144,
+     264
+    ],
+    [
+     264,
+     376
+    ],
+    [
+     376,
+     518
+    ]
+   ],
+   "slice_active_ops": [
+    9556.175520231405,
+    5638.706329949875,
+    3012.9789582824274,
+    6810.661052151918
+   ],
+   "slice_static_ops": [
+    32642,
+    32532,
+    30538,
+    30824
+   ],
+   "work_slowest_slice_ops_per_cycle": 17172.780410979452
   },
   "static_ops_t4:optimistic": {
    "barrier_passes": 67502,
@@ -1713,6 +2197,89 @@
     15433
    ],
    "work_slowest_slice_ops_per_cycle": 13813.132893355332
+  },
+  "static_ops_t8:gates": {
+   "barrier_passes": 40000,
+   "critical_path_ops": null,
+   "cross_max_per_phase": 0,
+   "cross_mean_per_phase": 0.0,
+   "cross_p90_per_phase": 0.0,
+   "cross_target_groups_per_phase": 0.0,
+   "cross_total": 0,
+   "ideal_slowest_slice_ops_per_cycle": 6939.9121,
+   "imbalance_max_over_mean": 0.0,
+   "imbalance_p90": 0.0,
+   "n_cycles": 20000,
+   "pass_hist_post": {
+    "1": 20000
+   },
+   "pass_hist_pre": {
+    "1": 20000
+   },
+   "prediction": {
+    "barrier_ns": 420.0,
+    "barrier_s": 1.2719532,
+    "barriers_per_cycle": 2.0,
+    "predicted_wall_s": 4.2818811042335145,
+    "serial_s": 0.68443196,
+    "speedup_vs_t1": 1.4271764795052406,
+    "work_s": 2.325495944233514
+   },
+   "ranges": [
+    [
+     0,
+     80
+    ],
+    [
+     80,
+     144
+    ],
+    [
+     144,
+     200
+    ],
+    [
+     200,
+     256
+    ],
+    [
+     256,
+     320
+    ],
+    [
+     320,
+     376
+    ],
+    [
+     376,
+     432
+    ],
+    [
+     432,
+     518
+    ]
+   ],
+   "slice_active_ops": [
+    6160.222204024487,
+    3395.953316206917,
+    3071.6439867127183,
+    2338.808202188571,
+    1645.2088876854905,
+    1596.0242116455229,
+    3086.1944671549236,
+    3724.466584996995
+   ],
+   "slice_static_ops": [
+    16491,
+    16151,
+    14812,
+    15496,
+    16594,
+    16168,
+    15391,
+    15433
+   ],
+   "work_slowest_slice_ops_per_cycle": 10657.60841957902
   },
   "static_ops_t8:optimistic": {
    "barrier_passes": 72946,
