@@ -73,15 +73,61 @@ If either variable is unset, default mode exits with a clear message and tells
 the operator to pass `--no-g1-g2`. The harness never silently substitutes the
 fixture for a missing G1/G2.
 
+Template substitutions made available to both commands:
+
+| Field | Value |
+|---|---|
+| `{sv}` | absolute path to the case SV file |
+| `{ir}` | output path for the extracted IR |
+| `{top}` | top module name from the case metadata |
+| `{case}` | case name |
+| `{compare}` | comma-separated sorted compared output names |
+| `{work}` | per-case work directory |
+| `{model}` | executable path the G2 command must produce |
+
+The checked-in helpers show the intended contract:
+
+```sh
+export G4_G1_EXTRACTOR=/path/to/g1/ir/extract.py
+export G4_G2_PKG=/path/to/g2
+export G4_G1_CMD='python3 tests/diff/g1_extract.py --sv {sv} --ir {ir} --top {top}'
+export G4_G2_CMD='python3 tests/diff/g2_build.py --ir {ir} --out {work}/g2 --model {model} --compare {compare}'
+python3 tests/diff/run_diff.py
+```
+
+`g1_extract.py` runs the extractor under the shared build lock.
+`g2_build.py` runs G2 codegen and compiles `trace_main.cpp` against the
+generated `model.h`; it requires G2 to expose the `gsim_port_count` /
+`gsim_port_name` / `gsim_port_is_input` / `gsim_port_get` / `gsim_port_set`
+C ABI. The resulting executable accepts the trace file as `argv[1]` and the
+compared output names as remaining arguments. A G2 model that refuses an
+`unsupported` op must exit non-zero with the reason on stderr; the harness
+reports that reason as the failure. A codegen crash (Python traceback) is a G2
+failure, not a pass.
+
 ### 1.5 Reproducibility and resources
 
 - Work roots live under `<repo>/build/diff/<case>` and are removed before each
   build unless `--keep` is passed.
 - Verilator builds run under `flock /home/abc/gsim-probe/build.lock` with
   `-j2`.
+- **Do not wrap `run_diff.py` in `flock`.** The harness takes the build lock
+  around each Verilator invocation. An outer `flock ... -c 'run_diff.py'`
+  deadlocks: the outer process holds the lock and the inner `flock` waits for
+  it forever. Run the harness directly.
 - Available memory is checked with `free -g` before any build; the harness
   stops if available memory is below 6 GB.
 - The harness is deterministic: same SV, same fixture, same trace, same output.
+
+### 1.6 Unsupported-construct contract
+
+`python3 tests/diff/check_unsupported.py` runs G1 on `tests/unsupported/` and
+requires an `unsupported` op whose `reason` contains the documented substring
+for each construct (`async-reset`, `negedge-clock`, `timing`, `latch`,
+`dynamic-lvalue`). A design that silently lowers one of these is a contract
+failure even if the resulting model happens to match Verilator on a short
+trace. The checker is separate from the differential suite because a rejected
+design has no executable model to compare.
 
 ## 2. NPC checker contract
 
@@ -93,6 +139,11 @@ output.
 
 The checker accepts either:
 
+- `--verilator-run FILE` and `--proto-run FILE` for G3 `run_one.py` JSON or a
+  G3 `run_ab.py` results JSON. For the A/B document,
+  `--verilator-candidate baseline` and `--proto-candidate gsim` select the
+  candidate (the defaults). Repeated runs in one document must agree exactly;
+  otherwise the checker exits 2 instead of hiding a nondeterministic run.
 - `--verilator-log FILE` and `--proto-log FILE` for already captured logs, or
 - `--verilator-cmd CMD` and `--proto-cmd CMD` with `--image FILE`, in which
   case each command is executed with the image path appended and its stdout and
@@ -129,6 +180,7 @@ Optional trailing text (`instructions = ...`, `ipc = ...`) is ignored.
 
 | Field | Rule |
 |---|---|
+| UART source | `uart_path` bytes for run JSON; otherwise the selected stream |
 | outcome | GOOD vs BAD must match |
 | halt PC | integer value of the PC field must match |
 | halt code | 0 for GOOD; the decimal code for BAD must match |
@@ -164,6 +216,30 @@ log can be filed without re-running.
 
 Exit status is 0 on full match, 1 on mismatch, 2 on usage or parse error.
 
+### 2.5 G3 runner integration
+
+G3 owns execution; this script consumes its artifacts. `bench/run_one.py`
+writes a `runs` list with `trap`, `halt_pc`, `halt_code`, `cycles`, and
+`uart_path`; the checker reads those fields directly, so the UART slice is
+exactly the one G3 hashed and no stream is re-parsed.
+
+```sh
+# one run per side
+python3 tests/diff/check_npc.py \
+  --verilator-run baseline/run.json --proto-run proto/run.json
+
+# both sides from one interleaved A/B result
+python3 tests/diff/check_npc.py \
+  --verilator-run bench/results/ab-final/results.json \
+  --proto-run bench/results/ab-final/results.json
+```
+
+Validated on the `g3-bench` `ab-final` artifact: both sides report 513 UART
+bytes, FNV checksum `201d82f4a3363350`, halt PC `0x80003aa6`, halt code 0, and
+1,510,403 cycles, and the checker prints `MATCH`. This is the accepted NPC
+equivalence check for the spike: exact UART bytes, halt PC, halt code, and
+cycle count.
+
 ## 3. Intentionally not compared
 
 - Wall-clock time, host performance, IPC, instructions/sec.
@@ -175,6 +251,11 @@ Exit status is 0 on full match, 1 on mismatch, 2 on usage or parse error.
   isolate a known scheduling offset, never for a pass).
 - The order in which UART bytes are flushed to the terminal; only the byte
   stream order matters.
+- Out-of-range memory accesses. The IR model returns 0 for an out-of-range
+  read and ignores an out-of-range write; Verilator kept the out-of-range
+  entry when the address was wider than the array. Such accesses are outside
+  the differential contract (`docs/SUBSET.md` section 3.5) and are not placed
+  in a compared trace. The generated model must still bound its store.
 
 ## 4. Failure policy
 

@@ -429,6 +429,159 @@ def case_dormant_branch(b):
     return b
 
 
+def case_casez_priority(b):
+    v = io_vars(
+        b,
+        data_inputs=[("sel", 2, False)],
+        output_widths=[("q", 8, False, True)],
+    )
+    vsel = b.read(v["sel"])
+    vrst = b.read(v["reset"])
+    m0 = b.op("slice", 1, [vsel], lsb=1)
+    m1 = b.op("eq", 1, [vsel, b.const(3, 2)])
+    m2 = b.op("eq", 1, [vsel, b.const(1, 2)])
+    c11 = b.const(0x11, 8)
+    c22 = b.const(0x22, 8)
+    c33 = b.const(0x33, 8)
+    c44 = b.const(0x44, 8)
+    low = b.op("mux", 8, [m2, c33, c44])
+    mid = b.op("mux", 8, [m1, c22, low])
+    high = b.op("mux", 8, [m0, c11, mid])
+    zero = b.const(0, 8)
+    q_next = b.op("mux", 8, [vrst, zero, high])
+    b.reg_next(v["q"], q_next)
+    return b
+
+
+def case_unary_reduce(b):
+    v = io_vars(
+        b,
+        data_inputs=[("a", 8, True), ("b", 8, False)],
+        output_widths=[
+            ("neg_o", 8, False, False),
+            ("not_o", 8, False, False),
+            ("mul_o", 8, False, False),
+            ("redand_o", 1, False, False),
+            ("redor_o", 1, False, False),
+            ("redxor_o", 1, False, False),
+            ("land_o", 1, False, False),
+            ("lor_o", 1, False, False),
+            ("lnot_o", 1, False, False),
+            ("q", 8, False, True),
+        ],
+    )
+    va = b.read(v["a"])
+    vb = b.read(v["b"])
+    vrst = b.read(v["reset"])
+    neg_o = b.op("neg", 8, [va], signed=True)
+    not_o = b.op("not", 8, [vb])
+    mul_o = b.op("mul", 8, [vb, vb])
+    redand_o = b.op("redand", 1, [vb])
+    redor_o = b.op("redor", 1, [vb])
+    redxor_o = b.op("redxor", 1, [vb])
+    land_o = b.op("logand", 1, [va, vb])
+    lor_o = b.op("logor", 1, [va, vb])
+    lnot_o = b.op("lognot", 1, [va])
+    b.drive(v["neg_o"], neg_o)
+    b.drive(v["not_o"], not_o)
+    b.drive(v["mul_o"], mul_o)
+    b.drive(v["redand_o"], redand_o)
+    b.drive(v["redor_o"], redor_o)
+    b.drive(v["redxor_o"], redxor_o)
+    b.drive(v["land_o"], land_o)
+    b.drive(v["lor_o"], lor_o)
+    b.drive(v["lnot_o"], lnot_o)
+    x1 = b.op("xor", 8, [neg_o, not_o])
+    x2 = b.op("xor", 8, [x1, mul_o])
+    x3 = b.op("xor", 8, [x2, b.op("zext", 8, [redxor_o])])
+    x4 = b.op("xor", 8, [x3, b.op("zext", 8, [land_o])])
+    zero = b.const(0, 8)
+    q_next = b.op("mux", 8, [vrst, zero, x4])
+    b.reg_next(v["q"], q_next)
+    return b
+
+
+def case_sext_mixed(b):
+    v = io_vars(
+        b,
+        data_inputs=[
+            ("sa", 4, True),
+            ("ua", 4, False),
+            ("d", 8, False),
+        ],
+        output_widths=[
+            ("sx", 8, True, False),
+            ("lt_neg", 1, False, False),
+            ("lt_u", 1, False, False),
+            ("q", 8, False, True),
+        ],
+    )
+    vsa = b.read(v["sa"])
+    vua = b.read(v["ua"])
+    vd = b.read(v["d"])
+    vrst = b.read(v["reset"])
+    sx = b.op("sext", 8, [vsa], signed=True)
+    lt_neg = b.op("lt", 1, [vsa, b.const(0, 4)], signed=True)
+    lt_u = b.op("lt", 1, [vua, b.const(9, 4)])
+    b.drive(v["sx"], sx)
+    b.drive(v["lt_neg"], lt_neg)
+    b.drive(v["lt_u"], lt_u)
+    s1 = b.op("add", 8, [sx, vd])
+    q_val = b.op("add", 8, [s1, b.op("zext", 8, [lt_neg])])
+    zero = b.const(0, 8)
+    q_next = b.op("mux", 8, [vrst, zero, q_val])
+    b.reg_next(v["q"], q_next)
+    return b
+
+
+def case_comb_multiwrite(b):
+    v = io_vars(
+        b,
+        data_inputs=[
+            ("sel", 1, False),
+            ("a", 8, False),
+            ("b", 8, False),
+        ],
+        output_widths=[
+            ("y", 8, False, False),
+            ("q", 8, False, True),
+        ],
+    )
+    va = b.read(v["a"])
+    vb = b.read(v["b"])
+    vsel = b.read(v["sel"])
+    vrst = b.read(v["reset"])
+    t1 = b.op("add", 8, [va, vb])
+    t2 = b.op("xor", 8, [t1, b.const(0x5A, 8)])
+    t3 = b.op("add", 8, [t2, b.const(1, 8)])
+    y = b.op("mux", 8, [vsel, t3, t2])
+    b.drive(v["y"], y)
+    zero = b.const(0, 8)
+    q_next = b.op("mux", 8, [vrst, zero, y])
+    b.reg_next(v["q"], q_next)
+    return b
+
+
+def case_always_star(b):
+    v = io_vars(
+        b,
+        data_inputs=[("a", 8, False), ("b", 8, False)],
+        output_widths=[
+            ("y", 8, False, False),
+            ("q", 8, False, True),
+        ],
+    )
+    va = b.read(v["a"])
+    vb = b.read(v["b"])
+    vrst = b.read(v["reset"])
+    y = b.op("and", 8, [va, vb])
+    b.drive(v["y"], y)
+    zero = b.const(0, 8)
+    q_next = b.op("mux", 8, [vrst, zero, y])
+    b.reg_next(v["q"], q_next)
+    return b
+
+
 CASES = {
     "blocking_nba": case_blocking_nba,
     "reset_mux": case_reset_mux,
@@ -438,6 +591,11 @@ CASES = {
     "mem_rw": case_mem_rw,
     "pipeline": case_pipeline,
     "dormant_branch": case_dormant_branch,
+    "casez_priority": case_casez_priority,
+    "unary_reduce": case_unary_reduce,
+    "sext_mixed": case_sext_mixed,
+    "comb_multiwrite": case_comb_multiwrite,
+    "always_star": case_always_star,
 }
 
 

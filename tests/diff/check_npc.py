@@ -2,10 +2,13 @@
 """Compare a Verilator NPC run against a GSIM-style prototype run."""
 
 import argparse
+import json
+import os
 import re
 import shlex
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 
 TRAP_RE = re.compile(
@@ -149,7 +152,53 @@ def describe(name: str, record: RunRecord) -> str:
     )
 
 
+def load_run_json(path: str, candidate: str | None = None) -> RunRecord:
+    with open(path, "r", encoding="utf-8") as handle:
+        document = json.load(handle)
+    runs = document.get("runs")
+    if runs is None:
+        candidates = document.get("candidates") or {}
+        if candidate is not None and candidate in candidates:
+            runs = candidates[candidate].get("runs")
+        elif len(candidates) == 1:
+            runs = next(iter(candidates.values())).get("runs")
+        else:
+            available = ", ".join(sorted(candidates)) or "<none>"
+            raise ValueError(
+                f"{path}: no top-level runs; choose --*-candidate from {available}"
+            )
+    if not runs:
+        raise ValueError(f"{path}: no runs")
+    base = os.path.dirname(os.path.abspath(path))
+    records = []
+    for run in runs:
+        trap = run.get("trap")
+        halt_pc = run.get("halt_pc")
+        halt_code = run.get("halt_code")
+        cycles = run.get("cycles")
+        if trap is None or halt_pc is None or halt_code is None or cycles is None:
+            raise ValueError(f"{path}: incomplete run record")
+        uart = b""
+        uart_path = run.get("uart_path")
+        if uart_path:
+            if not os.path.isabs(uart_path):
+                uart_path = os.path.join(base, uart_path)
+            with open(uart_path, "rb") as handle:
+                uart = handle.read()
+        records.append(
+            RunRecord(trap.upper(), int(halt_pc), int(halt_code), int(cycles), uart)
+        )
+    first = records[0]
+    for record in records[1:]:
+        if record != first:
+            raise ValueError(f"{path}: repeated runs disagree")
+    return first
+
+
 def load_from_args(args: argparse.Namespace, prefix: str) -> RunRecord:
+    run_path = getattr(args, prefix + "_run")
+    if run_path:
+        return load_run_json(run_path, getattr(args, prefix + "_candidate"))
     log_path = getattr(args, prefix + "_log")
     uart_path = getattr(args, prefix + "_uart")
     uart_stream = getattr(args, prefix + "_uart_stream")
@@ -169,7 +218,10 @@ def load_from_args(args: argparse.Namespace, prefix: str) -> RunRecord:
         return parse_run(raw, b"", uart_path, "stdout", clean=True)
     command = getattr(args, prefix + "_cmd")
     if not command:
-        raise ValueError(f"need --{prefix}-log or --{prefix}-cmd")
+        raise ValueError(
+            f"need --{prefix}-run, --{prefix}-log, --{prefix}-stdout or "
+            f"--{prefix}-cmd"
+        )
     stdout, stderr = run_command(command, args.image, args.timeout)
     return parse_run(stdout, stderr, uart_path, uart_stream, clean=True)
 
@@ -211,6 +263,29 @@ def self_test() -> int:
         return 1
     if compare_runs(record, wrong, ignore_cycles=True)[0].startswith("cycles"):
         return 1
+    with tempfile.TemporaryDirectory() as work:
+        uart_path = os.path.join(work, "uart.txt")
+        with open(uart_path, "wb") as handle:
+            handle.write(b"uart-one uart-two\n")
+        run = {
+            "trap": "good",
+            "halt_pc": 0x80000010,
+            "halt_code": 0,
+            "cycles": 1234,
+            "uart_path": uart_path,
+        }
+        run_path = os.path.join(work, "run.json")
+        with open(run_path, "w", encoding="utf-8") as handle:
+            json.dump({"runs": [run, dict(run)]}, handle)
+        if load_run_json(run_path) != record:
+            return 1
+        with open(run_path, "w", encoding="utf-8") as handle:
+            json.dump({"runs": [run, dict(run, cycles=1)]}, handle)
+        try:
+            load_run_json(run_path)
+            return 1
+        except ValueError:
+            pass
     return 0
 
 
@@ -221,6 +296,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--proto-cmd", help="prototype command")
     parser.add_argument("--verilator-log", help="combined baseline log")
     parser.add_argument("--proto-log", help="combined prototype log")
+    parser.add_argument("--verilator-run", help="G3 run_one or A/B JSON")
+    parser.add_argument("--proto-run", help="G3 run_one or A/B JSON")
+    parser.add_argument("--verilator-candidate", default="baseline")
+    parser.add_argument("--proto-candidate", default="gsim")
     parser.add_argument("--verilator-stdout")
     parser.add_argument("--verilator-stderr")
     parser.add_argument("--proto-stdout")

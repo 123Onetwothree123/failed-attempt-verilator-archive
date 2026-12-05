@@ -260,14 +260,20 @@ def run_with_g1_g2(case: dict[str, Any], trace_path: str,
     os.makedirs(work, exist_ok=True)
     ir_path = os.path.join(work, "case.ir.json")
     sv_path = os.path.join(SV_DIR, case["sv"])
-    g1_command = g1.format(sv=sv_path, ir=ir_path)
+    g1_command = g1.format(
+        sv=sv_path, ir=ir_path, top=case["top"], case=case["name"],
+        compare=",".join(sorted(case["compare"])),
+    )
     result = subprocess.run(g1_command, shell=True, capture_output=True, text=True)
     if result.returncode != 0 or not os.path.isfile(ir_path):
         raise HarnessError(
             f"G1 failed for {case['name']}\n{result.stdout}\n{result.stderr}"
         )
     model_path = os.path.join(work, "model")
-    g2_command = g2.format(ir=ir_path, model=model_path, work=work)
+    g2_command = g2.format(
+        ir=ir_path, model=model_path, work=work, top=case["top"],
+        case=case["name"], compare=",".join(sorted(case["compare"])),
+    )
     result = subprocess.run(g2_command, shell=True, capture_output=True, text=True)
     if result.returncode != 0 or not os.path.isfile(model_path):
         raise HarnessError(
@@ -313,7 +319,7 @@ def run_case(name: str, *, no_g1_g2: bool, keep: bool) -> bool:
         handle.write("\n".join(expected) + "\n")
     with open(os.path.join(work, "actual.txt"), "w", encoding="utf-8") as handle:
         handle.write("\n".join(actual) + "\n")
-    mismatch = compare(name, expected, actual)
+    mismatch = compare(name, actual, expected)
     if mismatch is not None:
         print(mismatch)
         return False

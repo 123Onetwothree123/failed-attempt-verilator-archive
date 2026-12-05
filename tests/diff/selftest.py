@@ -89,6 +89,50 @@ def mut_dormant_mul_to_and(doc, model):
     op["op"] = "and"
 
 
+def mut_casez_last_match(doc, model):
+    c11 = find_op(
+        doc, lambda item: item["op"] == "const" and int(item["value"]) == 0x11
+    )
+    winner = find_op(
+        doc, lambda item: item["op"] == "mux" and item["args"][1] == c11["id"]
+    )
+    eq3 = find_op(
+        doc,
+        lambda item: item["op"] == "eq"
+        and doc["ops"][item["args"][1]]["op"] == "const"
+        and int(doc["ops"][item["args"][1]]["value"]) == 3,
+    )
+    winner["args"][0] = eq3["id"]
+
+
+def mut_sext_to_zext(doc, model):
+    op = find_op(doc, lambda item: item["op"] == "sext")
+    op["op"] = "zext"
+
+
+def mut_neg_to_not(doc, model):
+    op = find_op(doc, lambda item: item["op"] == "neg")
+    op["op"] = "not"
+
+
+def mut_comb_first_write(doc, model):
+    y_id = var_id(model, "y")
+    driver = find_op(doc, lambda item: item.get("dst") == y_id)
+    first = find_op(
+        doc,
+        lambda item: item["op"] == "add"
+        and doc["ops"][item["args"][0]]["op"] == "var"
+        and doc["ops"][item["args"][1]]["op"] == "var",
+    )
+    driver["args"][1] = first["id"]
+    driver["args"][2] = first["id"]
+
+
+def mut_star_and_to_or(doc, model):
+    op = find_op(doc, lambda item: item["op"] == "and")
+    op["op"] = "or"
+
+
 MUTATIONS = {
     "blocking_nba": ("nba-new-value", mut_nba_new_value),
     "reset_mux": ("reset-ignored", mut_reset_ignored),
@@ -97,6 +141,11 @@ MUTATIONS = {
     "concat_slice": ("slice-lsb-offset", mut_slice_lsb),
     "pipeline": ("pipeline-new-p0", mut_pipeline_new_p0),
     "dormant_branch": ("dormant-mul-to-and", mut_dormant_mul_to_and),
+    "casez_priority": ("casez-last-match", mut_casez_last_match),
+    "sext_mixed": ("sext-to-zext", mut_sext_to_zext),
+    "unary_reduce": ("neg-to-not", mut_neg_to_not),
+    "comb_multiwrite": ("comb-first-write", mut_comb_first_write),
+    "always_star": ("star-and-to-or", mut_star_and_to_or),
 }
 
 
@@ -115,7 +164,7 @@ def check_mutation(name, label, mutate):
     rows = irs.build_trace(case, model)
     expected = irs.run_trace(model, rows, case["compare"])
     actual = load_actual(name)
-    mismatch = run_diff.compare(name, expected, actual)
+    mismatch = run_diff.compare(name, actual, expected)
     if mismatch is None:
         print(f"MISSED case={name} mutation={label}")
         return False
@@ -130,7 +179,7 @@ def check_pre_edge(name):
     rows = irs.build_trace(case, model)
     expected = irs.run_trace(model, rows, case["compare"])
     actual = load_actual(name)
-    mismatch = run_diff.compare(name, expected, actual)
+    mismatch = run_diff.compare(name, actual, expected)
     if mismatch is None:
         print(f"MISSED case={name} mutation=pre-edge-sampling")
         return False
