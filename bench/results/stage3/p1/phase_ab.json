@@ -1,0 +1,42 @@
+{
+  "base": {
+    "walls": [
+      6.078586374002043,
+      6.096262420003768,
+      6.105730173003394
+    ],
+    "wall_med": 6.096262420003768,
+    "wall_min": 6.078586374002043,
+    "wall_max": 6.105730173003394,
+    "cpu_ratios": [
+      1.00040673588338,
+      1.0008598585630117,
+      1.0004991529961889
+    ],
+    "stderr": [
+      "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168",
+      "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168",
+      "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168"
+    ]
+  },
+  "phase": {
+    "walls": [
+      6.184513360996789,
+      6.208049715001835,
+      6.167332308003097
+    ],
+    "wall_med": 6.184513360996789,
+    "wall_min": 6.167332308003097,
+    "wall_max": 6.208049715001835,
+    "cpu_ratios": [
+      1.0008423857488231,
+      1.000450701204582,
+      1.000461889030973
+    ],
+    "stderr": [
+      "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168",
+      "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168",
+      "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168"
+    ]
+  }
+}

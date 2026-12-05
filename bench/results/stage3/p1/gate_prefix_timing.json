@@ -1,0 +1,26 @@
+{
+  "label": "gate-prefix",
+  "cmd": [
+    "out/stage3/npc_gate",
+    "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+    "200000",
+    "--uart-out",
+    "out/stage3/uart_gate_prefix2.bin"
+  ],
+  "rounds": [
+    {
+      "returncode": 1,
+      "wall": 1.40903051100031,
+      "user": 1.360563,
+      "sys": 0.047999,
+      "cpu_ratio": 1.0003326165268622,
+      "stderr": "GSIM_PROTO timeout cycles=200000\n",
+      "stdout": "",
+      "round": 0
+    }
+  ],
+  "valid_rounds": 1,
+  "wall_median": 1.40903051100031,
+  "wall_min": 1.40903051100031,
+  "wall_max": 1.40903051100031
+}

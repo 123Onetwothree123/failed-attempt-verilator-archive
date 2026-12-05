@@ -1,0 +1,25 @@
+{
+  "label": "gate-full",
+  "cmd": [
+    "out/stage3/npc_gate",
+    "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+    "--uart-out",
+    "out/stage3/uart_gate_full.bin"
+  ],
+  "rounds": [
+    {
+      "returncode": 0,
+      "wall": 11.016861420001078,
+      "user": 10.962083,
+      "sys": 0.051988,
+      "cpu_ratio": 1.000253350464245,
+      "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+      "stdout": "",
+      "round": 0
+    }
+  ],
+  "valid_rounds": 1,
+  "wall_median": 11.016861420001078,
+  "wall_min": 11.016861420001078,
+  "wall_max": 11.016861420001078
+}

@@ -1,0 +1,10 @@
+{
+  "note": "direct-reader seeds + forward consumer propagation only; not correct with stack locals unless producers are persistent",
+  "A": 25081.912812011098,
+  "A_cons": 14588.979533938955,
+  "reduction_pct": 41.83466132235074,
+  "A_cons_over_A": 0.5816533867764926,
+  "mean_n_eval_over_n": 0.5282278074008592,
+  "full_entry_fraction": 0.23577303832015536,
+  "ops_weighted_eval_ratio": 0.5807600321542149
+}

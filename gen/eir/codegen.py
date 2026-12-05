@@ -292,7 +292,8 @@ def _load_groups(path, eir, cap):
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
-                 settle_words=_WORDS_PER_FUNC):
+                 settle_words=_WORDS_PER_FUNC, profile_phases=False,
+                 profile_nodes=False, ablate_groups=(), gate_nodes=False):
         self.eir = eir
         self.profile = profile
         self.inline_enabled = inline
@@ -300,6 +301,12 @@ class _Model:
         self.policy = policy
         self.cse_max_ops = cse_max_ops
         self.settle_words = settle_words
+        self.profile_phases = profile_phases
+        self.profile_nodes = profile_nodes
+        # Measurement only: actually evaluate only masked nodes (P2 prototype).
+        self.gate_nodes = gate_nodes
+        # Measurement only: omit the bodies of these groups (semantics wrong).
+        self.ablate = set(int(x) for x in ablate_groups)
         self.groups = groups
         self.n_groups = len(groups)
         self.n_words = max(1, (self.n_groups + _ACTIVE_WIDTH - 1) //
@@ -318,6 +325,8 @@ class _Model:
         self._index_ports()
         self._index_activation()
         self._index_reg_act()
+        if self.profile_nodes or self.gate_nodes:
+            self._index_node_profile()
         self._compute_stats()
 
     def _index_vars(self):
@@ -652,6 +661,217 @@ class _Model:
                 words[tw] = words.get(tw, 0) | (1 << (tg % _ACTIVE_WIDTH))
             enc = [(tw << 8) | mask for tw, mask in sorted(words.items())]
             self.reg_act[nid] = enc
+
+    def _index_node_profile(self):
+        eir = self.eir
+        # Track every materialized (emitted) non-input node.  profile_ops[nid]
+        # already includes the weight of its inlined cone, exactly like
+        # group_ops()/A.
+        self.pn_nodes = []
+        for n in eir.nodes:
+            nid = n["id"]
+            if n["kind"] == "input":
+                continue
+            if self.inlined.get(nid):
+                continue
+            self.pn_nodes.append(nid)
+        self.pn_slot = {nid: i for i, nid in enumerate(self.pn_nodes)}
+        self.pn_node_ops = {nid: self.profile_ops.get(nid, 0)
+                            for nid in self.pn_nodes}
+        self.pn_node_kind = {nid: eir.node(nid)["kind"]
+                             for nid in self.pn_nodes}
+        self.pn_node_cls = {nid: self.node_cls[nid] for nid in self.pn_nodes}
+        self.pn_node_width = {nid: int(eir.node(nid)["width"])
+                              for nid in self.pn_nodes}
+
+        self.pn_gslots = {}
+        self.pn_gslot_of = {}
+        self.pn_gmask = {}
+        self.pn_gall = {}
+        for gid, nodes in enumerate(self.group_nodes):
+            slots = [nid for nid in nodes if not self.inlined.get(nid)]
+            if len(slots) > 35:
+                raise ValueError("profile-node mask needs <=35 nodes/group")
+            self.pn_gslots[gid] = slots
+            self.pn_gslot_of[gid] = {nid: i for i, nid in enumerate(slots)}
+            self.pn_gmask[gid] = {nid: (1 << i)
+                                  for i, nid in enumerate(slots)}
+            self.pn_gall[gid] = ((1 << len(slots)) - 1) if slots else 0
+
+        # An inlined comb node's evaluation happens inside the nearest
+        # materialized ancestor in the same group.  Map a consumer through
+        # that ancestor so masks name nodes that are actually emitted.
+        self.pn_owner_cache = {}
+
+        def owner(nid):
+            if not self.inlined.get(nid):
+                return nid
+            if nid in self.pn_owner_cache:
+                return self.pn_owner_cache[nid]
+            cs = self.consumers.get(nid, [])
+            res = None
+            if len(cs) == 1 and cs[0][0] == "node":
+                res = owner(cs[0][1])
+            self.pn_owner_cache[nid] = res
+            return res
+
+        def add_seed(table, gid, cid):
+            o = owner(cid)
+            if o is None or self.group_of_node.get(o) != gid:
+                return
+            bit = self.pn_gmask[gid].get(o, 0)
+            if bit:
+                table[gid] = table.get(gid, 0) | bit
+
+        # Same-group consumer masks: evaluating a node sets these node bits.
+        # Consumers always have a larger node id (same-group edge rule), so a
+        # low-to-high bit walk propagates monotonically.  A reg self-read is
+        # not a reason to re-evaluate the node.
+        self.pn_cons = {}
+        for nid in self.pn_nodes:
+            gid = self.group_of_node[nid]
+            mask = 0
+            # A reg evaluation only writes the next-state buffer; its current
+            # value changes at commit, which already seeds every reader group
+            # (including same-group readers) through pn_seed_reg.  Propagating
+            # from the reg node itself would both double-count and point at
+            # lower node ids (state reads have no ordering edge).
+            if self.pn_node_kind[nid] != "reg":
+                for kind, cid in self.consumers.get(nid, []):
+                    if kind != "node" or self.group_of_node[cid] != gid:
+                        continue
+                    o = owner(cid)
+                    if o is None or o == nid or o not in self.pn_gmask[gid]:
+                        continue
+                    mask |= self.pn_gmask[gid][o]
+            self.pn_cons[nid] = mask
+
+        # Same-group producer masks (expanded through inlined cones).  Stack
+        # locals do not survive a skipped entry, so any evaluated node also
+        # needs its same-group producer cone evaluated; seeds are closed under
+        # both producer and consumer edges.
+        self.pn_prod = {}
+
+        def add_prod_refs(t, gid, out, seen):
+            if "node" in t:
+                rid = t["node"]
+                if self.inlined.get(rid):
+                    if rid not in seen:
+                        seen.add(rid)
+                        add_prod_refs(eir.node(rid).get("expr"), gid, out, seen)
+                else:
+                    rn = eir.node(rid)
+                    if (rn["kind"] in ("comb", "mem_read")
+                            and self.group_of_node.get(rid) == gid):
+                        out[0] |= self.pn_gmask[gid].get(rid, 0)
+                return
+            for a in t.get("args", []):
+                add_prod_refs(a, gid, out, seen)
+
+        for nid in self.pn_nodes:
+            gid = self.group_of_node[nid]
+            out = [0]
+            expr = eir.node(nid).get("expr")
+            if expr is not None:
+                add_prod_refs(expr, gid, out, set())
+            self.pn_prod[nid] = out[0]
+
+        def close_mask(gid, mask):
+            nodes = self.pn_gslots[gid]
+            while mask:
+                add = 0
+                t = mask
+                while t:
+                    b = t & -t
+                    t ^= b
+                    nid = nodes[b.bit_length() - 1]
+                    add |= self.pn_cons[nid] | self.pn_prod[nid]
+                nm = mask | add
+                if nm == mask:
+                    break
+                mask = nm
+            return mask
+
+        # Activation seeds, one closed mask per activation target group.
+        # Direct readers of the changed value plus their same-group producer
+        # and consumer closure (what P2 can precompute per source/group).
+        self.pn_seed_field = {}
+        for n in eir.nodes:
+            nid = n["id"]
+            if n["kind"] in ("input", "reg") or not self.field.get(nid):
+                continue
+            table = {}
+            pg = self.group_of_node[nid]
+            for kind, cid in self.consumers.get(nid, []):
+                if kind != "node" or self.group_of_node[cid] == pg:
+                    continue
+                add_seed(table, self.group_of_node[cid], cid)
+            for gid in list(table):
+                table[gid] = close_mask(gid, table[gid])
+            self.pn_seed_field[nid] = table
+
+        self.pn_seed_input = {}
+        for n in eir.nodes:
+            if n["kind"] != "input":
+                continue
+            table = {}
+            for kind, cid in self.consumers.get(n["id"], []):
+                if kind != "node":
+                    continue
+                add_seed(table, self.group_of_node[cid], cid)
+            for gid in list(table):
+                table[gid] = close_mask(gid, table[gid])
+            self.pn_seed_input[n["var"]] = table
+
+        self.pn_seed_reg = {}
+        for nid in self.reg_nodes:
+            table = {}
+            for kind, cid in self.consumers.get(nid, []):
+                if kind != "node":
+                    continue
+                add_seed(table, self.group_of_node[cid], cid)
+            for gid in list(table):
+                table[gid] = close_mask(gid, table[gid])
+            self.pn_seed_reg[nid] = table
+
+        self.pn_seed_mem = {}
+        for mem, gids in self.mem_read_groups.items():
+            table = {}
+            for gid in gids:
+                for nid in self.group_nodes[gid]:
+                    if eir.node(nid)["kind"] != "mem_read":
+                        continue
+                    if self.inlined.get(nid):
+                        continue
+                    table[gid] = table.get(gid, 0) | self.pn_gmask[gid][nid]
+            for gid in list(table):
+                table[gid] = close_mask(gid, table[gid])
+            self.pn_seed_mem[mem] = table
+
+        # Per-node value shadows for comb/mem_read change compares.
+        counts = {}
+        self.pn_shadow = {}
+        for nid in self.pn_nodes:
+            if self.pn_node_kind[nid] not in ("comb", "mem_read"):
+                continue
+            c = self.pn_node_cls[nid]
+            idx = counts.get(c, 0)
+            counts[c] = idx + 1
+            self.pn_shadow[nid] = (c, idx)
+        self.pn_shadow_counts = counts
+
+        self.pn_reg_id = {}
+        for nid in self.reg_nodes:
+            _vid, c, idx = self.reg_slot[nid]
+            self.pn_reg_id[(c, idx)] = nid
+
+        self.pn_group_ops = {}
+        self.pn_group_sink_ops = {}
+        for gid in range(self.n_groups):
+            ops = sum(self.pn_node_ops[nid] for nid in self.pn_gslots[gid])
+            self.pn_group_ops[gid] = ops
+            self.pn_group_sink_ops[gid] = sum(
+                self.sink_emit_weight(sid) for sid in self.group_sinks[gid])
 
     def _compute_stats(self):
         eir = self.eir
@@ -1198,6 +1418,46 @@ class _Emitter:
         zero = _zero_of(mc)
         return addr, "((_a < %d) ? %s[_a] : %s)" % (depth, name, zero), mc, depth
 
+    def _pn_change_block(self, nid, expr, lines, c, decl):
+        """Wrap a computed node value with shadow-change and oracle counters.
+
+        The value is still assigned exactly as in the plain model; only a
+        shadow compare and counters are added, so semantics are unchanged.
+        """
+        m = self.m
+        gid = m.group_of_node[nid]
+        bit = m.pn_gmask[gid][nid]
+        cons = m.pn_cons[nid]
+        ops = m.pn_node_ops[nid]
+        sc, si = m.pn_shadow[nid]
+        assert sc == c
+        lines.append(decl)
+        lines.append("  %s _n = %s;" % (_type_of(c), expr))
+        lines.append("  bool _c = (_n != pn_shadow%d_[%d]);" % (c, si))
+        lines.append("  pn_shadow%d_[%d] = _n;" % (c, si))
+        lines.append("  pn_changes_[%d] += (uint64_t)_c;" % m.pn_slot[nid])
+        lines.append("  if (_c) pn_ops_changed_[%d] += %d;" % (gid, ops))
+        if m.field.get(nid):
+            c2, fi = m.field_idx[nid]
+            assert c2 == c
+            lines.append("  if (_c) { %s[%d] = _n;" % (_arr_of(c), fi))
+            for s in self._activate_lines(gid, m.node_ext.get(nid, [])):
+                lines.append("    " + s)
+            for tg, mask in sorted(m.pn_seed_field.get(nid, {}).items()):
+                lines.append("    pn_dirty_[%d] |= 0x%XULL; ++pn_seed_events_;"
+                             % (tg, mask))
+            lines.append("  }")
+        else:
+            lines.append("  l%d = _n;" % nid)
+        lines.append("  if (_om & 0x%XULL) {" % bit)
+        lines.append("    pn_evals_oracle_[%d]++; pn_oracle_evals_g_[%d]++; "
+                     "pn_ops_oracle_[%d] += %d;"
+                     % (m.pn_slot[nid], gid, gid, ops))
+        if cons:
+            lines.append("    if (_c) _om |= 0x%XULL;" % cons)
+        lines.append("  }")
+        lines.append("}")
+
     def _emit_node_assign(self, nid, lines, ctx=None):
         m = self.m
         n = self.eir.node(nid)
@@ -1213,7 +1473,28 @@ class _Emitter:
                                        ac, int(v["width"])), ac, c)
             if ctx is not None:
                 lines.extend(ctx.pre)
-            if m.dirty_regs:
+            if m.profile_nodes:
+                gid = m.group_of_node[nid]
+                bit = m.pn_gmask[gid][nid]
+                cons = m.pn_cons[nid]
+                ops = m.pn_node_ops[nid]
+                lines.append("{ %s _nv = %s;" % (_type_of(c), val))
+                lines.append("  reg_next_buf%d_[%d] = _nv;" % (c, idx))
+                if m.dirty_regs:
+                    lines.append("  if (!dp%d_[%d]) { dp%d_[%d] = 1; "
+                                 "dr%d_[nd%d_++] = %d; }"
+                                 % (c, idx, c, idx, c, c, idx))
+                lines.append("  if (_om & 0x%XULL) {" % bit)
+                lines.append("    pn_evals_oracle_[%d]++; "
+                             "pn_oracle_evals_g_[%d]++; "
+                             "pn_ops_oracle_[%d] += %d;"
+                             % (m.pn_slot[nid], gid, gid, ops))
+                if cons:
+                    lines.append("    if (_nv != reg%d_[%d]) _om |= 0x%XULL;"
+                                 % (c, idx, cons))
+                lines.append("  }")
+                lines.append("}")
+            elif m.dirty_regs:
                 lines.append("reg_next_buf%d_[%d] = %s;" % (c, idx, val))
                 lines.append("if (!dp%d_[%d]) { dp%d_[%d] = 1; "
                              "dr%d_[nd%d_++] = %d; }"
@@ -1234,6 +1515,11 @@ class _Emitter:
                 mc, int(n["width"])), mc, m.node_cls[nid])
             if ctx is not None:
                 lines.extend(ctx.pre)
+            if m.profile_nodes:
+                lines.append("{ uint64_t _a = %s;" % addr)
+                self._pn_change_block(
+                    nid, val, lines, m.node_cls[nid], "  /*addr*/")
+                return
             if m.field.get(nid):
                 c, fi = m.field_idx[nid]
                 lines.append("{ uint64_t _a = %s;" % addr)
@@ -1243,6 +1529,11 @@ class _Emitter:
                 for s in self._activate_lines(m.group_of_node[nid],
                                               m.node_ext.get(nid, [])):
                     lines.append("    " + s)
+                if m.gate_nodes:
+                    for tg, mask in sorted(
+                            m.pn_seed_field.get(nid, {}).items()):
+                        lines.append("    pn_dirty_[%d] |= 0x%XULL;"
+                                     % (tg, mask))
                 lines.append("  } }")
             else:
                 lines.append("{ uint64_t _a = %s;" % addr)
@@ -1254,6 +1545,9 @@ class _Emitter:
         expr = self._compute(n["expr"], ctx)
         if ctx is not None:
             lines.extend(ctx.pre)
+        if m.profile_nodes:
+            self._pn_change_block(nid, expr, lines, m.node_cls[nid], "{")
+            return
         if m.field.get(nid):
             c, fi = m.field_idx[nid]
             lines.append("{ %s _n = %s;" % (_type_of(c), expr))
@@ -1262,6 +1556,10 @@ class _Emitter:
             for s in self._activate_lines(m.group_of_node[nid],
                                           m.node_ext.get(nid, [])):
                 lines.append("    " + s)
+            if m.gate_nodes:
+                for tg, mask in sorted(
+                        m.pn_seed_field.get(nid, {}).items()):
+                    lines.append("    pn_dirty_[%d] |= 0x%XULL;" % (tg, mask))
             lines.append("  } }")
         else:
             lines.append("l%d = %s;" % (nid, expr))
@@ -1342,6 +1640,84 @@ class _Emitter:
     def _activation(self, targets):
         return self._set_active_lines(targets)
 
+    def _gate_entry_lines(self, gid):
+        return [
+            "uint64_t _gm = pn_dirty_[%d];" % gid,
+            "pn_dirty_[%d] = 0;" % gid,
+        ]
+
+    def _pn_entry_lines(self, gid):
+        """Per-entry node-activity bookkeeping, emitted inside the group body.
+
+        The conservative mask walk is exactly the machinery P2 will emit: the
+        entry consumes the seed mask, walks nodes in id order (so consumers
+        always have a higher slot), and an evaluated node sets its same-group
+        consumers without a value compare.
+        """
+        m = self.m
+        nodes = m.pn_gslots[gid]
+        n = len(nodes)
+        gops = m.pn_group_ops[gid]
+        out = [
+            "uint64_t _pn_dm = pn_dirty_[%d];" % gid,
+            "pn_dirty_[%d] = 0;" % gid,
+            "pn_entries_[%d]++;" % gid,
+            "pn_entries_step_++;",
+            "if (pn_last_[%d] + 1 == cycle_) ++pn_run_[%d]; "
+            "else { pn_run_[%d] = 1; ++pn_runs_[%d]; }"
+            % (gid, gid, gid, gid),
+            "pn_last_[%d] = cycle_;" % gid,
+            "if (pn_run_[%d] > pn_maxrun_[%d]) "
+            "pn_maxrun_[%d] = pn_run_[%d];" % (gid, gid, gid, gid),
+            "pn_ops_entered_ += %d;"
+            % (gops + m.pn_group_sink_ops[gid]),
+        ]
+        if n:
+            out.append("static const uint32_t _pn_nd[] = {%s};"
+                       % ", ".join(str(m.pn_slot[x]) for x in nodes))
+            out.append("static const uint32_t _pn_op[] = {%s};"
+                       % ", ".join(str(m.pn_node_ops[x]) for x in nodes))
+            out.append("static const uint64_t _pn_cm[] = {%s};"
+                       % ", ".join("0x%XULL" % m.pn_cons[x] for x in nodes))
+            out.extend([
+                "uint64_t _pn_cn = _pn_dm;",
+                "uint32_t _pn_nev = 0;",
+                "uint64_t _pn_oev = 0;",
+                "uint32_t _pn_ent = ++pn_gentno_[%d];" % gid,
+                "while (_pn_cn) {",
+                "  int _pn_s = __builtin_ctzll(_pn_cn);",
+                "  _pn_cn &= _pn_cn - 1;",
+                "  { uint32_t _pn_id = _pn_nd[_pn_s];",
+                "    if (pn_nlast_[_pn_id] + 1 == _pn_ent) "
+                "++pn_nrun_[_pn_id]; "
+                "else { pn_nrun_[_pn_id] = 1; ++pn_nruns_[_pn_id]; }",
+                "    pn_nlast_[_pn_id] = _pn_ent;",
+                "    if (pn_nrun_[_pn_id] > pn_nmaxrun_[_pn_id]) "
+                "pn_nmaxrun_[_pn_id] = pn_nrun_[_pn_id]; }",
+                "  pn_evals_cons_[_pn_nd[_pn_s]]++;",
+                "  _pn_nev++;",
+                "  _pn_oev += _pn_op[_pn_s];",
+                "  _pn_cn |= _pn_cm[_pn_s];",
+                "}",
+                "pn_evals_g_[%d] += _pn_nev;" % gid,
+                "pn_ops_eval_[%d] += _pn_oev;" % gid,
+                "if (_pn_nev == %d) pn_full_entries_++;" % n,
+                "if (_pn_nev == 0) pn_zero_entries_++;",
+                "pn_hist_nev_[_pn_nev < 36 ? _pn_nev : 35]++;",
+                "pn_hist_nev_w_[_pn_nev < 36 ? _pn_nev : 35] += %d;" % gops,
+                "unsigned _pn_r = _pn_nev * 10 / %d;" % n,
+                "pn_hist_ratio_[_pn_r]++;",
+                "pn_hist_ratio_w_[_pn_r] += %d;" % gops,
+                "unsigned _pn_ob = (unsigned)(_pn_oev >> 5);",
+                "if (_pn_ob > 79) _pn_ob = 79;",
+                "pn_hist_ops_[_pn_ob]++;",
+                "pn_hist_ops_w_[_pn_ob] += %d;" % gops,
+                "uint64_t _om = _pn_dm;",
+            ])
+        else:
+            out.append("uint64_t _om = 0; (void)_om;")
+        return out
+
     def _header(self):
         m = self.m
         lines = []
@@ -1381,6 +1757,9 @@ class _Emitter:
             add("  uint64_t profile_groups_checked() const;")
             add("  uint64_t profile_groups_active() const;")
             add("  uint64_t profile_ops_evaluated() const;")
+        if m.profile_phases or m.profile_nodes:
+            add("  ~GsimModel();")
+            add("  void profile_dump(const char* prefix) const;")
         add("")
         add(" private:")
         add("  void settle();")
@@ -1423,6 +1802,47 @@ class _Emitter:
             add("  uint64_t profile_groups_checked_;")
             add("  uint64_t profile_groups_active_;")
             add("  uint64_t profile_ops_evaluated_;")
+        if m.profile_phases:
+            nch = self._n_chunks()
+            add("  uint64_t pp_pre_, pp_commit_, pp_post_, pp_steps_;")
+            add("  uint64_t pp_samples_;")
+            add("  bool pp_detail_;")
+            add("  uint8_t pp_phase_;")
+            add("  uint64_t pp_chunk_[%d];" % (2 * nch))
+        if m.profile_nodes or m.gate_nodes:
+            add("  uint64_t pn_dirty_[%d];" % m.n_groups)
+        if m.profile_nodes:
+            add("  uint64_t pn_changes_[%d];" % len(m.pn_nodes))
+            add("  uint64_t pn_evals_cons_[%d];" % len(m.pn_nodes))
+            add("  uint64_t pn_evals_oracle_[%d];" % len(m.pn_nodes))
+            add("  uint64_t pn_entries_[%d];" % m.n_groups)
+            add("  uint64_t pn_evals_g_[%d];" % m.n_groups)
+            add("  uint64_t pn_oracle_evals_g_[%d];" % m.n_groups)
+            add("  uint64_t pn_ops_eval_[%d];" % m.n_groups)
+            add("  uint64_t pn_ops_oracle_[%d];" % m.n_groups)
+            add("  uint64_t pn_ops_changed_[%d];" % m.n_groups)
+            add("  uint64_t pn_last_[%d];" % m.n_groups)
+            add("  uint32_t pn_run_[%d];" % m.n_groups)
+            add("  uint32_t pn_maxrun_[%d];" % m.n_groups)
+            add("  uint32_t pn_runs_[%d];" % m.n_groups)
+            add("  uint64_t pn_hist_nev_[36];")
+            add("  uint64_t pn_hist_nev_w_[36];")
+            add("  uint64_t pn_hist_ratio_[11];")
+            add("  uint64_t pn_hist_ratio_w_[11];")
+            add("  uint64_t pn_hist_ops_[80];")
+            add("  uint64_t pn_hist_ops_w_[80];")
+            add("  uint64_t pn_hist_gpc_[65];")
+            add("  uint64_t pn_entries_step_, pn_entries_total_, pn_max_gpc_;")
+            add("  uint64_t pn_steps_, pn_full_entries_, pn_zero_entries_;")
+            add("  uint64_t pn_ops_entered_, pn_seed_events_;")
+            add("  uint32_t pn_gentno_[%d];" % m.n_groups)
+            add("  uint64_t pn_nlast_[%d];" % len(m.pn_nodes))
+            add("  uint32_t pn_nrun_[%d];" % len(m.pn_nodes))
+            add("  uint32_t pn_nmaxrun_[%d];" % len(m.pn_nodes))
+            add("  uint32_t pn_nruns_[%d];" % len(m.pn_nodes))
+            for c in sorted(m.pn_shadow_counts):
+                add("  std::array<%s, %d> pn_shadow%d_;"
+                    % (_type_of(c), m.pn_shadow_counts[c], c))
         add("};")
         add("")
         add("/// Number of top-level ports (inputs then outputs).")
@@ -1457,6 +1877,161 @@ class _Emitter:
     def _n_chunks(self):
         return (self.m.n_words + self.m.settle_words - 1) // self.m.settle_words
 
+    def _emit_profile_dump(self, add):
+        m = self.m
+        auto = "  __attribute__((unused)) auto* _unused = this;"
+        add("GsimModel::~GsimModel() {")
+        add("  const char* _p = std::getenv(\"GSIM_PROFILE_DUMP\");")
+        add("  if (_p != nullptr && _p[0] != '\\0') profile_dump(_p);")
+        add("}")
+        add("")
+        add("void GsimModel::profile_dump(const char* prefix) const {")
+        add(auto)
+        if m.profile_phases:
+            nch = self._n_chunks()
+            add("  { std::string _p = std::string(prefix) + \".phases.json\";")
+            add("    FILE* _f = std::fopen(_p.c_str(), \"w\");")
+            add("    if (_f != nullptr) {")
+            add('      std::fprintf(_f, "{\\"steps\\":%llu,\\"samples\\":%llu,'
+                '\\"pre_ticks\\":%llu,\\"commit_ticks\\":%llu,'
+                '\\"post_ticks\\":%llu,\\"chunks\\":[",')
+            add("          (unsigned long long)pp_steps_,")
+            add("          (unsigned long long)pp_samples_,")
+            add("          (unsigned long long)pp_pre_,")
+            add("          (unsigned long long)pp_commit_,")
+            add("          (unsigned long long)pp_post_);")
+            add("      for (int _k = 0; _k < %d; ++_k) std::fprintf(_f, "
+                "\"%%s[%%llu,%%llu]\", _k ? \",\" : \"\", "
+                "(unsigned long long)pp_chunk_[_k], "
+                "(unsigned long long)pp_chunk_[%d + _k]);" % (nch, nch))
+            add('      std::fprintf(_f, "]}\\n");')
+            add("      std::fclose(_f);")
+            add("    } }")
+        if m.profile_nodes:
+            n_nodes = len(m.pn_nodes)
+            n_groups = m.n_groups
+            # Metadata tables.
+            add("  static const uint32_t _pn_id[%d] = {%s};"
+                % (max(1, n_nodes),
+                   ", ".join(str(x) for x in m.pn_nodes) if n_nodes else "0"))
+            add("  static const uint32_t _pn_grp[%d] = {%s};"
+                % (max(1, n_nodes),
+                   ", ".join(str(m.group_of_node[x])
+                             for x in m.pn_nodes) if n_nodes else "0"))
+            kk = {"comb": 0, "reg": 1, "mem_read": 2}
+            add("  static const uint8_t _pn_kind[%d] = {%s};"
+                % (max(1, n_nodes),
+                   ", ".join(str(kk[m.pn_node_kind[x]]) for x in m.pn_nodes)
+                   if n_nodes else "0"))
+            add('  static const char* const _pn_kn[3] = '
+                '{"comb", "reg", "mem_read"};')
+            add("  static const uint8_t _pn_cls[%d] = {%s};"
+                % (max(1, n_nodes),
+                   ", ".join(str(m.pn_node_cls[x]) for x in m.pn_nodes)
+                   if n_nodes else "0"))
+            add("  static const uint32_t _pn_wid[%d] = {%s};"
+                % (max(1, n_nodes),
+                   ", ".join(str(m.pn_node_width[x]) for x in m.pn_nodes)
+                   if n_nodes else "0"))
+            add("  static const uint32_t _pn_ops[%d] = {%s};"
+                % (max(1, n_nodes),
+                   ", ".join(str(m.pn_node_ops[x]) for x in m.pn_nodes)
+                   if n_nodes else "0"))
+            # Nodes CSV.
+            add("  { std::string _p = std::string(prefix) + \".nodes.csv\";")
+            add("    FILE* _f = std::fopen(_p.c_str(), \"w\");")
+            add("    if (_f != nullptr) {")
+            add('      std::fprintf(_f, "id,group,kind,width_class,width,'
+                'ops,changes,evals_cons,evals_oracle,eval_runs,'
+                'eval_maxrun\\n");')
+            add("      for (int _i = 0; _i < %d; ++_i) std::fprintf(_f, "
+                "\"%%u,%%u,%%s,%%u,%%u,%%u,%%llu,%%llu,%%llu,%%u,%%u\\n\", "
+                "_pn_id[_i], _pn_grp[_i], _pn_kn[_pn_kind[_i]], "
+                "_pn_cls[_i], _pn_wid[_i], _pn_ops[_i], "
+                "(unsigned long long)pn_changes_[_i], "
+                "(unsigned long long)pn_evals_cons_[_i], "
+                "(unsigned long long)pn_evals_oracle_[_i], "
+                "pn_nruns_[_i], pn_nmaxrun_[_i]);" % n_nodes)
+            add("      std::fclose(_f);")
+            add("    } }")
+            # Groups CSV.
+            n_ops = [m.pn_group_ops[g] for g in range(n_groups)]
+            n_sink = [m.pn_group_sink_ops[g] for g in range(n_groups)]
+            n_cnt = [len(m.pn_gslots[g]) for g in range(n_groups)]
+            add("  static const uint32_t _pn_gops[%d] = {%s};"
+                % (max(1, n_groups), ", ".join(str(x) for x in n_ops)))
+            add("  static const uint32_t _pn_gsink[%d] = {%s};"
+                % (max(1, n_groups), ", ".join(str(x) for x in n_sink)))
+            add("  static const uint8_t _pn_gn[%d] = {%s};"
+                % (max(1, n_groups), ", ".join(str(x) for x in n_cnt)))
+            add("  { std::string _p = std::string(prefix) + \".groups.csv\";")
+            add("    FILE* _f = std::fopen(_p.c_str(), \"w\");")
+            add("    if (_f != nullptr) {")
+            add('      std::fprintf(_f, "id,nodes,ops,sink_ops,entries,'
+                'evals_cons,ops_eval,ops_changed,evals_oracle,ops_oracle,'
+                'max_run,runs\\n");')
+            add("      for (int _g = 0; _g < %d; ++_g) std::fprintf(_f, "
+                "\"%%d,%%u,%%u,%%u,%%llu,%%llu,%%llu,%%llu,%%llu,%%llu,"
+                "%%u,%%u\\n\", _g, _pn_gn[_g], _pn_gops[_g], _pn_gsink[_g], "
+                "(unsigned long long)pn_entries_[_g], "
+                "(unsigned long long)pn_evals_g_[_g], "
+                "(unsigned long long)pn_ops_eval_[_g], "
+                "(unsigned long long)pn_ops_changed_[_g], "
+                "(unsigned long long)pn_oracle_evals_g_[_g], "
+                "(unsigned long long)pn_ops_oracle_[_g], "
+                "pn_maxrun_[_g], pn_runs_[_g]);" % n_groups)
+            add("      std::fclose(_f);")
+            add("    } }")
+            # Summary JSON with histograms.
+            add("  { std::string _p = std::string(prefix) + "
+                "\".summary.json\";")
+            add("    FILE* _f = std::fopen(_p.c_str(), \"w\");")
+            add("    if (_f != nullptr) {")
+            add("      unsigned long long _oe = 0, _oc = 0, _oo = 0;")
+            add("      unsigned long long _ec = 0, _eo = 0;")
+            add("      for (int _g = 0; _g < %d; ++_g) {"
+                % n_groups)
+            add("        _oe += pn_ops_eval_[_g];"
+                " _oc += pn_ops_changed_[_g];"
+                " _oo += pn_ops_oracle_[_g];")
+            add("        _ec += pn_evals_g_[_g];"
+                " _eo += pn_oracle_evals_g_[_g]; }")
+            add('      std::fprintf(_f, "{\\"steps\\":%llu,'
+                '\\"entries\\":%llu,\\"max_entries_per_step\\":%llu,'
+                '\\"ops_entered\\":%llu,\\"ops_eval\\":%llu,'
+                '\\"ops_changed\\":%llu,\\"ops_oracle\\":%llu,'
+                '\\"evals_cons\\":%llu,\\"evals_oracle\\":%llu,'
+                '\\"full_entries\\":%llu,\\"zero_entries\\":%llu,'
+                '\\"seed_events\\":%llu,",')
+            add("          (unsigned long long)pn_steps_,")
+            add("          (unsigned long long)pn_entries_total_,")
+            add("          (unsigned long long)pn_max_gpc_,")
+            add("          (unsigned long long)pn_ops_entered_,")
+            add("          _oe, _oc, _oo, _ec, _eo,")
+            add("          (unsigned long long)pn_full_entries_,")
+            add("          (unsigned long long)pn_zero_entries_,")
+            add("          (unsigned long long)pn_seed_events_);")
+
+            def hist(name, arr, size, scale=1):
+                add('      std::fprintf(_f, "\\"%s\\":[");' % name)
+                add("      for (int _i = 0; _i < %d; ++_i) "
+                    "std::fprintf(_f, \"%%s%%llu\", _i ? \",\" : \"\", "
+                    "(unsigned long long)%s[_i]);" % (size, arr))
+                add('      std::fprintf(_f, "],");')
+            hist("hist_nev", "pn_hist_nev_", 36)
+            hist("hist_nev_w", "pn_hist_nev_w_", 36)
+            hist("hist_ratio", "pn_hist_ratio_", 11)
+            hist("hist_ratio_w", "pn_hist_ratio_w_", 11)
+            hist("hist_ops", "pn_hist_ops_", 80)
+            hist("hist_ops_w", "pn_hist_ops_w_", 80)
+            hist("hist_gpc", "pn_hist_gpc_", 65)
+            add('      std::fprintf(_f, "\\"hist_ops_bucket\\":32,'
+                '\\"hist_gpc_bucket\\":8}\\n");')
+            add("      std::fclose(_f);")
+            add("    } }")
+        add("}")
+        add("")
+
     def _source(self):
         m = self.m
         lines = []
@@ -1470,13 +2045,25 @@ class _Emitter:
         add("#include <vector>")
         add("#include <array>")
         add("")
+        if m.profile_phases:
+            add("#if defined(__x86_64__) || defined(__i386__)")
+            add("#include <x86intrin.h>")
+            add("static inline uint64_t gs_rdtsc() { return __rdtsc(); }")
+            add("#else")
+            add("static inline uint64_t gs_rdtsc() { return 0; }")
+            add("#endif")
+            add("")
         add(self.helpers)
         add("")
 
-        for k in range(self._n_chunks()):
+        n_chunks = self._n_chunks()
+        for k in range(n_chunks):
             start = k * m.settle_words
             end = min(m.n_words, start + m.settle_words)
             add("void GsimModel::settle_c%d() {" % k)
+            if m.profile_phases:
+                add("  uint64_t _pp_ts = 0;")
+                add("  if (pp_detail_) _pp_ts = gs_rdtsc();")
             for w in range(start, end):
                 n_valid = min(_ACTIVE_WIDTH, m.n_groups - w * _ACTIVE_WIDTH)
                 if n_valid <= 0:
@@ -1490,6 +2077,8 @@ class _Emitter:
                 add("    active_[%d] = 0;" % w)
                 for b in range(n_valid):
                     gid = w * _ACTIVE_WIDTH + b
+                    if gid in m.ablate:
+                        continue
                     body = []
                     for nid in m.group_nodes[gid]:
                         if m.inlined.get(nid):
@@ -1502,10 +2091,28 @@ class _Emitter:
                                         % (_type_of(m.node_cls[nid]), nid))
                     cand = self._group_candidates(gid)
                     ctx = _CseCtx(cand) if cand else None
-                    for nid in m.group_nodes[gid]:
-                        if m.inlined.get(nid):
-                            continue
-                        self._emit_node_assign(nid, body, ctx)
+                    gated = m.gate_nodes and not m.group_sinks[gid]
+                    if gated:
+                        for nid in m.group_nodes[gid]:
+                            if m.inlined.get(nid):
+                                continue
+                            sub = []
+                            self._emit_node_assign(nid, sub, ctx)
+                            if not sub:
+                                continue
+                            bit = m.pn_gmask[gid][nid]
+                            body.append("if (_gm & 0x%XULL) {" % bit)
+                            for ln in sub:
+                                body.append("  " + ln)
+                            cons = m.pn_cons[nid]
+                            if cons:
+                                body.append("  _gm |= 0x%XULL;" % cons)
+                            body.append("}")
+                    else:
+                        for nid in m.group_nodes[gid]:
+                            if m.inlined.get(nid):
+                                continue
+                            self._emit_node_assign(nid, body, ctx)
                     for sid in m.group_sinks[gid]:
                         self._emit_sink(sid, body, ctx)
                     if not body:
@@ -1524,10 +2131,19 @@ class _Emitter:
                         if ctx is not None:
                             self.cse_saved += ctx.saved
                         add("    if (f & 0x%02X) {" % (1 << b))
+                    if m.gate_nodes:
+                        for ln in self._gate_entry_lines(gid):
+                            add("      " + ln)
+                    if m.profile_nodes:
+                        for ln in self._pn_entry_lines(gid):
+                            add("      " + ln)
                     for ln in body:
                         add("      " + ln)
                     add("    }")
                 add("  }")
+            if m.profile_phases:
+                add("  if (pp_detail_) pp_chunk_[(int)pp_phase_ * %d + %d] "
+                    "+= gs_rdtsc() - _pp_ts;" % (n_chunks, k))
             add("}")
             add("")
 
@@ -1557,6 +2173,47 @@ class _Emitter:
                 add("  static const uint32_t raenc%d_[%d] = {%s};"
                     % (c, max(1, len(vals)),
                        ", ".join(str(x) for x in vals) if vals else "0"))
+            if m.profile_nodes or m.gate_nodes:
+                for c in sorted(m.n_regs):
+                    ids = []
+                    grps = []
+                    ops = []
+                    soffs = [0]
+                    sg = []
+                    sm = []
+                    for idx in range(m.n_regs[c]):
+                        nid = m.pn_reg_id.get((c, idx))
+                        ids.append(m.pn_slot[nid] if nid is not None else 0)
+                        grps.append(m.group_of_node[nid] if nid is not None
+                                    else 0)
+                        ops.append(m.pn_node_ops[nid] if nid is not None else 0)
+                        if nid is not None:
+                            for g, mask in sorted(
+                                    m.pn_seed_reg.get(nid, {}).items()):
+                                sg.append(g)
+                                sm.append(mask)
+                        soffs.append(len(sg))
+                    if m.profile_nodes:
+                        add("  static const uint32_t pn_regid%d_[%d] = {%s};"
+                            % (c, len(ids),
+                               ", ".join(str(x) for x in ids) if ids else "0"))
+                        add("  static const uint32_t pn_reggrp%d_[%d] = {%s};"
+                            % (c, len(grps),
+                               ", ".join(str(x) for x in grps)
+                               if grps else "0"))
+                        add("  static const uint32_t pn_regops%d_[%d] = {%s};"
+                            % (c, len(ops),
+                               ", ".join(str(x) for x in ops) if ops else "0"))
+                    add("  static const uint32_t pn_rsoff%d_[%d] = {%s};"
+                        % (c, len(soffs),
+                           ", ".join(str(x) for x in soffs)))
+                    add("  static const uint32_t pn_rsg%d_[%d] = {%s};"
+                        % (c, max(1, len(sg)),
+                           ", ".join(str(x) for x in sg) if sg else "0"))
+                    add("  static const uint64_t pn_rsm%d_[%d] = {%s};"
+                        % (c, max(1, len(sm)),
+                           ", ".join("0x%XULL" % x for x in sm)
+                           if sm else "0"))
             for c in sorted(m.n_regs):
                 add("  for (uint32_t _i = 0; _i < nd%d_; ++_i) {" % c)
                 add("    uint32_t _r = dr%d_[_i]; dp%d_[_r] = 0;" % (c, c))
@@ -1569,6 +2226,16 @@ class _Emitter:
                     % (c, c))
                 add("        uint32_t _e = raenc%d_[_a]; "
                     "active_[_e >> 8] |= (uint8_t)_e; }" % c)
+                if m.profile_nodes or m.gate_nodes:
+                    add("      for (uint32_t _b = pn_rsoff%d_[_r]; "
+                        "_b < pn_rsoff%d_[_r + 1]; ++_b) { "
+                        "pn_dirty_[pn_rsg%d_[_b]] |= pn_rsm%d_[_b];%s }"
+                        % (c, c, c, c,
+                           " ++pn_seed_events_;" if m.profile_nodes else ""))
+                if m.profile_nodes:
+                    add("      pn_changes_[pn_regid%d_[_r]]++; "
+                        "pn_ops_changed_[pn_reggrp%d_[_r]] += "
+                        "pn_regops%d_[_r];" % (c, c, c))
                 add("    }")
                 add("  }")
                 add("  nd%d_ = 0;" % c)
@@ -1581,6 +2248,17 @@ class _Emitter:
                     % (c, idx, c, idx))
                 for s in self._activation(m.reg_readers.get(nid, [])):
                     add("      " + s)
+                if m.profile_nodes:
+                    gid = m.group_of_node[nid]
+                    add("      pn_changes_[%d]++; pn_ops_changed_[%d] += %d;"
+                        % (m.pn_slot[nid], gid, m.pn_node_ops[nid]))
+                if m.profile_nodes or m.gate_nodes:
+                    for tg, mask in sorted(
+                            m.pn_seed_reg.get(nid, {}).items()):
+                        add("      pn_dirty_[%d] |= 0x%XULL;%s"
+                            % (tg, mask,
+                               " ++pn_seed_events_;" if m.profile_nodes
+                               else ""))
                 add("    } }")
         for v in m.mem_vars:
             add("  bool _mw_%d = false;" % v["id"])
@@ -1599,6 +2277,11 @@ class _Emitter:
             add("  if (_mw_%d) {" % v["id"])
             for s in self._activation(m.mem_read_groups.get(v["id"], [])):
                 add("    " + s)
+            if m.profile_nodes or m.gate_nodes:
+                for g, mask in sorted(m.pn_seed_mem.get(v["id"], {}).items()):
+                    add("    pn_dirty_[%d] |= 0x%XULL;%s"
+                        % (g, mask,
+                           " ++pn_seed_events_;" if m.profile_nodes else ""))
             add("  }")
         for sid in m.side_sinks:
             si = m.side_index[sid]
@@ -1617,9 +2300,36 @@ class _Emitter:
         add("")
 
         add("void GsimModel::step() {")
-        add("  settle();")
-        add("  commit();")
-        add("  settle();")
+        if m.profile_nodes:
+            add("  pn_entries_step_ = 0;")
+        if m.profile_phases:
+            add("  uint64_t _pp_t0 = gs_rdtsc();")
+            add("  pp_detail_ = ((cycle_ & 127) == 0);")
+            add("  pp_phase_ = 0;")
+            add("  settle();")
+            add("  uint64_t _pp_t1 = gs_rdtsc();")
+            add("  commit();")
+            add("  uint64_t _pp_t2 = gs_rdtsc();")
+            add("  pp_phase_ = 1;")
+            add("  settle();")
+            add("  uint64_t _pp_t3 = gs_rdtsc();")
+            add("  pp_pre_ += _pp_t1 - _pp_t0;")
+            add("  pp_commit_ += _pp_t2 - _pp_t1;")
+            add("  pp_post_ += _pp_t3 - _pp_t2;")
+            add("  pp_steps_++;")
+            add("  if (pp_detail_) pp_samples_++;")
+        else:
+            add("  settle();")
+            add("  commit();")
+            add("  settle();")
+        if m.profile_nodes:
+            add("  pn_steps_++;")
+            add("  pn_entries_total_ += pn_entries_step_;")
+            add("  unsigned _pn_gb = (unsigned)(pn_entries_step_ >> 3);")
+            add("  if (_pn_gb > 64) _pn_gb = 64;")
+            add("  pn_hist_gpc_[_pn_gb]++;")
+            add("  if (pn_entries_step_ > pn_max_gpc_) "
+                "pn_max_gpc_ = pn_entries_step_;")
         add("  cycle_++;")
         add("}")
         add("")
@@ -1668,6 +2378,49 @@ class _Emitter:
             add("  profile_groups_checked_ = 0;")
             add("  profile_groups_active_ = 0;")
             add("  profile_ops_evaluated_ = 0;")
+        if m.profile_phases:
+            add("  pp_pre_ = pp_commit_ = pp_post_ = pp_steps_ = 0;")
+            add("  pp_samples_ = 0; pp_detail_ = false; pp_phase_ = 0;")
+            add("  for (int i = 0; i < %d; ++i) pp_chunk_[i] = 0;"
+                % (2 * self._n_chunks()))
+        if m.profile_nodes:
+            add("  pn_entries_step_ = pn_entries_total_ = pn_max_gpc_ = 0;")
+            add("  pn_steps_ = pn_full_entries_ = pn_zero_entries_ = 0;")
+            add("  pn_ops_entered_ = pn_seed_events_ = 0;")
+            add("  for (int i = 0; i < %d; ++i) pn_gentno_[i] = 0;"
+                % m.n_groups)
+            add("  for (int i = 0; i < %d; ++i) {" % len(m.pn_nodes))
+            add("    pn_changes_[i] = 0; pn_evals_cons_[i] = 0;")
+            add("    pn_evals_oracle_[i] = 0; pn_nlast_[i] = ~(uint64_t)0;")
+            add("    pn_nrun_[i] = 0; pn_nmaxrun_[i] = 0; pn_nruns_[i] = 0; }")
+            add("  for (int i = 0; i < %d; ++i) {" % m.n_groups)
+            add("    pn_dirty_[i] = 0;")
+            add("    pn_entries_[i] = 0; pn_evals_g_[i] = 0;")
+            add("    pn_oracle_evals_g_[i] = 0; pn_ops_eval_[i] = 0;")
+            add("    pn_ops_oracle_[i] = 0; pn_ops_changed_[i] = 0;")
+            add("    pn_last_[i] = 0; pn_run_[i] = 0; pn_maxrun_[i] = 0;")
+            add("    pn_runs_[i] = 0; }")
+            add("  for (int i = 0; i < 36; ++i) { "
+                "pn_hist_nev_[i] = 0; pn_hist_nev_w_[i] = 0; }")
+            add("  for (int i = 0; i < 11; ++i) { "
+                "pn_hist_ratio_[i] = 0; pn_hist_ratio_w_[i] = 0; }")
+            add("  for (int i = 0; i < 80; ++i) { "
+                "pn_hist_ops_[i] = 0; pn_hist_ops_w_[i] = 0; }")
+            add("  for (int i = 0; i < 65; ++i) pn_hist_gpc_[i] = 0;")
+            for c in sorted(m.pn_shadow_counts):
+                add("  pn_shadow%d_.fill(%s);"
+                    % (c, _zero_of(c)))
+            # Initial state: every group is active, so every emitted node is
+            # a seed on the first settle.
+            for gid in range(m.n_groups):
+                if m.pn_gall[gid]:
+                    add("  pn_dirty_[%d] = 0x%XULL;" % (gid, m.pn_gall[gid]))
+        if m.gate_nodes and not m.profile_nodes:
+            add("  for (int i = 0; i < %d; ++i) pn_dirty_[i] = 0;"
+                % m.n_groups)
+            for gid in range(m.n_groups):
+                if m.pn_gall[gid]:
+                    add("  pn_dirty_[%d] = 0x%XULL;" % (gid, m.pn_gall[gid]))
         add("}")
         add("")
 
@@ -1700,6 +2453,13 @@ class _Emitter:
                 add("    in_%s = val;" % ic)
                 for s in self._activation(m.input_readers.get(v["id"], [])):
                     add("    " + s)
+                if m.profile_nodes or m.gate_nodes:
+                    for g, mask in sorted(
+                            m.pn_seed_input.get(v["id"], {}).items()):
+                        add("    pn_dirty_[%d] |= 0x%XULL;%s"
+                            % (g, mask,
+                               " ++pn_seed_events_;" if m.profile_nodes
+                               else ""))
                 add("  }")
                 add("}")
                 add("uint64_t GsimModel::get_%s() const { return in_%s; }"
@@ -1717,6 +2477,13 @@ class _Emitter:
                 add("    in_%s = val;" % ic)
                 for s in self._activation(m.input_readers.get(v["id"], [])):
                     add("    " + s)
+                if m.profile_nodes or m.gate_nodes:
+                    for g, mask in sorted(
+                            m.pn_seed_input.get(v["id"], {}).items()):
+                        add("    pn_dirty_[%d] |= 0x%XULL;%s"
+                            % (g, mask,
+                               " ++pn_seed_events_;" if m.profile_nodes
+                               else ""))
                 add("  }")
                 add("}")
                 add("std::array<uint64_t, GSIM_LANES> GsimModel::get_%s() "
@@ -1785,6 +2552,8 @@ class _Emitter:
                 "profile_groups_active_; }")
             add("uint64_t GsimModel::profile_ops_evaluated() const { return "
                 "profile_ops_evaluated_; }")
+        if m.profile_phases or m.profile_nodes:
+            self._emit_profile_dump(add)
         add("")
 
         add("int gsim_port_count() { return %d; }" % len(m.ports))
@@ -1866,13 +2635,16 @@ class _Emitter:
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
-             settle_words=_WORDS_PER_FUNC):
+             settle_words=_WORDS_PER_FUNC, profile_phases=False,
+             profile_nodes=False, ablate_groups=(), gate_nodes=False):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
     model = _Model(eir, groups, profile=profile, inline=inline,
                    dirty_regs=dirty_regs, policy=policy,
-                   cse_max_ops=cse_max_ops, settle_words=settle_words)
+                   cse_max_ops=cse_max_ops, settle_words=settle_words,
+                   profile_phases=profile_phases, profile_nodes=profile_nodes,
+                   ablate_groups=ablate_groups, gate_nodes=gate_nodes)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -1890,12 +2662,23 @@ def main(argv=None):
     p.add_argument("--dirty-regs", action="store_true")
     p.add_argument("--cse-max-ops", type=int, default=0)
     p.add_argument("--settle-chunk", type=int, default=_WORDS_PER_FUNC)
+    p.add_argument("--profile-phases", action="store_true")
+    p.add_argument("--profile-nodes", action="store_true")
+    p.add_argument("--ablate-groups", default="",
+                   help="measurement only: comma-separated group ids to omit")
+    p.add_argument("--gate-nodes", action="store_true",
+                   help="measurement only: evaluate only conservatively "
+                        "dirty nodes (P2 prototype)")
     args = p.parse_args(argv)
+    ablate = [int(x) for x in args.ablate_groups.split(",") if x.strip()]
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
                      inline=not args.no_inline, dirty_regs=args.dirty_regs,
                      policy=args.policy, cse_max_ops=args.cse_max_ops,
-                     settle_words=args.settle_chunk)
+                     settle_words=args.settle_chunk,
+                     profile_phases=args.profile_phases,
+                     profile_nodes=args.profile_nodes,
+                     ablate_groups=ablate, gate_nodes=args.gate_nodes)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 

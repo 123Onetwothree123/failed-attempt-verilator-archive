@@ -1,0 +1,1169 @@
+{
+  "baseline": {
+    "A": 25081.912812011098,
+    "groups_checked_per_cycle": 194.7376309501504,
+    "full_wall_iso_s": 6.096262420003768,
+    "prefix_wall_iso_s": 0.867194719001418,
+    "uart_full_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+  },
+  "conservative_gating": {
+    "A_cons": 20619.225259748557,
+    "A_cons_over_A": 0.8220754698531018,
+    "active_op_reduction_pct": 17.792453014689823,
+    "A_changed_ops_only": 3483.287743734619,
+    "mean_nodes_per_entry": 19.02130662935938,
+    "mean_n_eval_per_entry": 14.4761834606135,
+    "mean_n_eval_over_n": 0.7610509489537126,
+    "ops_weighted_eval_ratio": 0.8216955224688058,
+    "full_entry_fraction": 0.6205304970548149,
+    "zero_entry_fraction": 0.0020751043838519337,
+    "unweighted_ratio_deciles_pct": [
+      5.363665717346601,
+      4.511308699041269,
+      4.277986156411682,
+      2.3963786666477613,
+      2.3685853393775327,
+      3.9609623698237635,
+      2.4735301226854154,
+      4.387564012520793,
+      4.994449286263127,
+      3.2125199244005658,
+      62.05304970548149
+    ],
+    "ops_weighted_ratio_deciles_pct": [
+      4.853410818558844,
+      4.611204524977581,
+      4.23774360884534,
+      2.475712869363222,
+      1.8976791453810715,
+      4.354517322881539,
+      2.348700719698353,
+      4.3792882051670965,
+      5.08886841159321,
+      3.4704585468871842,
+      62.282415826646556
+    ]
+  },
+  "group_structure": {
+    "groups": 518,
+    "sum_p_g": 103.66104609167222,
+    "groups_p_g_le_0.01": 92,
+    "groups_p_g_le_0.10": 226,
+    "groups_p_g_le_0.50": 463,
+    "groups_p_g_le_1.00": 510,
+    "mean_ratio_median": 1.0,
+    "groups_ratio_gt_0.9": 362,
+    "groups_ratio_lt_0.5": 45,
+    "groups_ratio_lt_0.25": 18,
+    "topk_coverage": {
+      "10": {
+        "entries": 0.09477154157705417,
+        "ops_eval": 0.12658424603656981
+      },
+      "25": {
+        "entries": 0.2136977876758028,
+        "ops_eval": 0.24937462179321238
+      },
+      "50": {
+        "entries": 0.3705928254242648,
+        "ops_eval": 0.3705290338510742
+      },
+      "100": {
+        "entries": 0.5485507676105547,
+        "ops_eval": 0.54667595623102
+      },
+      "200": {
+        "entries": 0.781661507151867,
+        "ops_eval": 0.7650678736093188
+      }
+    },
+    "mean_run_per_group_median": 1.095565394380762,
+    "max_run_median": 2.0
+  },
+  "node_run_lengths": {
+    "eval_weighted_fraction_run_ge": {
+      "2": 0.9620790113115167,
+      "4": 0.913444847759322,
+      "8": 0.831559391845773,
+      "16": 0.7731950466833059
+    },
+    "node_mean_run_median": 61.05732470008748,
+    "node_mean_run_p25": 2.0,
+    "node_mean_run_p75": 193499.0
+  },
+  "skipped_op_mix": {
+    "total_skipped_node_ops": 6740456667,
+    "per_cycle": 4462.687552262541,
+    "share_of_A_pct": 17.792453014689823,
+    "op_hist": {
+      "slice": 528954703,
+      "eq": 1180714841,
+      "and": 1074090081,
+      "mux": 2142409867,
+      "ne": 18383902,
+      "redand": 42911582,
+      "ge": 2753878,
+      "lt": 11481038,
+      "shl": 26568838,
+      "add": 222593677,
+      "zext": 348938365,
+      "or": 495906965,
+      "not": 441199439,
+      "xor": 2060716,
+      "shr": 724508,
+      "sar": 368874,
+      "concat": 74758101,
+      "replicate": 18981398,
+      "redor": 53057779,
+      "sub": 40845903,
+      "gt": 10166217,
+      "mul": 1465864,
+      "neg": 175428,
+      "le": 944703
+    },
+    "categories": {
+      "cheap": 6422543167,
+      "cmp": 25345836,
+      "shift": 27662220,
+      "arith": 264905444
+    },
+    "by_kind": {
+      "mem_read": 0,
+      "comb": 3921145321,
+      "reg": 2819311346
+    },
+    "by_width_class": {
+      "1": 35349756,
+      "0": 6704626759,
+      "16": 480152
+    },
+    "mem_accesses_skipped_per_cycle": 1.3593372100028933,
+    "top_nodes": [
+      {
+        "id": 1631,
+        "group": 94,
+        "ops": 62,
+        "skipped_evals": 1510405,
+        "evals": 1,
+        "entries": 1510406,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 31,
+          "eq": 31
+        },
+        "skipped_ops": 93645110
+      },
+      {
+        "id": 8982,
+        "group": 506,
+        "ops": 57,
+        "skipped_evals": 1215449,
+        "evals": 294957,
+        "entries": 1510406,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 5,
+          "or": 20,
+          "concat": 4,
+          "and": 12,
+          "not": 12,
+          "zext": 4
+        },
+        "skipped_ops": 69280593
+      },
+      {
+        "id": 1634,
+        "group": 95,
+        "ops": 63,
+        "skipped_evals": 1072603,
+        "evals": 181754,
+        "entries": 1254357,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "and": 1,
+          "eq": 32,
+          "mux": 30
+        },
+        "skipped_ops": 67573989
+      },
+      {
+        "id": 8984,
+        "group": 506,
+        "ops": 52,
+        "skipped_evals": 1215449,
+        "evals": 294957,
+        "entries": 1510406,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 12,
+          "or": 9,
+          "eq": 13,
+          "concat": 3,
+          "and": 5,
+          "ne": 2,
+          "not": 2,
+          "zext": 3,
+          "slice": 3
+        },
+        "skipped_ops": 63203348
+      },
+      {
+        "id": 6433,
+        "group": 419,
+        "ops": 61,
+        "skipped_evals": 988021,
+        "evals": 255917,
+        "entries": 1243938,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 6,
+          "and": 4,
+          "redor": 1,
+          "slice": 1,
+          "gt": 2,
+          "eq": 4,
+          "sub": 8,
+          "add": 6,
+          "zext": 16,
+          "not": 2,
+          "shl": 8,
+          "lt": 2,
+          "concat": 1
+        },
+        "skipped_ops": 60269281
+      },
+      {
+        "id": 266,
+        "group": 431,
+        "ops": 31,
+        "skipped_evals": 1510172,
+        "evals": 234,
+        "entries": 1510406,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 16,
+          "eq": 15
+        },
+        "skipped_ops": 46815332
+      },
+      {
+        "id": 6709,
+        "group": 19,
+        "ops": 41,
+        "skipped_evals": 899406,
+        "evals": 3,
+        "entries": 899409,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 11,
+          "and": 2,
+          "not": 1,
+          "eq": 2,
+          "concat": 1,
+          "slice": 24
+        },
+        "skipped_ops": 36875646
+      },
+      {
+        "id": 6693,
+        "group": 19,
+        "ops": 40,
+        "skipped_evals": 899406,
+        "evals": 3,
+        "entries": 899409,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 10,
+          "eq": 2,
+          "concat": 2,
+          "slice": 26
+        },
+        "skipped_ops": 35976240
+      },
+      {
+        "id": 9070,
+        "group": 60,
+        "ops": 52,
+        "skipped_evals": 652254,
+        "evals": 445897,
+        "entries": 1098151,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 5,
+          "or": 13,
+          "and": 24,
+          "not": 9,
+          "concat": 1
+        },
+        "skipped_ops": 33917208
+      },
+      {
+        "id": 1678,
+        "group": 498,
+        "ops": 31,
+        "skipped_evals": 1041732,
+        "evals": 78131,
+        "entries": 1119863,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 16,
+          "eq": 15
+        },
+        "skipped_ops": 32293692
+      },
+      {
+        "id": 9050,
+        "group": 509,
+        "ops": 27,
+        "skipped_evals": 1174792,
+        "evals": 9555,
+        "entries": 1184347,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 4,
+          "and": 18,
+          "or": 1,
+          "not": 2,
+          "sub": 2
+        },
+        "skipped_ops": 31719384
+      },
+      {
+        "id": 9142,
+        "group": 510,
+        "ops": 44,
+        "skipped_evals": 720701,
+        "evals": 284973,
+        "entries": 1005674,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 8,
+          "and": 17,
+          "redor": 1,
+          "not": 13,
+          "or": 4,
+          "eq": 1
+        },
+        "skipped_ops": 31710844
+      },
+      {
+        "id": 1757,
+        "group": 19,
+        "ops": 64,
+        "skipped_evals": 475721,
+        "evals": 423688,
+        "entries": 899409,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "and": 7,
+          "mux": 5,
+          "eq": 20,
+          "concat": 3,
+          "slice": 8,
+          "not": 6,
+          "or": 9,
+          "redor": 1,
+          "ne": 2,
+          "replicate": 2,
+          "redand": 1
+        },
+        "skipped_ops": 30446144
+      },
+      {
+        "id": 9204,
+        "group": 510,
+        "ops": 39,
+        "skipped_evals": 720701,
+        "evals": 284973,
+        "entries": 1005674,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 8,
+          "and": 20,
+          "redor": 1,
+          "not": 6,
+          "redand": 2,
+          "or": 1,
+          "eq": 1
+        },
+        "skipped_ops": 28107339
+      },
+      {
+        "id": 9149,
+        "group": 510,
+        "ops": 38,
+        "skipped_evals": 720701,
+        "evals": 284973,
+        "entries": 1005674,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 10,
+          "and": 17,
+          "redor": 1,
+          "not": 3,
+          "or": 6,
+          "eq": 1
+        },
+        "skipped_ops": 27386638
+      },
+      {
+        "id": 9205,
+        "group": 510,
+        "ops": 38,
+        "skipped_evals": 720701,
+        "evals": 284973,
+        "entries": 1005674,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 17,
+          "and": 10,
+          "redand": 3,
+          "redor": 1,
+          "concat": 2,
+          "not": 2,
+          "eq": 2,
+          "or": 1
+        },
+        "skipped_ops": 27386638
+      },
+      {
+        "id": 737,
+        "group": 16,
+        "ops": 63,
+        "skipped_evals": 430291,
+        "evals": 450415,
+        "entries": 880706,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "and": 1,
+          "mux": 30,
+          "eq": 31,
+          "slice": 1
+        },
+        "skipped_ops": 27108333
+      },
+      {
+        "id": 1574,
+        "group": 91,
+        "ops": 61,
+        "skipped_evals": 414829,
+        "evals": 77334,
+        "entries": 492163,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 14,
+          "and": 15,
+          "eq": 30,
+          "concat": 1,
+          "not": 1
+        },
+        "skipped_ops": 25304569
+      },
+      {
+        "id": 6463,
+        "group": 97,
+        "ops": 59,
+        "skipped_evals": 426226,
+        "evals": 607999,
+        "entries": 1034225,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 6,
+          "and": 5,
+          "redor": 1,
+          "slice": 2,
+          "gt": 3,
+          "eq": 5,
+          "sub": 8,
+          "add": 6,
+          "zext": 13,
+          "not": 3,
+          "shl": 5,
+          "lt": 1,
+          "concat": 1
+        },
+        "skipped_ops": 25147334
+      },
+      {
+        "id": 6716,
+        "group": 431,
+        "ops": 17,
+        "skipped_evals": 1464523,
+        "evals": 45883,
+        "entries": 1510406,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 7,
+          "not": 1,
+          "or": 2,
+          "and": 2,
+          "eq": 4,
+          "gt": 1
+        },
+        "skipped_ops": 24896891
+      },
+      {
+        "id": 7503,
+        "group": 462,
+        "ops": 62,
+        "skipped_evals": 395173,
+        "evals": 648547,
+        "entries": 1043720,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 36,
+          "eq": 5,
+          "or": 5,
+          "and": 10,
+          "not": 4,
+          "redor": 1,
+          "concat": 1
+        },
+        "skipped_ops": 24500726
+      },
+      {
+        "id": 772,
+        "group": 55,
+        "ops": 62,
+        "skipped_evals": 390736,
+        "evals": 336493,
+        "entries": 727229,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 31,
+          "eq": 31
+        },
+        "skipped_ops": 24225632
+      },
+      {
+        "id": 8742,
+        "group": 498,
+        "ops": 25,
+        "skipped_evals": 964019,
+        "evals": 155844,
+        "entries": 1119863,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 8,
+          "or": 4,
+          "not": 3,
+          "and": 6,
+          "add": 3,
+          "eq": 1
+        },
+        "skipped_ops": 24100475
+      },
+      {
+        "id": 9213,
+        "group": 514,
+        "ops": 48,
+        "skipped_evals": 499411,
+        "evals": 79599,
+        "entries": 579010,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 13,
+          "eq": 7,
+          "slice": 10,
+          "zext": 3,
+          "concat": 3,
+          "replicate": 1,
+          "and": 3,
+          "redor": 5,
+          "not": 3
+        },
+        "skipped_ops": 23971728
+      },
+      {
+        "id": 1756,
+        "group": 19,
+        "ops": 49,
+        "skipped_evals": 475721,
+        "evals": 423688,
+        "entries": 899409,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "and": 4,
+          "not": 6,
+          "or": 13,
+          "eq": 19,
+          "mux": 3,
+          "redor": 3,
+          "redand": 1
+        },
+        "skipped_ops": 23310329
+      },
+      {
+        "id": 7383,
+        "group": 460,
+        "ops": 37,
+        "skipped_evals": 622729,
+        "evals": 374761,
+        "entries": 997490,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 17,
+          "not": 7,
+          "or": 6,
+          "eq": 3,
+          "concat": 1,
+          "replicate": 1,
+          "slice": 1,
+          "and": 1
+        },
+        "skipped_ops": 23040973
+      },
+      {
+        "id": 7544,
+        "group": 52,
+        "ops": 21,
+        "skipped_evals": 1047268,
+        "evals": 222950,
+        "entries": 1270218,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 5,
+          "and": 4,
+          "not": 3,
+          "or": 3,
+          "redor": 1,
+          "eq": 1,
+          "ne": 1,
+          "zext": 1,
+          "sub": 2
+        },
+        "skipped_ops": 21992628
+      },
+      {
+        "id": 8830,
+        "group": 102,
+        "ops": 26,
+        "skipped_evals": 845279,
+        "evals": 507128,
+        "entries": 1352407,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 9,
+          "redor": 1,
+          "eq": 4,
+          "and": 7,
+          "or": 3,
+          "not": 2
+        },
+        "skipped_ops": 21977254
+      },
+      {
+        "id": 1657,
+        "group": 95,
+        "ops": 18,
+        "skipped_evals": 1208475,
+        "evals": 45882,
+        "entries": 1254357,
+        "kind": "comb",
+        "width_class": 0,
+        "op_hist": {
+          "eq": 1,
+          "slice": 3,
+          "sub": 2,
+          "add": 1,
+          "zext": 4,
+          "mux": 1,
+          "and": 2,
+          "redor": 2,
+          "shl": 2
+        },
+        "skipped_ops": 21752550
+      },
+      {
+        "id": 8752,
+        "group": 498,
+        "ops": 32,
+        "skipped_evals": 664788,
+        "evals": 455075,
+        "entries": 1119863,
+        "kind": "reg",
+        "width_class": 0,
+        "op_hist": {
+          "mux": 13,
+          "not": 6,
+          "eq": 1,
+          "or": 6,
+          "add": 4,
+          "and": 1,
+          "redand": 1
+        },
+        "skipped_ops": 21273216
+      }
+    ]
+  },
+  "phase_split": {
+    "pre_pct": 1.7813471447415326,
+    "commit_pct": 9.363687305919045,
+    "post_pct": 88.85496554933943,
+    "pre_ticks": 333648307,
+    "commit_ticks": 1753829076,
+    "post_ticks": 16642634150,
+    "instrumented_wall_iso_s": 6.184513360996789,
+    "baseline_wall_iso_s": 6.096262420003768,
+    "overhead_pct": 1.447623722749225,
+    "chunks": [
+      {
+        "chunk": 0,
+        "groups": 32,
+        "nodes": 644,
+        "ops": 6944,
+        "entries": 21293157,
+        "pre_ticks": 955182,
+        "post_ticks": 20974814,
+        "post_share": 0.15086747155829835
+      },
+      {
+        "chunk": 1,
+        "groups": 32,
+        "nodes": 586,
+        "ops": 6801,
+        "entries": 20117241,
+        "pre_ticks": 1013872,
+        "post_ticks": 19843770,
+        "post_share": 0.1427321074734877
+      },
+      {
+        "chunk": 2,
+        "groups": 32,
+        "nodes": 784,
+        "ops": 6534,
+        "entries": 3256967,
+        "pre_ticks": 782235,
+        "post_ticks": 3242264,
+        "post_share": 0.023320930130989227
+      },
+      {
+        "chunk": 3,
+        "groups": 32,
+        "nodes": 562,
+        "ops": 8228,
+        "entries": 12842604,
+        "pre_ticks": 779710,
+        "post_ticks": 12489416,
+        "post_share": 0.089833769832703
+      },
+      {
+        "chunk": 4,
+        "groups": 32,
+        "nodes": 667,
+        "ops": 8825,
+        "entries": 8909138,
+        "pre_ticks": 616900,
+        "post_ticks": 8110148,
+        "post_share": 0.058334606577373715
+      },
+      {
+        "chunk": 5,
+        "groups": 32,
+        "nodes": 519,
+        "ops": 8106,
+        "entries": 10622739,
+        "pre_ticks": 825560,
+        "post_ticks": 5022732,
+        "post_share": 0.036127465881459306
+      },
+      {
+        "chunk": 6,
+        "groups": 32,
+        "nodes": 563,
+        "ops": 9214,
+        "entries": 9170804,
+        "pre_ticks": 731740,
+        "post_ticks": 4552470,
+        "post_share": 0.03274496919233737
+      },
+      {
+        "chunk": 7,
+        "groups": 32,
+        "nodes": 492,
+        "ops": 8298,
+        "entries": 5753327,
+        "pre_ticks": 656936,
+        "post_ticks": 2901163,
+        "post_share": 0.020867461632245586
+      },
+      {
+        "chunk": 8,
+        "groups": 32,
+        "nodes": 470,
+        "ops": 8854,
+        "entries": 6028056,
+        "pre_ticks": 679680,
+        "post_ticks": 3459344,
+        "post_share": 0.024882341389552733
+      },
+      {
+        "chunk": 9,
+        "groups": 32,
+        "nodes": 306,
+        "ops": 7740,
+        "entries": 3471209,
+        "pre_ticks": 684140,
+        "post_ticks": 1725060,
+        "post_share": 0.012407997538684165
+      },
+      {
+        "chunk": 10,
+        "groups": 32,
+        "nodes": 361,
+        "ops": 9206,
+        "entries": 4855219,
+        "pre_ticks": 671000,
+        "post_ticks": 3046852,
+        "post_share": 0.02191537228660738
+      },
+      {
+        "chunk": 11,
+        "groups": 32,
+        "nodes": 357,
+        "ops": 9186,
+        "entries": 4955667,
+        "pre_ticks": 793148,
+        "post_ticks": 3319896,
+        "post_share": 0.023879320949235044
+      },
+      {
+        "chunk": 12,
+        "groups": 32,
+        "nodes": 431,
+        "ops": 9752,
+        "entries": 5714961,
+        "pre_ticks": 927320,
+        "post_ticks": 6170146,
+        "post_share": 0.044380575969138435
+      },
+      {
+        "chunk": 13,
+        "groups": 32,
+        "nodes": 714,
+        "ops": 6526,
+        "entries": 20506876,
+        "pre_ticks": 1237932,
+        "post_ticks": 21358902,
+        "post_share": 0.1536301366010436
+      },
+      {
+        "chunk": 14,
+        "groups": 32,
+        "nodes": 822,
+        "ops": 5454,
+        "entries": 7163713,
+        "pre_ticks": 1019238,
+        "post_ticks": 9303721,
+        "post_share": 0.06691972874485767
+      },
+      {
+        "chunk": 15,
+        "groups": 32,
+        "nodes": 811,
+        "ops": 5647,
+        "entries": 10242513,
+        "pre_ticks": 826794,
+        "post_ticks": 10827886,
+        "post_share": 0.07788273036135133
+      },
+      {
+        "chunk": 16,
+        "groups": 6,
+        "nodes": 145,
+        "ops": 1221,
+        "entries": 1665764,
+        "pre_ticks": 315896,
+        "post_ticks": 2679490,
+        "post_share": 0.01927301388063536
+      }
+    ]
+  },
+  "cost_model": {
+    "group_cap_fit": {
+      "three_param": {
+        "c0_ns": 1866.0526012604664,
+        "c_op_ns": 0.08876288458505546,
+        "c_chk_ns": 2.6586234151136092,
+        "corr_A_G": -0.9728093391096141
+      },
+      "no_c0": {
+        "c_op_ns": 0.1577090729417218,
+        "c_chk_ns": 4.41361004773146
+      },
+      "points": {
+        "g64": {
+          "wall_ns_per_cycle": 4546.3564099918585,
+          "A": 13496.248475,
+          "G_checked": 558.62636
+        },
+        "g128": {
+          "wall_ns_per_cycle": 4302.967260009609,
+          "A": 17044.817835,
+          "G_checked": 352.27919
+        },
+        "g192": {
+          "wall_ns_per_cycle": 4286.016900005052,
+          "A": 19693.73697,
+          "G_checked": 252.4527
+        },
+        "g256": {
+          "wall_ns_per_cycle": 4487.717724987306,
+          "A": 21909.72456,
+          "G_checked": 221.821105
+        },
+        "g320": {
+          "wall_ns_per_cycle": 4335.97359500709,
+          "A": 23064.798015,
+          "G_checked": 186.20321
+        }
+      }
+    },
+    "micro": {
+      "random": {
+        "0.00": {
+          "empty": 0.579837,
+          "all": 20.267509,
+          "if": 1.352036,
+          "while": 0.773738
+        },
+        "0.10": {
+          "empty": 0.57988,
+          "all": 20.122526,
+          "if": 14.06324,
+          "while": 13.230339
+        },
+        "0.20": {
+          "empty": 0.580096,
+          "all": 20.307915,
+          "if": 22.082502,
+          "while": 22.787132
+        },
+        "0.30": {
+          "empty": 0.579948,
+          "all": 20.418386,
+          "if": 29.977119,
+          "while": 30.963359
+        },
+        "0.40": {
+          "empty": 0.580002,
+          "all": 22.043472,
+          "if": 37.613917,
+          "while": 37.410851
+        },
+        "0.50": {
+          "empty": 0.580727,
+          "all": 20.200963,
+          "if": 42.191706,
+          "while": 40.326777
+        },
+        "0.60": {
+          "empty": 0.579961,
+          "all": 20.232567,
+          "if": 39.868439,
+          "while": 40.528097
+        },
+        "0.70": {
+          "empty": 0.579997,
+          "all": 19.987686,
+          "if": 34.338664,
+          "while": 38.297452
+        },
+        "0.80": {
+          "empty": 0.580017,
+          "all": 20.168582,
+          "if": 28.550296,
+          "while": 35.388031
+        },
+        "0.90": {
+          "empty": 0.580869,
+          "all": 20.112511,
+          "if": 24.423365,
+          "while": 31.110992
+        },
+        "1.00": {
+          "empty": 0.591306,
+          "all": 20.155024,
+          "if": 20.278292,
+          "while": 24.196434
+        }
+      },
+      "burst8": {
+        "0.00": {
+          "empty": 0.581233,
+          "all": 20.608309,
+          "if": 1.351964,
+          "while": 0.774178
+        },
+        "0.10": {
+          "empty": 0.580472,
+          "all": 20.599922,
+          "if": 4.531481,
+          "while": 5.423734
+        },
+        "0.20": {
+          "empty": 0.595538,
+          "all": 20.148717,
+          "if": 6.578723,
+          "while": 10.098147
+        },
+        "0.30": {
+          "empty": 0.579933,
+          "all": 19.989118,
+          "if": 8.345131,
+          "while": 13.869677
+        },
+        "0.40": {
+          "empty": 0.580343,
+          "all": 20.292722,
+          "if": 10.610344,
+          "while": 17.09581
+        },
+        "0.50": {
+          "empty": 0.580068,
+          "all": 20.552948,
+          "if": 15.301582,
+          "while": 19.30781
+        },
+        "0.60": {
+          "empty": 0.580025,
+          "all": 20.139735,
+          "if": 15.97362,
+          "while": 21.804644
+        },
+        "0.70": {
+          "empty": 0.582667,
+          "all": 20.144953,
+          "if": 15.24365,
+          "while": 23.341723
+        },
+        "0.80": {
+          "empty": 0.580063,
+          "all": 20.128693,
+          "if": 16.886007,
+          "while": 24.643008
+        },
+        "0.90": {
+          "empty": 0.579931,
+          "all": 20.308612,
+          "if": 18.794533,
+          "while": 25.417071
+        },
+        "1.00": {
+          "empty": 0.580093,
+          "all": 19.950839,
+          "if": 20.161438,
+          "while": 24.332802
+        }
+      }
+    },
+    "micro_derived": {
+      "burst8_p0.5": {
+        "c_test_ns": 0.26305966666666664,
+        "c_disp_ns": 0.9712557777777777,
+        "if_ns": 15.301582,
+        "while_ns": 19.30781,
+        "ungated_ns": 20.552948
+      },
+      "burst8_p1.0": {
+        "c_test_ns": 0.011699944444444554,
+        "c_disp_ns": 0.24344238888888903,
+        "if_ns": 20.161438,
+        "while_ns": 24.332802,
+        "ungated_ns": 19.950839
+      },
+      "random_p0.5": {
+        "c_test_ns": 1.7667145,
+        "c_disp_ns": 3.326214666666666,
+        "if_ns": 42.191706,
+        "while_ns": 40.326777,
+        "ungated_ns": 20.200963
+      },
+      "random_p1.0": {
+        "c_test_ns": 0.006848222222222194,
+        "c_disp_ns": 0.22452277777777774,
+        "if_ns": 20.278292,
+        "while_ns": 24.196434,
+        "ungated_ns": 20.155024
+      }
+    },
+    "ablation_hot_groups": {
+      "skip8e": {
+        "wall": 0.23455329100397648,
+        "ratio_vs_base": 0.2732041809698013,
+        "A": 5128.62545
+      },
+      "skip16e": {
+        "wall": 0.18542119699850446,
+        "ratio_vs_base": 0.21597584942672055,
+        "A": 4038.42887
+      },
+      "skip8w": {
+        "wall": 0.06511256599333137,
+        "ratio_vs_base": 0.07584214737259282,
+        "A": 14.669745
+      }
+    },
+    "ablation_zero_out_edges": {
+      "z8": {
+        "wall": 0.07244586500019068,
+        "ratio_vs_base": 0.08378498320297399,
+        "A": 527.507645
+      },
+      "z32": {
+        "wall": 0.07195629100169754,
+        "ratio_vs_base": 0.08321878181604524,
+        "A": 527.460145
+      },
+      "z76": {
+        "wall": 0.07048933500482235,
+        "ratio_vs_base": 0.08152222006531777,
+        "A": 527.40099
+      }
+    }
+  },
+  "gated_prototype": {
+    "note": "measurement-only --gate-nodes (ordered if, closed seeds)",
+    "prefix_wall_s": 1.40903051100031,
+    "prefix_ratio_vs_base": 1.62481445069548,
+    "full_wall_s": 11.016861420001078,
+    "full_ratio_vs_base": 1.8071501292088847,
+    "full_wall_delta_pct": 80.71501292088847,
+    "uart_prefix_ok": true,
+    "uart_full_ok": true
+  },
+  "go_no_go": {
+    "active_op_reduction_pct": 17.792453014689823,
+    "gate_20pct_pass": false,
+    "measured_gated_wall_delta_pct": 80.71501292088847,
+    "verdict": "NO-GO"
+  }
+}
