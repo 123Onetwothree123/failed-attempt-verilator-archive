@@ -1,0 +1,160 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "baseline": {
+    "tag": "r0-baseline-a0",
+    "binary": "out/p6/base-p7/clang-o3/npc",
+    "wall_s": 3.8899845909982105,
+    "cpu_s": 3.887103,
+    "ratio": 1.0007413209781708,
+    "rss_kib": 136084,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r0-candidate-a0",
+    "binary": "out/p6/base-p7/gcc-pgo/npc",
+    "wall_s": 2.985507729004894,
+    "cpu_s": 2.985023,
+    "ratio": 1.000162387025123,
+    "rss_kib": 136520,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "baseline": {
+    "tag": "r1-baseline-a0",
+    "binary": "out/p6/base-p7/clang-o3/npc",
+    "wall_s": 3.90151116099878,
+    "cpu_s": 3.8988449999999997,
+    "ratio": 1.0006838335452628,
+    "rss_kib": 135840,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r1-candidate-a0",
+    "binary": "out/p6/base-p7/gcc-pgo/npc",
+    "wall_s": 2.9758387169931666,
+    "cpu_s": 2.975247,
+    "ratio": 1.0001988799562411,
+    "rss_kib": 136392,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "baseline": {
+    "tag": "r2-baseline-a0",
+    "binary": "out/p6/base-p7/clang-o3/npc",
+    "wall_s": 3.8741466620049323,
+    "cpu_s": 3.871144,
+    "ratio": 1.0007756523665696,
+    "rss_kib": 136084,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r2-candidate-a0",
+    "binary": "out/p6/base-p7/gcc-pgo/npc",
+    "wall_s": 3.0026717000000644,
+    "cpu_s": 3.0021679999999997,
+    "ratio": 1.00016777875191,
+    "rss_kib": 136520,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 3,
+   "baseline": {
+    "tag": "r3-baseline-a0",
+    "binary": "out/p6/base-p7/clang-o3/npc",
+    "wall_s": 3.87469427799806,
+    "cpu_s": 3.8741269999999997,
+    "ratio": 1.000146427310736,
+    "rss_kib": 136088,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r3-candidate-a0",
+    "binary": "out/p6/base-p7/gcc-pgo/npc",
+    "wall_s": 2.972119065998413,
+    "cpu_s": 2.9715529999999997,
+    "ratio": 1.000190495003257,
+    "rss_kib": 136520,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 4,
+   "baseline": {
+    "tag": "r4-baseline-a0",
+    "binary": "out/p6/base-p7/clang-o3/npc",
+    "wall_s": 3.8928482569972402,
+    "cpu_s": 3.8918869999999997,
+    "ratio": 1.000246989955577,
+    "rss_kib": 136076,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r4-candidate-a0",
+    "binary": "out/p6/base-p7/gcc-pgo/npc",
+    "wall_s": 2.9687634969959618,
+    "cpu_s": 2.968263,
+    "ratio": 1.0001686161219414,
+    "rss_kib": 136460,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "10",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "baseline": {
+  "median_s": 3.8899845909982105,
+  "min_s": 3.8741466620049323,
+  "max_s": 3.90151116099878,
+  "rss_kib": 136088,
+  "all_ok": true,
+  "isolated": true
+ },
+ "candidate": {
+  "median_s": 2.9758387169931666,
+  "min_s": 2.9687634969959618,
+  "max_s": 3.0026717000000644,
+  "rss_kib": 136520,
+  "all_ok": true,
+  "isolated": true
+ },
+ "speedup_median": 1.3036807045603498,
+ "gain_pct": 23.49998702104022,
+ "status": "PASS"
+}
