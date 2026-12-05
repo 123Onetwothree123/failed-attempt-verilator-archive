@@ -1070,3 +1070,79 @@ Created file successfully: tests/diff/cases/pipeline.json
 [0m← [0mWrite tests/diff/cases/dormant_branch.json
 Created file successfully: tests/diff/cases/dormant_branch.json
 > general · deepseek-v4.1-flash
+Now the reference IR interpreter:
+[0m← [0mWrite tests/diff/irs.py
+Created file successfully: tests/diff/irs.py
+> general · deepseek-v4.1-flash
+[0m$ [0mcd /home/abc/gsim-sv-proto-g4 && python3 tests/diff/make_fixtures.py && ls -la tests/diff/fixtures/
+Traceback (most recent call last):
+  File "/home/abc/gsim-sv-proto-g4/tests/diff/make_fixtures.py", line 466, in <module>
+    sys.exit(main(sys.argv))
+             ~~~~^^^^^^^^^^
+  File "/home/abc/gsim-sv-proto-g4/tests/diff/make_fixtures.py", line 455, in main
+    CASES[name](builder)
+    ~~~~~~~~~~~^^^^^^^^^
+  File "/home/abc/gsim-sv-proto-g4/tests/diff/make_fixtures.py", line 243, in case_arith_signed
+    v = io_vars(
+        b,
+    ...<15 lines>...
+        ],
+    )
+TypeError: io_vars() missing 1 required keyword-only argument: 'reg_outputs'
+> general · deepseek-v4.1-flash
+[0m← [0mEdit tests/diff/make_fixtures.py
+Index: tests/diff/make_fixtures.py
+===================================================================
+--- tests/diff/make_fixtures.py
++++ tests/diff/make_fixtures.py
+@@ -105,9 +105,9 @@
+             "stats": self.stats,
+         }
+ 
+ 
+-def io_vars(b, *, data_inputs, output_widths, reg_outputs, extra_vars=()):
++def io_vars(b, *, data_inputs, output_widths):
+     """Create clock/reset, data inputs and outputs; return their ids."""
+     ids = {}
+     ids["clock"] = b.var("clock", 1, kind="input", top=True, direction="input")
+     ids["reset"] = b.var("reset", 1, kind="input", top=True, direction="input")
+
+> general · deepseek-v4.1-flash
+[0m← [0mEdit tests/diff/make_fixtures.py
+Index: tests/diff/make_fixtures.py
+===================================================================
+--- tests/diff/make_fixtures.py
++++ tests/diff/make_fixtures.py
+@@ -133,9 +133,8 @@
+             ("r", 8, False, True),
+             ("s", 8, False, True),
+             ("y", 8, False, False),
+         ],
+-        reg_outputs=None,
+     )
+     va = b.read(v["a"])
+     vb = b.read(v["b"])
+     vrst = b.read(v["reset"])
+
+> general · deepseek-v4.1-flash
+[0m$ [0mcd /home/abc/gsim-sv-proto-g4 && python3 tests/diff/make_fixtures.py && ls -la tests/diff/fixtures/
+wrote /home/abc/gsim-sv-proto-g4/tests/diff/fixtures/arith_signed.ir.json
+wrote /home/abc/gsim-sv-proto-g4/tests/diff/fixtures/blocking_nba.ir.json
+wrote /home/abc/gsim-sv-proto-g4/tests/diff/fixtures/concat_slice.ir.json
+wrote /home/abc/gsim-sv-proto-g4/tests/diff/fixtures/dormant_branch.ir.json
+wrote /home/abc/gsim-sv-proto-g4/tests/diff/fixtures/if_case.ir.json
+wrote /home/abc/gsim-sv-proto-g4/tests/diff/fixtures/mem_rw.ir.json
+wrote /home/abc/gsim-sv-proto-g4/tests/diff/fixtures/pipeline.ir.json
+wrote /home/abc/gsim-sv-proto-g4/tests/diff/fixtures/reset_mux.ir.json
+total 60
+drwxr-xr-x 2 abc abc 4096 Dec  5 14:50 .
+drwxr-xr-x 4 abc abc 4096 Dec  5 14:50 ..
+-rw-r--r-- 1 abc abc 6171 Dec  5 14:50 arith_signed.ir.json
+-rw-r--r-- 1 abc abc 4295 Dec  5 14:50 blocking_nba.ir.json
+-rw-r--r-- 1 abc abc 5226 Dec  5 14:50 concat_slice.ir.json
+-rw-r--r-- 1 abc abc 3425 Dec  5 14:50 dormant_branch.ir.json
+-rw-r--r-- 1 abc abc 6544 Dec  5 14:50 if_case.ir.json
+-rw-r--r-- 1 abc abc 3374 Dec  5 14:50 mem_rw.ir.json
+-rw-r--r-- 1 abc abc 4941 Dec  5 14:50 pipeline.ir.json
+-rw-r--r-- 1 abc abc 3721 Dec  5 14:50 reset_mux.ir.json
+> general · deepseek-v4.1-flash

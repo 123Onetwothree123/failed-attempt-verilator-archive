@@ -4390,3 +4390,60 @@ stmtsp:
 > general · deepseek-v4-pro
 [0m→ [0mRead /home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp 
 > general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991 && sed -n '102230,102245p' riscv32e_npc_SimTop.sv 2>/dev/null || grep -rn "80000002" *.sv | head
+`else  // PRINTF_COND
+    `define PRINTF_COND_ 1
+  `endif // PRINTF_COND
+`endif // not def PRINTF_COND_
+module UART16550_Verification();	// /home/abc/ysyx-workbench/npc/src/Common/UART16550.scala:141:40
+  `ifndef SYNTHESIS	// /home/abc/ysyx-workbench/npc/src/Common/UART16550.scala:141:40
+    always @(posedge UART16550.clock) begin	// /home/abc/ysyx-workbench/npc/src/Common/UART16550.scala:12:7, :141:40
+      if ((`PRINTF_COND_) & UART16550.io_WriteEnable & UART16550._thrWrite_T
+          & ~UART16550._thrWrite_T_2 & UART16550.io_printEnable & ~UART16550.reset)	// /home/abc/ysyx-workbench/npc/src/Common/UART16550.scala:12:7, :30:14, :63:{44,59}, :135:28, :136:20, :141:{32,40}
+        $fwrite(32'h80000002, "%c", UART16550.io_wrData);	// /home/abc/ysyx-workbench/npc/src/Common/UART16550.scala:30:14, :141:40
+    end // always @(posedge)
+  `endif // not def SYNTHESIS
+endmodule
+
+
+// ----- 8< ----- FILE "verification/layers-UART16550-Verification.sv" ----- 8< -----
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json, re
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+names = set()
+widths = set()
+def rec(node):
+    if isinstance(node, dict):
+        if node.get('type')=='CONST':
+            n = node.get('name')
+            names.add(n)
+        for k,v in node.items():
+            if k in ('dtypep','varp','modp','modVarp','typep','refDTypep','childDTypep'): continue
+            rec(v)
+    elif isinstance(node, list):
+        for x in node: rec(x)
+for m in d['modulesp']: rec(m)
+print('num distinct const names:', len(names))
+# classify by pattern
+import collections
+pats = collections.Counter()
+for n in names:
+    # e.g. 64'h0, 32'sh0, 64'bx, 7'h40, 1'b1, 32'sd1, 8'hff, -...
+    m = re.match(r'^-?(\d+)\'([sdbo]*h?[sdbo]?)(.*)$', n)
+    if m:
+        pats[m.group(2)]+=1
+    else:
+        pats['OTHER:'+n]+=1
+for p,c in pats.most_common(40):
+    print(c, p)
+"
+num distinct const names: 714
+619 h
+42 sh
+42 hb
+5 hd
+4 b
+1 shb
+1 shd
