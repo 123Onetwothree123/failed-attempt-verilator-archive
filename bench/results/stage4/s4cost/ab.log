@@ -1,0 +1,18 @@
+round 0 base 6.103 (1.01) cand 6.117 (1.00) speedup 0.998
+round 1 base 6.104 (1.00) cand 6.109 (1.00) speedup 0.999
+round 2 base 6.110 (1.00) cand 6.119 (1.00) speedup 0.998
+{
+ "baseline_median": 6.104303868996794,
+ "candidate_median": 6.117168546996254,
+ "speedup_median": 0.9984489176284645,
+ "baseline_minmax": [
+  6.103435065997473,
+  6.109615765999479
+ ],
+ "candidate_minmax": [
+  6.108851683995454,
+  6.11910700500448
+ ],
+ "all_ok": true,
+ "isolated": true
+}

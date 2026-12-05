@@ -266,6 +266,10 @@ contribute one leaf and zero op count).
 - `cost`: inline a multi-use op when `uses(v) <= 8` and
   `(uses(v) - 1) * size(v) <= 6` (defaults; the budget is recorded in
   `stats.params`).
+- `expcost`: as `cost`, but `size(v)` is the sum of per-op-class weights
+  (compare 2, add/sub/shift 4, mul 8, div/mod 16, other 1), with budget
+  `--expcost-budget` (default 6) and `--expcost-scale` (default 1). Opt-in;
+  default `cost` output is unchanged.
 
 Dead pure ops (`uses == 0`) are materialized so every v1 op is accounted for.
 `--extract` forces additional pure ops to become nodes.

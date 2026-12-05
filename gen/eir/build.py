@@ -27,7 +27,7 @@ CHEAP_OPS = frozenset((
     "logand", "logor", "mux", "concat", "add", "sub",
 ))
 
-POLICIES = ("none", "cheap", "cost")
+POLICIES = ("none", "cheap", "cost", "expcost")
 
 DEFAULT_PARAMS = {
     "cheap_max_fanout": 3,
@@ -35,6 +35,18 @@ DEFAULT_PARAMS = {
     "cost_budget": 6,
     "cost_max_fanout": 8,
 }
+
+EXPCOST_BUDGET = 6
+EXPCOST_WEIGHTS = {
+    "lt": 2, "le": 2, "gt": 2, "ge": 2, "ne": 2,
+    "add": 4, "sub": 4, "shl": 4, "shr": 4, "sar": 4,
+    "mul": 8, "div": 16, "mod": 16,
+}
+
+
+def op_weight(op):
+    """Return the expcost recomputation weight of a primitive op."""
+    return EXPCOST_WEIGHTS.get(op, 1)
 
 
 def is_pure(op):
@@ -73,7 +85,7 @@ def _parse_extract(text):
     return out
 
 
-def _policy_decision(policy, op, uses, size, params):
+def _policy_decision(policy, op, uses, size, weighted, params):
     if uses <= 1:
         return True
     if policy == "none":
@@ -88,6 +100,8 @@ def _policy_decision(policy, op, uses, size, params):
         return False
     if size > params["max_expr_ops"]:
         return False
+    if policy == "expcost":
+        return (uses - 1) * weighted <= params["expcost_budget"]
     return (uses - 1) * size <= params["cost_budget"]
 
 
@@ -222,6 +236,9 @@ def build(ir_or_doc, policy="cost", max_expr_ops=64, extract=None,
     if params:
         settings.update(params)
         settings["max_expr_ops"] = max_expr_ops
+    if policy == "expcost":
+        settings.setdefault("expcost_budget", EXPCOST_BUDGET)
+        settings.setdefault("expcost_scale", 1)
 
     ops = ir.ops
     by_id = ir.op_by_id
@@ -262,22 +279,30 @@ def build(ir_or_doc, policy="cost", max_expr_ops=64, extract=None,
 
     materialized = set(forced)
     inline_size = {}
+    inline_weight = {}
     cap_promoted = set()
 
+    scale = settings.get("expcost_scale", 1)
     for op in sorted(ops, key=lambda item: item.id):
         if not is_pure(op):
             continue
         contributions = {}
+        weight_contributions = {}
         size = 1
+        weighted = 1 + (op_weight(op.op) - 1) * scale
         for arg in op.args:
             arg_op = by_id[arg]
             if is_pure(arg_op) and arg not in materialized:
                 contrib = inline_size.get(arg, 0)
                 contributions[arg] = contributions.get(arg, 0) + contrib
                 size += contrib
+                weight_contrib = inline_weight.get(arg, 0)
+                weight_contributions[arg] = \
+                    weight_contributions.get(arg, 0) + weight_contrib
+                weighted += weight_contrib
         if op.id not in materialized:
             if not _policy_decision(policy, op, uses.get(op.id, 0), size,
-                                    settings):
+                                    weighted, settings):
                 materialized.add(op.id)
         while size > max_expr_ops:
             best_arg = None
@@ -295,7 +320,10 @@ def build(ir_or_doc, policy="cost", max_expr_ops=64, extract=None,
             cap_promoted.add(best_arg)
             size -= contributions[best_arg]
             contributions[best_arg] = 0
+            weighted -= weight_contributions[best_arg]
+            weight_contributions[best_arg] = 0
         inline_size[op.id] = size
+        inline_weight[op.id] = weighted
 
     nodes, node_of_var, node_of_op, root_op = _assign_nodes(
         ir, materialized, driver_vars_of_op)
@@ -476,6 +504,8 @@ def main(argv=None):
     parser.add_argument("--extract", default="")
     parser.add_argument("--cost-budget", type=int)
     parser.add_argument("--cost-max-fanout", type=int)
+    parser.add_argument("--expcost-budget", type=int)
+    parser.add_argument("--expcost-scale", type=int)
     parser.add_argument("--cheap-max-fanout", type=int)
     parser.add_argument("--cheap-max-size", type=int)
     parser.add_argument("--quiet", action="store_true")
@@ -486,6 +516,10 @@ def main(argv=None):
         params["cost_budget"] = args.cost_budget
     if args.cost_max_fanout is not None:
         params["cost_max_fanout"] = args.cost_max_fanout
+    if args.expcost_budget is not None:
+        params["expcost_budget"] = args.expcost_budget
+    if args.expcost_scale is not None:
+        params["expcost_scale"] = args.expcost_scale
     if args.cheap_max_fanout is not None:
         params["cheap_max_fanout"] = args.cheap_max_fanout
     if args.cheap_max_size is not None:

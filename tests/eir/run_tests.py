@@ -246,7 +246,7 @@ def _fixture_case(path, args):
     name = os.path.basename(path)[:-len(".ir.json")]
     doc = build.load_v1(path)
     failures = []
-    for policy in ("none", "cheap", "cost"):
+    for policy in ("none", "cheap", "cost", "expcost"):
         eir = build.build(doc, policy=policy)
         failures.extend(_validator_checks("%s/%s" % (name, policy), eir))
         try:

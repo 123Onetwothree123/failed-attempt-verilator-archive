@@ -1,0 +1,40 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "baseline": {
+    "tag": "r0-base",
+    "wall": 6.113647318998119,
+    "cpu": 6.108947,
+    "ratio": 1.000769415579824,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "stdout": "",
+    "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+   },
+   "candidate": {
+    "tag": "r0-cand",
+    "wall": 6.106856849000906,
+    "cpu": 6.096831000000001,
+    "ratio": 1.0016444361014607,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "stdout": "",
+    "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+   }
+  }
+ ],
+ "baseline_median": 6.113647318998119,
+ "candidate_median": 6.106856849000906,
+ "speedup_median": 1.001111941898282,
+ "baseline_minmax": [
+  6.113647318998119,
+  6.113647318998119
+ ],
+ "candidate_minmax": [
+  6.106856849000906,
+  6.106856849000906
+ ],
+ "all_ok": true,
+ "isolated": true
+}
