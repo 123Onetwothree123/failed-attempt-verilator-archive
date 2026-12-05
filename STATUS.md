@@ -102,6 +102,10 @@ python3 ir/validate.py out/opt/npc.ir.json
   `c3ac11c2ed6d8b1a2607e8f35127b5e6bfad491ca545f56228dd1f41ba7c5933`.
 - `IR-OK`: every top output has a driver and every reg has exactly one
   `reg_next` (both checked by `ir/validate.py`).
+- Codegen sanity (not compiled, not run): `gen.codegen` on the optimized IR
+  produces 3,368 groups (avg 29.05, max 35), real cross-group edges 51,786
+  (from 67,650; grouping itself is N3), and a 9.19 MB `model.cpp` versus
+  12.44 MB for the Stage 0 model.
 
 ## Correctness evidence
 
