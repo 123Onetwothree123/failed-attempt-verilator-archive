@@ -6,7 +6,7 @@ All scripts run from the worktree root.
 |---|---|
 | `trace_active.py` | parse `GSIM_MT_TRACE` binaries; emit pass/phase summaries |
 | `dag.py` | independent group-DAG, level, fanout, field, partition analysis |
-| `sim_partition.py` | replay contiguous partitions against the activation trace; predict wall |
+| `sim_partition.py` | replay contiguous / block-cyclic / stratified / hot partitions against the activation trace; predict wall |
 | `barrier_bench.cpp` | spin / dissemination / condition-variable barrier microbench |
 | `verilator_mt.sh` | build/run isolated Verilator `--threads N` variants |
 
@@ -17,6 +17,12 @@ Raw traces and models live under `out/mt/` (gitignored, ~600 MB):
 - `out/mt/trace_full_count.bin`: full-image counter + eval/pair histogram
   trace (71 MB).
 - `out/mt/model_prof/`: the `--profile-mt full` generated model.
+
+`sim_partition.py --extended` adds the block-cyclic, stratified and hot owner
+maps and writes `final_candidates` into the output JSON. `verilator_mt.sh`
+builds with `NPROC_MAX=24` (the Makefile otherwise clamps `--threads` to
+`nproc`), uses `build.lock` for builds, and wraps each timed round in
+`bench.lock` with the per-T core set.
 
 Regenerate the traces with the commands in `MT-DESIGN.md` section 13.
 `bench/results/mt/` holds the summaries, barrier medians, partition

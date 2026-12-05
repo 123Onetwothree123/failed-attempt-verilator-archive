@@ -1203,6 +1203,11 @@ class _Emitter:
         out = ["%s%s _old = %s[%d];" % (indent, _type_of(c), arr, fi),
                "%s%s[%d] = _n;" % (indent, arr, fi),
                "%suint64_t _t = (uint64_t)(_n != _old);" % indent]
+        if m.profile_mt != "none":
+            out.append("%sif (_t) {" % indent)
+            for tg in targets:
+                out.append("%s  mt_edge(%d, %d);" % (indent, gid, tg))
+            out.append("%s}" % indent)
         if same:
             out.append("%sf |= (uint8_t)(0x%02X & (0 - _t));" % (indent, same))
         if words and m.activation == "hybrid":

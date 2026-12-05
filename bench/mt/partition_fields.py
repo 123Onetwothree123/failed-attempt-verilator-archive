@@ -31,13 +31,18 @@ def main(argv=None) -> int:
     sim = json.loads(args.sim.read_text())
     doc = {}
     for key, res in sim["results"].items():
-        ranges = res["ranges"]
-        sl = [0] * model.n_groups
-        for q, (lo, hi) in enumerate(ranges):
-            for g in range(lo, hi):
-                sl[g] = q
+        if "owner" in res and res["owner"] is not None:
+            sl = list(res["owner"])
+            ranges = res.get("ranges")
+        else:
+            ranges = res["ranges"]
+            sl = [0] * model.n_groups
+            for q, (lo, hi) in enumerate(ranges):
+                for g in range(lo, hi):
+                    sl[g] = q
         cross_fields = 0
         cross_cls = Counter()
+        cross_widths = []
         cross_reads = 0
         cross_pairs = 0
         matrix = Counter()
@@ -52,10 +57,13 @@ def main(argv=None) -> int:
             if hit:
                 cross_fields += 1
                 cross_cls[cls] += 1
+                if cls > 0:
+                    cross_widths.append(int(eir.node(nid)["width"]))
         doc[key] = {
             "ranges": ranges,
             "cross_fields": cross_fields,
             "cross_fields_cls": {str(k): v for k, v in sorted(cross_cls.items())},
+            "cross_widths": sorted(cross_widths),
             "cross_field_reads": cross_reads,
             "cross_group_pairs": cross_pairs,
             "matrix": {f"{a}->{b}": v for (a, b), v in sorted(matrix.items())},
