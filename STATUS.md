@@ -40,30 +40,42 @@ sections 1-13 are the historical g320 study.
 | commit4 pre-elided T=4 | 2.53 s, 1.98x | same |
 | K=64 T=2 / T=8 (pre) | 3.08 s (1.63x) / 3.33 s (1.51x) | same |
 | cross fields K=64 T=4 | 3,835 (3,808 <=64, 25 class-1, 2 wide) | `partition_fields_g192.json` |
+| cross-edge pair (fetch_or) | 6.44 ns/edge, +1.71 s at 174.8/phase | `cross_edge/summary.csv` |
+| cross-edge 4-thread spread | 14.66 ns/edge, 2.58 us/phase, +3.88 s | same |
+| corrected T=4 serial / commit4 | 4.65 s (1.08x) / 4.24 s (1.18x) pair; 6.83/6.41 s spread | `cross_edge/correction.json` |
 
 ## Verdict
 
 The g192 scan selects **block-cyclic K=64, run r -> slice r%4** (64 runs of
-12-13 groups, slice counts 199/199/199/198, owner SHA
-`ddfdb34a...`). With the measured 215 ns T=4 barrier and a serial commit,
-T=4 is 3.44 s raw (1.46x vs 5.024 s) or 2.95 s with the empty pre settle
-elided (1.70x); a 4-thread commit gives 2.53 s pre-elided (1.98x). G2
-(3.4 s) is met with the pre-elision or parallel commit; the raw serial point
-misses by 1.3%. G3 is met against Verilator T=4 7.01 s.
+12-13 groups, slice counts 199/199/199/198, owner SHA `ddfdb34a...`). The
+barrier/pass model alone predicts 2.95 s pre-elided (1.70x) or 2.53 s with a
+4-thread commit (1.98x). **The measured cross-slice edge cost invalidates
+that prediction:** 6.44 ns/edge for the producer fetch_or pair and 14.66 ns/edge
+in the four-thread steady state, so 174.8 edges/phase adds 1.71-3.88 s. The
+corrected T=4 is 4.65 s (1.08x) serial or 4.24 s (1.18x) commit4 in the
+optimistic case, and 6.83 s (0.74x) / 6.41 s (0.78x) in the four-thread
+steady state. **G2 is not met; the MT design is communication-bound and loses
+to the 5.019 s single-thread model in the steady-state case.**
 
-**M2 should use the owner array** (`bench/mt/partitions.json` or
-`owner_map_t4_k64.json`), not a K number: M2's `--partition blockcyclic`
-interprets its argument as run length, while M1's K is the number of runs.
+**Recommendation: stop the current K=64 design.** Batching the inbox alone is
+not enough (the field line transfers remain); M2 needs ~10x fewer cross-slice
+edges (much coarser slices) or a different execution model, and must first
+prototype one real cross-slice edge in the generated model. The owner array is
+published for reference, but do not start a full M2 build expecting 1.7x.
 
 ## Caveats
 
 - `OP_NS=0.1322`, `PRE_NS=111`, `COMMIT_NS=366` are calibrated to the 5.024 s
   target; the same-day core-3 T=1 run is **5.019 s** (wall/user 1.013), so the
   fit is exact within 0.1%.
-- The wall model does not charge cross-slice cache-line traffic. K=64 has
-  3,835 cross fields (vs 1,950 contiguous) and 174.8 cross activations/phase;
-  a 5 ns/edge marginal cost adds ~1.3 s over the image and would erase the G2
-  margin. Prototype one real edge before M2 commits.
+- The cross-edge microbench measures 6.44 ns/edge (pair fetch_or) to
+  14.66 ns/edge (four-thread spread). The pair's consumer starves (one mask),
+  so 6.44 ns is a lower bound on the end-to-end cost; the four-thread spread
+  is the steady-state estimate. The real design has 3,835 cross fields (larger
+  footprint than the 4x4 microbench), so the cost is likely at the high end.
+- The corrected T=4 predictions are 4.65/4.24 s (pair) and 6.83/6.41 s
+  (four-thread) for serial/commit4; G2 is not met. See `MT-DESIGN.md` section
+  0.5 and `bench/results/mt/cross_edge/correction.json`.
 - T=8 needs eight dedicated cores and is extrapolated; T=4 is the best thread
   count. T=2/T=8 also select K=64 but are slower.
 - The g320 sections in `MT-DESIGN.md` are historical; do not use their

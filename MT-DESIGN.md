@@ -212,6 +212,57 @@ taskset -c 9 python3 bench/mt/sim_partition.py \
   --op-ns 0.1322 --pre-ns 111 --commit-ns 366
 ```
 
+### 0.5 Cross-slice edge cost and corrected T=4 prediction
+
+Microbenchmark: `bench/mt/cross_edge_bench.cpp`, run on cores 3,4,5,8 under
+`bench.lock` (build lock held around the compile and the run), 3 reps median,
+N = 1/10/50/175/500 edges per iteration for the pair, E=44 (176 edges/phase)
+for the four-thread steady state. Raw data:
+`bench/results/mt/cross_edge/{raw,summary}.csv`, correction:
+`correction.json`.
+
+| mode | per-edge ns | per-phase us (174.8 edges) | note |
+|---|---:|---:|---|
+| local single thread (hot) | 11.01 | 1.92 | fetch_or + exchange + field read, no cross core |
+| pair same core (N=500) | 6.39 | 1.12 | producer fetch_or with a spinning consumer; consumer sees 1 mask |
+| pair cross core (N=500) | **6.44** | **1.13** | same; cross-core field read not reached because the consumer starves |
+| four-thread spread, E=44 | **14.66** | **2.58** | each thread produces 44 edges + drains once per phase; 4 slices |
+| four-thread hot, E=44 | 9.88 | 1.74 | all producers target one slice (fewer lines, more inbox contention) |
+
+The pair number is the producer's `fetch_or` throughput; it is a lower bound
+because the consumer drains too slowly to read the field per edge. The
+four-thread spread is the steady-state estimate that matches the K=64 owner
+map (176 edges/phase, 4 slice threads, one drain per phase). The real design's
+field footprint is 3,835 cross fields (larger than the 4x4 microbench), so
+14.66 ns/edge is if anything optimistic.
+
+Corrected T=4 (add `174.8 * edge_ns * 1.514e6` to the 2.95 s / 2.53 s
+pre-elided walls):
+
+| edge source | extra s | serial commit | speedup | 4-thread commit | speedup | G2 (3.4 s) |
+|---|---:|---:|---:|---:|---:|---|
+| pair cross 6.44 ns | +1.705 | 4.655 s | 1.08x | 4.238 s | 1.18x | no |
+| four spread 14.66 ns | +3.879 | 6.829 s | 0.74x | 6.412 s | 0.78x | no |
+| four hot 9.88 ns | +2.614 | 5.564 s | 0.90x | 5.147 s | 0.98x | no |
+
+**The 1.70x/1.98x predictions do not survive the measured edge cost.** Even the
+most optimistic (pair fetch_or only) correction gives 1.08x serial / 1.18x
+commit4, i.e. a net loss against the 5.019 s single-thread model; the
+four-thread steady state is 0.74-0.78x (slower than T=1). G2 is not met in any
+case. G3 against Verilator 7.01 s is still met for the pair and the four-thread
+spread (4.66/4.24 and 6.83/6.41), but the four-thread spread is marginal and
+the GSIM advantage over T=1 is gone.
+
+Consequence for M2: the current K=64 owner map is **not viable as-is** on this
+host. The dominant cost is the cross-slice field/pending traffic, not the
+barrier or the pass count (the barrier is 1.12 s; the edge traffic is
+1.7-3.9 s). Batching the inbox alone does not remove the field line transfers;
+M2 needs an order-of-magnitude reduction in cross-slice activity (coarser
+slices with far fewer cross fields, or a different execution model), or should
+stop. Before any further MT build, prototype one real cross-slice edge in the
+generated g192 model and measure this same end-to-end cost; the microbench is a
+lower bound.
+
 ## 1. What was measured and how (g320 study, historical)
 
 Sections 1-13 describe the g320 measurements made before the Stage 4b
@@ -632,6 +683,11 @@ need.
 
 ### 8.1 Top risks and mitigations
 
+The g192 measurement in section 0.5 supersedes the estimates below: the
+measured marginal cost is 6.4 ns/edge (pair fetch_or) to 14.7 ns/edge
+(four-thread steady state), so 174.8 edges/phase costs 1.7-3.9 s and the
+1.70x/1.98x predictions do not survive.
+
 1. **Cross-core cache-line traffic is not in the wall model.** Each cross-slice
    activation writes a field and a pending bit; the consumer reads them. The
    replay counts ~142 cross-slice activations per phase for block-cyclic K=32
@@ -741,6 +797,11 @@ for each settle phase:
   also orders the field write before the consumer's read (the consumer must
   poll the pending word before reading).
 - The dirty lists and the inbox words must not share a cache line.
+- Measured marginal cost on the g192 K=64 owner map: 6.4 ns/edge for the
+  producer `fetch_or` pair, 14.7 ns/edge for the four-thread steady state;
+  174.8 edges/phase adds 1.7-3.9 s to the 2.95/2.53 s walls (section 0.5).
+  A batched inbox alone does not remove the field line transfers; M2 needs
+  ~10x fewer cross-slice edges to keep the MT gain.
 
 ### 9.6 Thread pool
 
