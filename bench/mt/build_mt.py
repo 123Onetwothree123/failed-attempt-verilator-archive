@@ -14,7 +14,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__))))
 LOCK = "/home/abc/gsim-probe/build.lock"
-T1_SHA = "3fb68096a45b45fe087ef2925be3d3e8607437e5fda6b0c6315d7b113c82a113"
+T1_SHA = "da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398"
 
 
 def sha256(path):
@@ -77,7 +77,8 @@ def main(argv=None):
             cmd = ["python3", "-m", "gen.eir.codegen",
                    "--eir", args.eir, "--groups", args.groups,
                    "--cap", str(args.cap), "--activation", "maskor",
-                   "--dirty-regs", "--threads", str(t),
+                   "--dirty-regs", "--lazy-pre", "--commit-changed",
+                   "--threads", str(t),
                    "--mt-absorb", args.absorb,
                    "--partition", args.partition, "--out", model_dir]
             stat = run(["taskset", "-c", args.cores] + cmd, ROOT)

@@ -1,47 +1,152 @@
-# Status: P6 (clang) + P7 (commit-changed) merged
+# M2 status: parallel EIR codegen (P7 base)
 
-Two independent wins, both bit-identical, both measured under the shared
-bench lock. Details: `P6-REPORT.md`, `P7-REPORT.md`.
+Branch `m2-mt`, worktree `/home/abc/gsim-sv-proto-m2`. Merged `origin/master`
+`defbe40` (P6 cross-validation on P7) and `m1-design` (g192 K=64 owner maps).
+This status covers the T=1 identity check and the T=2 milestone/stop verdict.
 
-| lever | wall (GCC plain) | effect | status |
-|---|---:|---:|---|
-| P7 `--lazy-pre` | 5.0555 -> 4.9570 | 1.0172x | kept, opt-in |
-| P7 `--commit-changed` | 4.9064 -> 4.1779 | 1.1732x | kept, opt-in |
-| P7 cumulative | 5.0417 -> 4.1616 | 1.2122x | 3.028x Verilator |
-| P6 clang 23 `-O3` (g192) | 5.063 -> 4.583 | 1.0949x | plain best |
-| P6 GCC PGO (g192) | 5.063 -> 4.460 | 1.1272x | PGO best |
-| P7 + clang 23 `-O3` | 4.179 -> 3.902 | 1.0664x | plain best on P7, >=5% confirmed |
-| P7 + GCC PGO | 3.890 -> 2.976 vs clang | 1.3037x | PGO best, 4.29x Verilator |
+## T=1 baseline (P7, g192, maskor)
 
-P7 core finding: the pre-edge settle is a pure empty scan (0.019 live words,
-0.023 groups per step) and commit evaluates 582.8 dirty regs to find 24.1
-changes (4.13%). Moving the compare to the producer is the single largest
-Stage 5 lever. No fixed-point loop exists: one post-edge pass drains.
+Command:
 
-P6 core finding: compiler choice beats every code/layout/storage experiment;
-clang also cuts `.text` 28.6% and compile CPU 3.6x. After P7 the plain clang
-advantage is +6.64% (still above the 5% release threshold), while GCC PGO on
-the P7 model reaches 2.976 s / 4.29x Verilator (1.3037x over clang).
+```sh
+python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
+  --groups out/eir/npc.groups.g192.json --cap 192 --dirty-regs \
+  --activation=maskor --lazy-pre --commit-changed --out /tmp/p7_t1
+```
 
-Correctness: 200k prefix `1d40202d...`, full UART `0a299bbf...` (513 B,
-1,510,403 cycles, GOOD TRAP), second image `9a43e64a...`, fixtures 13/13.
+Generated source (clang and gcc use the same source):
 
-## P6 summary
+```
+model.cpp sha256 da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398
+model.h   sha256 79ff965a17f597b8321f74f842e7b2bca9e81e7dedc9b9a8d20d7538080ef401
+```
 
-All P6-B..F items are NO-GO: field-width compaction (-21.49%), huge pages
-(-1.19% / -1.62%), chunk prefetch (-0.30%), hot sections (-0.18%), group
-order hot/cold (-0.95% / -0.90%), explicit SIMD (<=0.46% headroom), clang
-PGO (+0.24%), `-march=native` (+1.00%, host-specific), BOLT (tools absent).
+`--threads 1` emits no `<thread>`/`<atomic>`, no MT destructor, and the original
+`settle_cN()`/`settle()`/`commit()`/`step()` shape. The P7 lazy-pre path is
+shared by T=1 and T>1; T>1 uses `inputs_dirty_` in its own step, not a second
+pre semantic.
 
-## P7 summary
+Reference T=1 clang plain is 3.9015 s (P6 cross-validation, same model). GCC
+plain 4.1788 s and GCC PGO 2.9758 s are recorded by P6; PGO was not used here
+because the T=2 stop rule fired before T=4.
 
-Kept: `--lazy-pre` and `--commit-changed`. No-go, measured: worklist
-(1,770 maintenance ops vs 200 checks), 8-word cluster skip (95% clusters
-live), switch/computed-goto dispatch (-36% / -6.3%), chunk sizes other than
-4 words/function, activity-heat group reorder (1.0003x on full image).
+## Implemented on P7
 
-## Rules in force
+- `gen/eir/codegen.py`: `--threads N` (default 1), `--partition auto|FILE`,
+  `--mt-absorb defer|poll`; default N=1 output remains the P7 model.
+- Generic owner map: `owner[g]`, per-slice group/owned-word lists,
+  `myact_[T][128]` (plain, 128 B padded), `out_[T][T][16]` per-producer cross
+  masks, `inbox_[T][T][16]` `std::atomic<uint64_t>` (relaxed pre-check, release
+  `fetch_or`, acquire `exchange`).
+- Cross-slice fields are `std::atomic<T>` with relaxed load/store; same-slice
+  fields stay plain. maskor is preserved: value store is branchless, same-slice
+  activation is `f |= mask & (0-_t)` / `myact_[w] |= mask & (0-_t)`. Cross-slice
+  targets are accumulated under `if (_t)` into `out_[q][owner][word]` and
+  flushed once per chunk (poll) or pass (defer), batching all fields of a group
+  that hit the same target word into one `fetch_or`.
+- P7 commit semantics with the MT correctness fix: each slice keeps
+  `dr[c][q]/nd[c][q]/dp[c][q]`; the producer does
+  `if (_n != reg && !dp[idx]) { dp[idx]=1; dr[nd++]=idx; }`, and commit clears
+  `dp` while walking candidates. This is required because fixed-point passes
+  re-evaluate the same reg; without `dp` the list could overflow `n_regs[c]`.
+  Candidate lists remain `n_regs[c]` sized. Commit is serial; ~24 candidates per
+  step after P7, so parallel commit was not worth implementing.
+- Threads: T-1 workers plus main slice 0; padded sense-reversing barrier with
+  per-thread OR slots, `pause` and `sched_yield(1024)`; step/commit generations;
+  optional `GSIM_MT_PIN`. Pre settle is elided through `inputs_dirty_`.
+- `bench/mt/build_mt.py`: builds T=1/2/4/8 for clang and gcc under
+  `build.lock`, with `-latomic`, P7 flags, sha/`.text`/compile-time JSON.
+  T=1 sha is checked against `da14bec0...`.
 
-`-j2` builds under `build.lock`; timed runs under `bench.lock` with a
-dedicated core; discard `wall/user >= 1.15`; stop below 6 GB free.
-Correctness bit-identical; >=1% per item; >=3% cumulative.
+## T=2 correctness and timing
+
+| build | prefix 200k | full 1,510,403 | wall median (runs) | user/wall |
+|---|---|---|---|---|
+| T=1 clang (reference) | golden | golden | 3.9015 s (P6) | 1.00 |
+| T=2 defer clang | golden | golden | 11.594 s (1) | 1.98 |
+| T=2 poll clang | golden | golden | **10.871 s** (10.858/10.871/10.944) | 1.98 |
+
+Speedup against T=1 clang: defer 0.337x, poll **0.359x**. All runs: 1,510,403
+cycles, good trap, UART sha
+`0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`.
+Prefix sha `1d40202d...` for both. RSS 136 MB.
+
+T=2 model source: poll `ac101641...`, defer `6a1677d9...`. `.text` (clang)
+poll 1,380,432 B, defer 1,360,784 B. Prefix: T=1 0.55 s class, T=2 poll
+1.47 s, defer 1.56 s.
+
+### Counters (poll, 200k prefix, instrumented copy)
+
+203,827 `step()` calls:
+
+| counter | total | per cycle |
+|---|---:|---:|
+| barrier passes (both threads) | 415,272 | 2.04 |
+| inbox `exchange` nonzero | 2,999,842 | 14.7 |
+| `fetch_or` after batching | 4,484,688 | 22.0 |
+| group evaluations | 29,056,077 | 142.6 |
+| nonzero activity words touched | 10,693,590 | 52.5 |
+
+T=1 group evaluations are 25,092,991 (123.1/cycle); T=2 evaluates only 1.16x
+more groups. The pass count is ~1 post pass per phase; the loss is shared-state
+traffic, not pass explosion.
+
+### Cross-field / partition diagnostics (pre-P7 map, same structure)
+
+| partition | cross fields | cross pairs | 200k wall |
+|---|---:|---:|---:|
+| T=1 | 0 | 0 | 0.716 |
+| 2 slices, one group in slice 1 | 26 | 51 | 0.777 |
+| 2 contiguous halves | 2,172 | 16,379 | 1.301 |
+| M1 K=64 block-cyclic | 2,810 | 17,851 | 1.523 |
+
+Fixed MT overhead is ~8% on the skew map; a real split adds 0.5-0.75 s on the
+prefix from cross fields/activations. `perf` is not installed, so hardware
+cache-miss counters are unavailable; this partition A/B is the evidence for M1
+risk #1. Disabling non-class-0 atomics changed nothing (1.523 s), so the
+1017-bit/class-1 atomics are not the measured bottleneck; they remain a
+correctness assumption for any future work.
+
+## Stop verdict
+
+T=2 poll is **0.36x** against T=1 clang, far below the 1.05x stop threshold.
+Per the milestone rule M2 stops: no T=4, no T=8, no PGO, no parallel commit, no
+TSan. The T=4 barrier budget reference is 215 ns (M1, `3,4,5,8`), unused here.
+
+## Reproduction
+
+```sh
+# T=1 source identity
+python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
+  --groups out/eir/npc.groups.g192.json --cap 192 --dirty-regs \
+  --activation=maskor --lazy-pre --commit-changed --out /tmp/p7_t1
+sha256sum /tmp/p7_t1/model.cpp   # da14bec0...
+
+# T=2 poll
+python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
+  --groups out/eir/npc.groups.g192.json --cap 192 --dirty-regs \
+  --activation=maskor --lazy-pre --commit-changed --threads 2 \
+  --mt-absorb poll --partition auto --out /tmp/p7_t2_poll
+clang++ -O3 -std=c++17 -pthread -latomic -I /tmp/p7_t2_poll \
+  /tmp/p7_t2_poll/model.cpp bench/npc_main.cpp -o /tmp/p7_t2_poll_clang
+flock /home/abc/gsim-probe/bench.lock -c \
+  "taskset -c 3,4 /home/abc/.local/bin/time -f '%e %U' \
+   /tmp/p7_t2_poll_clang \
+   /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin \
+   --uart-out /tmp/t2.uart"
+sha256sum /tmp/t2.uart   # 0a299bbf...
+
+# All T and both compilers (T=1 sha is checked)
+python3 bench/mt/build_mt.py --threads 1 2 4 8
+```
+
+Binaries: `/tmp/p7_npc_t2_poll_clang`, `/tmp/p7_npc_t2_def_clang`;
+models `/tmp/p7_t2_poll`, `/tmp/p7_t2_def`, `/tmp/p7_t1`.
+
+## Handoff
+
+- T=4/T=8 code paths exist and compile but are unvalidated.
+- Parallel commit, `cseed_`, PGO, TSan, and wide-field colocatation are not
+  implemented because the T=2 stop rule fired.
+- The P7 producer-candidate list is safe only with the restored per-slice `dp`
+  (implemented here); do not remove it without an epoch/overflow proof.
