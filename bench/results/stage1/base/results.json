@@ -1,0 +1,376 @@
+{
+  "schema": "gsim-sv-stage1-v1",
+  "schema_version": 1,
+  "created": "2026-12-05T08:43:05.756059+00:00",
+  "label": "stage0-base",
+  "workspace": "/home/abc/gsim-sv-proto-n4",
+  "out_dir": "/home/abc/gsim-sv-proto-n4/out/stage1/base",
+  "image": {
+    "path": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+    "sha256": "36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9",
+    "bytes": 30456
+  },
+  "ir": {
+    "path": "/home/abc/gsim-sv-proto-n4/out/stage0.ir.json",
+    "sha256": "94a2698b0b02ef7780618b474d28aad5fe994f6247b5b2cca8d5343bbef01951",
+    "bytes": 25221783,
+    "cap": 35,
+    "F": 137836,
+    "M": 15510,
+    "C": 67650,
+    "groups": 4698,
+    "group_avg_ops": 29.21,
+    "group_max_ops": 35,
+    "dp_reported_cut_edges": 0,
+    "materialized_parts": {
+      "multi_use_values": 12760,
+      "regs": 2707,
+      "mems": 6,
+      "inputs": 10,
+      "outputs": 21,
+      "sinks": 6
+    }
+  },
+  "options": {
+    "rounds": 1,
+    "cap": 35,
+    "reuse_model": false,
+    "cpu": "2",
+    "lock": "/home/abc/gsim-probe/build.lock",
+    "timeout_s": 1800.0
+  },
+  "golden": {
+    "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "uart_bytes": 513,
+    "uart_checksum": "201d82f4a3363350",
+    "halt_pc": 2147498662,
+    "halt_code": 0,
+    "cycles": 1510403,
+    "trap": "good",
+    "exit_code": 0
+  },
+  "status": "PASS",
+  "checks": [
+    {
+      "check": "run1.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "run1.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "run1.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "run1.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "run1.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "run1.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "run1.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "run1.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    },
+    {
+      "check": "profile.trap",
+      "expected": "good",
+      "observed": "good",
+      "ok": true
+    },
+    {
+      "check": "profile.exit_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "profile.halt_pc",
+      "expected": 2147498662,
+      "observed": 2147498662,
+      "ok": true
+    },
+    {
+      "check": "profile.halt_code",
+      "expected": 0,
+      "observed": 0,
+      "ok": true
+    },
+    {
+      "check": "profile.cycles",
+      "expected": 1510403,
+      "observed": 1510403,
+      "ok": true
+    },
+    {
+      "check": "profile.uart_bytes",
+      "expected": 513,
+      "observed": 513,
+      "ok": true
+    },
+    {
+      "check": "profile.uart_sha256",
+      "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "ok": true
+    },
+    {
+      "check": "profile.uart_checksum",
+      "expected": "201d82f4a3363350",
+      "observed": "201d82f4a3363350",
+      "ok": true
+    }
+  ],
+  "mismatches": [],
+  "steps": {
+    "codegen": {
+      "command": [
+        "flock",
+        "/home/abc/gsim-probe/build.lock",
+        "/usr/sbin/python3",
+        "-m",
+        "gen.codegen",
+        "--ir",
+        "/home/abc/gsim-sv-proto-n4/out/stage0.ir.json",
+        "--out",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/model",
+        "--max-supernode",
+        "35"
+      ],
+      "cwd": "/home/abc/gsim-sv-proto-n4",
+      "log": "/home/abc/gsim-sv-proto-n4/out/stage1/base/logs/codegen.log",
+      "exit_code": 0,
+      "wall_s": 66.31677807099913
+    },
+    "compile": {
+      "command": [
+        "flock",
+        "/home/abc/gsim-probe/build.lock",
+        "g++",
+        "-O3",
+        "-std=c++17",
+        "-I",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/model",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/model/model.cpp",
+        "/home/abc/gsim-sv-proto-n4/bench/npc_main.cpp",
+        "-o",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/npc_proto"
+      ],
+      "cwd": "/home/abc/gsim-sv-proto-n4",
+      "log": "/home/abc/gsim-sv-proto-n4/out/stage1/base/logs/compile.log",
+      "exit_code": 0,
+      "wall_s": 73.13602028099922
+    },
+    "run": {
+      "command": [
+        "flock",
+        "/home/abc/gsim-probe/build.lock",
+        "/usr/sbin/python3",
+        "/home/abc/gsim-sv-proto-n4/bench/run_one.py",
+        "--name",
+        "prototype",
+        "--image",
+        "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+        "--out-dir",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/run",
+        "--json",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/run/run.json",
+        "--sim-exe",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/npc_proto",
+        "--model-dir",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/model",
+        "--timeout",
+        "1800.0",
+        "--",
+        "/usr/sbin/python3",
+        "/home/abc/gsim-sv-proto-n4/bench/stage1.py",
+        "--rss-exec",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/logs/rss.log",
+        "--",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/npc_proto"
+      ],
+      "cwd": "/home/abc/gsim-sv-proto-n4",
+      "log": "/home/abc/gsim-sv-proto-n4/out/stage1/base/logs/run.log",
+      "exit_code": 0,
+      "wall_s": 25.14025020400004
+    },
+    "profile_codegen": {
+      "command": [
+        "flock",
+        "/home/abc/gsim-probe/build.lock",
+        "/usr/sbin/python3",
+        "-m",
+        "gen.codegen",
+        "--ir",
+        "/home/abc/gsim-sv-proto-n4/out/stage0.ir.json",
+        "--out",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/model",
+        "--max-supernode",
+        "35",
+        "--profile"
+      ],
+      "cwd": "/home/abc/gsim-sv-proto-n4",
+      "log": "/home/abc/gsim-sv-proto-n4/out/stage1/base/logs/profile_codegen.log",
+      "exit_code": 0,
+      "wall_s": 28.448693667000043
+    },
+    "profile_compile": {
+      "command": [
+        "flock",
+        "/home/abc/gsim-probe/build.lock",
+        "g++",
+        "-O3",
+        "-std=c++17",
+        "-DGSIM_PROFILE",
+        "-I",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/model",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/model/model.cpp",
+        "/home/abc/gsim-sv-proto-n4/bench/npc_main.cpp",
+        "-o",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/npc_profile"
+      ],
+      "cwd": "/home/abc/gsim-sv-proto-n4",
+      "log": "/home/abc/gsim-sv-proto-n4/out/stage1/base/logs/profile_compile.log",
+      "exit_code": 0,
+      "wall_s": 77.84711670400065
+    },
+    "profile_run": {
+      "command": [
+        "flock",
+        "/home/abc/gsim-probe/build.lock",
+        "/usr/sbin/python3",
+        "/home/abc/gsim-sv-proto-n4/bench/run_one.py",
+        "--name",
+        "prototype_profile",
+        "--image",
+        "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+        "--out-dir",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/run",
+        "--json",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/run/run.json",
+        "--sim-exe",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/npc_profile",
+        "--model-dir",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/model",
+        "--timeout",
+        "1800.0",
+        "--",
+        "/usr/sbin/python3",
+        "/home/abc/gsim-sv-proto-n4/bench/stage1.py",
+        "--rss-exec",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/logs/profile_rss.log",
+        "--",
+        "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/npc_profile"
+      ],
+      "cwd": "/home/abc/gsim-sv-proto-n4",
+      "log": "/home/abc/gsim-sv-proto-n4/out/stage1/base/logs/profile_run.log",
+      "exit_code": 0,
+      "wall_s": 27.695736622998083
+    }
+  },
+  "runs": [
+    {
+      "index": 1,
+      "wall_s": 24.171426929002337,
+      "user_s": 24.063835,
+      "sys_s": 0.060287999999999994,
+      "cycles": 1510403,
+      "halt_pc": 2147498662,
+      "halt_pc_hex": "0x0000000080003aa6",
+      "halt_code": 0,
+      "trap": "good",
+      "exit_code": 0,
+      "timed_out": false,
+      "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+      "uart_bytes": 513,
+      "uart_stream": "stdout",
+      "stdout_path": "/home/abc/gsim-sv-proto-n4/out/stage1/base/run/prototype_run1/stdout.raw",
+      "stderr_path": "/home/abc/gsim-sv-proto-n4/out/stage1/base/run/prototype_run1/stderr.raw",
+      "uart_path": "/home/abc/gsim-sv-proto-n4/out/stage1/base/run/prototype_run1/uart.txt",
+      "uart_checksum": "201d82f4a3363350",
+      "rss_kb": 137188
+    }
+  ],
+  "ab": null,
+  "metrics": {
+    "groups_checked": 1399478892,
+    "groups_active": 660048093,
+    "ops_evaluated": 19166776745,
+    "cycles": 1510403,
+    "A": 12689.84287306103,
+    "G_checked_per_cycle": 926.5599260594689,
+    "G_active_per_cycle": 437.0013122325631
+  },
+  "model": {
+    "dir": "/home/abc/gsim-sv-proto-n4/out/stage1/base/model",
+    "source_files": 1,
+    "source_bytes": 12439164
+  },
+  "build": {
+    "binary": "/home/abc/gsim-sv-proto-n4/out/stage1/base/npc_proto",
+    "binary_sha256": "6a785b24abdaa531f8d711d0718cfffda844d340afe870b7ff9b66bf6cfa877d",
+    "text_bytes": 2071721,
+    "compiler": "g++",
+    "flags": "-O3 -std=c++17",
+    "compile_wall_s": 73.13602028099922
+  },
+  "profile_build": {
+    "model_dir": "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/model",
+    "binary": "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/npc_profile",
+    "source_bytes": 12738976,
+    "text_bytes": 2173657,
+    "compile_wall_s": 77.84711670400065
+  },
+  "speedup_vs_verilator": 0.5755323507322518,
+  "verilator_wall_s": 13.91143816100157,
+  "verilator_wall_source": "/home/abc/gsim-sv-proto-n4/bench/results/ab-proto/results.json",
+  "rss_kb": 137188,
+  "profile_run": {
+    "index": 1,
+    "wall_s": 24.198424165002507,
+    "user_s": 24.102299,
+    "sys_s": 0.067995,
+    "cycles": 1510403,
+    "halt_pc": 2147498662,
+    "halt_pc_hex": "0x0000000080003aa6",
+    "halt_code": 0,
+    "trap": "good",
+    "exit_code": 0,
+    "timed_out": false,
+    "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "uart_bytes": 513,
+    "uart_stream": "stdout",
+    "stdout_path": "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/run/prototype_profile_run1/stdout.raw",
+    "stderr_path": "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/run/prototype_profile_run1/stderr.raw",
+    "uart_path": "/home/abc/gsim-sv-proto-n4/out/stage1/base/profile/run/prototype_profile_run1/uart.txt",
+    "uart_checksum": "201d82f4a3363350",
+    "rss_kb": 137208
+  }
+}
