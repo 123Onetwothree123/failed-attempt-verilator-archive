@@ -31,13 +31,16 @@ Program and measurements: `P7-PROGRAM.md`.
   evals, 24.1 changes (4.13%); top 5/10/20% of groups = 25/42/60% of
   executions; live words are spread (31 of 100, 95% of 8-word clusters live).
 
-## Next
+- P7-A/B/D/E-chunk/F are measured no-gos; see `P7-REPORT.md`. P7-D switch
+  and goto dispatch lose 36% / 6.3% on the prefix; chunk sizes other than
+  the default 4 words/function are neutral or worse; the activity-heat group
+  reorder is +2.7% on the prefix but 1.0003x on the full image (no-go).
 
-- Prefix screen: settle chunk size (4/8/25/100) and dispatch (chain/switch/
-  goto); full A/B only for >= 1% prefix wins.
-- P7-A worklist prefix prototype; P7-B is analytically dead at 95% live
-  clusters, so only a measurement-only confirmation remains.
-- P7-E/F only if the data says the post-edge dispatch/body path can move.
+## Final
+
+`P7-REPORT.md` has the full report. Cumulative plain `-O3`:
+**5.0417 -> 4.1616 s = 1.2122x** (5 rounds), second image **1.2190x**,
+200k/full/fixtures bit-identical. 4.162 s = 3.028x Verilator.
 
 ## Rules in force
 
