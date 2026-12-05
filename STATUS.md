@@ -95,7 +95,7 @@ The committed `out/eir/npc.eir.json` remains the default `cost`/6/fanout-8
 milestone artifact (`M=9324`, `F=126536`, `extra=34118`).  The builder exposes
 the sweep parameters on the CLI for E3.
 
-### Low-F artifacts for E2
+### Measurement artifacts for E2
 
 | artifact | policy | M | M_comb | F | extra | G | C |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -103,8 +103,10 @@ the sweep parameters on the CLI for E3.
 | `out/eir/npc.b3f2.eir.json` | cost b=3 f=2 | 14784 | 12061 | 95338 | 2920 | 423 | 35214 |
 | `out/eir/npc.b4f2.eir.json` | cost b=4 f=2 | 14688 | 11965 | 95789 | 3371 | 420 | 35465 |
 | `out/eir/npc.b4f3.eir.json` | cost b=4 f=3 | 14101 | 11378 | 97379 | 4961 | 403 | 34888 |
+| `out/eir/npc.b6f2.eir.json` | cost b=6 f=2 | 10612 | 7889 | 120815 | 28397 | 303 | 47642 |
+| `out/eir/npc.b6f3.eir.json` | cost b=6 f=3 | 9980 | 7257 | 122854 | 30436 | 285 | 47929 |
 
-All four flatten to a valid v1 IR (`ir/validate.py` green) and are recorded in
+All six flatten to a valid v1 IR (`ir/validate.py` green) and are recorded in
 `sweep2.json` under `artifacts`.  They are above 12k `M` by design; they trade
 node count for a much lower `F` so E2 can measure wall/A.
 
