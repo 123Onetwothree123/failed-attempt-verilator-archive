@@ -289,16 +289,70 @@ def _load_groups(path, eir, cap):
     return clean
 
 
+def _reorder_groups_by_heat(eir, groups, heat):
+    import heapq
+    n = len(groups)
+    gid_of = {}
+    for gid, g in enumerate(groups):
+        for nid in g["nodes"]:
+            gid_of[nid] = gid
+    preds = [set() for _ in range(n)]
+    succs = [set() for _ in range(n)]
+    for gid, g in enumerate(groups):
+        trees = []
+        for nid in g["nodes"]:
+            tree = eir.node(nid).get("expr")
+            if tree is not None:
+                trees.append(tree)
+        for sid in g["sinks"]:
+            for key in ("addr", "data", "enable"):
+                tree = eir.sinks[sid].get(key)
+                if isinstance(tree, dict):
+                    trees.append(tree)
+        for tree in trees:
+            for ref in eir.refs(tree):
+                rn = eir.node(ref)
+                if rn["kind"] not in ("comb", "mem_read"):
+                    continue
+                pg = gid_of.get(ref)
+                if pg is not None and pg != gid:
+                    preds[gid].add(pg)
+                    succs[pg].add(gid)
+    indeg = [len(x) for x in preds]
+    heap = [(-heat[gid] if gid < len(heat) else 0, gid, gid)
+            for gid in range(n) if indeg[gid] == 0]
+    heapq.heapify(heap)
+    order = []
+    while heap:
+        _neg, gid, _tie = heapq.heappop(heap)
+        order.append(gid)
+        for s in sorted(succs[gid]):
+            indeg[s] -= 1
+            if indeg[s] == 0:
+                h = heat[s] if s < len(heat) else 0
+                heapq.heappush(heap, (-h, s, s))
+    if len(order) != n:
+        raise ValueError("group graph is not acyclic")
+    new = []
+    for new_id, old_id in enumerate(order):
+        g = groups[old_id]
+        new.append({"id": new_id, "nodes": list(g["nodes"]),
+                    "sinks": list(g["sinks"])})
+    return new
+
+
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
                  settle_words=_WORDS_PER_FUNC, activation="maskor",
-                 pass_profile=False, lazy_pre=False, dispatch="chain"):
+                 pass_profile=False, lazy_pre=False, dispatch="chain",
+                 commit_changed=False):
         self.eir = eir
         self.profile = profile
         self.pass_profile = pass_profile
         self.lazy_pre = lazy_pre
         self.dispatch = dispatch
+        self.commit_changed = commit_changed
         self.inline_enabled = inline
         self.dirty_regs = dirty_regs
         self.policy = policy
@@ -1253,7 +1307,11 @@ class _Emitter:
                                        ac, int(v["width"])), ac, c)
             if ctx is not None:
                 lines.extend(ctx.pre)
-            if m.dirty_regs:
+            if m.dirty_regs and m.commit_changed:
+                lines.append("{ %s _n = %s; reg_next_buf%d_[%d] = _n; "
+                             "if (_n != reg%d_[%d]) dr%d_[nd%d_++] = %d; }"
+                             % (_type_of(c), val, c, idx, c, idx, c, c, idx))
+            elif m.dirty_regs:
                 lines.append("reg_next_buf%d_[%d] = %s;" % (c, idx, val))
                 lines.append("if (!dp%d_[%d]) { dp%d_[%d] = 1; "
                              "dr%d_[nd%d_++] = %d; }"
@@ -1451,7 +1509,8 @@ class _Emitter:
                 n = m.n_regs[c]
                 add("  std::array<uint32_t, %d> dr%d_;" % (n, c))
                 add("  uint32_t nd%d_;" % c)
-                add("  std::array<uint8_t, %d> dp%d_;" % (n, c))
+                if not m.commit_changed:
+                    add("  std::array<uint8_t, %d> dp%d_;" % (n, c))
         for v in m.mem_vars:
             add("  std::vector<%s> mem_%s;"
                 % (_type_of(m.mem_cls[v["id"]]), m.mem_name[v["id"]]))
@@ -1699,7 +1758,11 @@ class _Emitter:
                        ", ".join(str(x) for x in vals) if vals else "0"))
             for c in sorted(m.n_regs):
                 add("  for (uint32_t _i = 0; _i < nd%d_; ++_i) {" % c)
-                add("    uint32_t _r = dr%d_[_i]; dp%d_[_r] = 0;" % (c, c))
+                if m.commit_changed:
+                    add("    uint32_t _r = dr%d_[_i];" % c)
+                else:
+                    add("    uint32_t _r = dr%d_[_i]; dp%d_[_r] = 0;"
+                        % (c, c))
                 add("    %s _nv = reg_next_buf%d_[_r];"
                     % (_type_of(c), c))
                 if m.pass_profile:
@@ -1805,7 +1868,8 @@ class _Emitter:
         if m.dirty_regs:
             for c in sorted(m.n_regs):
                 add("  nd%d_ = 0;" % c)
-                add("  dp%d_.fill(0);" % c)
+                if not m.commit_changed:
+                    add("  dp%d_.fill(0);" % c)
         add("  mw_en_.fill(0);")
         add("  mw_addr_.fill(0);")
         for c in sorted(set(m.mw_data_cls.values())) if m.mw_data_cls else []:
@@ -2096,15 +2160,22 @@ class _Emitter:
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
              settle_words=_WORDS_PER_FUNC, activation="maskor",
-             pass_profile=False, lazy_pre=False, dispatch="chain"):
+             pass_profile=False, lazy_pre=False, dispatch="chain",
+             group_heat=None, commit_changed=False):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
+    if group_heat is not None:
+        heat = _load_json(group_heat)
+        if isinstance(heat, dict):
+            heat = heat.get("groups", heat.get("counts", []))
+        groups = _reorder_groups_by_heat(eir, groups, heat)
     model = _Model(eir, groups, profile=profile, inline=inline,
                    dirty_regs=dirty_regs, policy=policy,
                    cse_max_ops=cse_max_ops, settle_words=settle_words,
                    activation=activation, pass_profile=pass_profile,
-                   lazy_pre=lazy_pre, dispatch=dispatch)
+                   lazy_pre=lazy_pre, dispatch=dispatch,
+                   commit_changed=commit_changed)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -2128,6 +2199,8 @@ def main(argv=None):
     p.add_argument("--lazy-pre", action="store_true")
     p.add_argument("--dispatch", choices=("chain", "switch", "goto"),
                    default="chain")
+    p.add_argument("--group-heat", default=None)
+    p.add_argument("--commit-changed", action="store_true")
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
@@ -2136,7 +2209,9 @@ def main(argv=None):
                      settle_words=args.settle_chunk,
                      activation=args.activation,
                      pass_profile=args.pass_profile,
-                     lazy_pre=args.lazy_pre, dispatch=args.dispatch)
+                     lazy_pre=args.lazy_pre, dispatch=args.dispatch,
+                     group_heat=args.group_heat,
+                     commit_changed=args.commit_changed)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 

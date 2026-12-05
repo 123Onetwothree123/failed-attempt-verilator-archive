@@ -65,7 +65,7 @@ def compile_run(model_dir, trace_path, compare, work_dir):
 
 def test_fixture(path, cycles=40, seed=1, cap=4, inline=True, groups="auto",
                  dirty_regs=False, cse_max_ops=8, activation="maskor",
-                 dispatch="chain", lazy_pre=False):
+                 dispatch="chain", lazy_pre=False, commit_changed=False):
     with open(path) as f:
         obj = json.load(f)
     work = tempfile.mkdtemp(prefix="eir_codegen_", dir="/tmp/opencode")
@@ -82,6 +82,8 @@ def test_fixture(path, cycles=40, seed=1, cap=4, inline=True, groups="auto",
                     "--activation", activation, "--dispatch", dispatch])
         if lazy_pre:
             cmd.append("--lazy-pre")
+        if commit_changed:
+            cmd.append("--commit-changed")
         gen = subprocess.run(cmd, cwd=ROOT, stdout=subprocess.PIPE,
                              stderr=subprocess.PIPE, text=True)
         if gen.returncode != 0:
@@ -125,6 +127,7 @@ def main(argv=None):
     p.add_argument("--activation", default="maskor")
     p.add_argument("--dispatch", default="chain")
     p.add_argument("--lazy-pre", action="store_true")
+    p.add_argument("--commit-changed", action="store_true")
     a = p.parse_args(argv)
     paths = list(a.eir) if a.eir else sorted(glob.glob(os.path.join(
         HERE, "fixtures", "*.eir.json")))
@@ -138,7 +141,8 @@ def main(argv=None):
                                   groups=a.groups, dirty_regs=a.dirty_regs,
                                   cse_max_ops=a.cse_max_ops,
                                   activation=a.activation,
-                                  dispatch=a.dispatch, lazy_pre=a.lazy_pre)
+                                  dispatch=a.dispatch, lazy_pre=a.lazy_pre,
+                                  commit_changed=a.commit_changed)
         print("%s %s: %s" % ("PASS" if ok else "FAIL",
                              os.path.basename(path), detail))
         if not ok:
