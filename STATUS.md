@@ -32,6 +32,7 @@ All P6-B..F codegen, layout and storage items are NO-GO:
 | clang PGO | +0.24% | revert |
 | clang `-march=native` | +1.00% (3r), +0.84% (5r) | below gate, host-specific |
 | `-fno-pie/-fno-stack-protector/-fno-plt` | -0.39% to +0.83% | revert |
+| `-fno-exceptions -fno-rtti [-fno-unwind-tables]` | +0.01% / +0.09% | revert |
 
 ## Correctness
 

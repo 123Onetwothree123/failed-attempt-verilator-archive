@@ -50,6 +50,8 @@ Compiler-flag screens against clang plain (3 rounds each):
 | `-fno-pie -no-pie -fno-stack-protector -fno-plt` | +0.83% | 1,040,550 | below 1% |
 | `-fno-stack-protector` | -0.30% | 1,041,031 | no |
 | `-fno-pie -no-pie` | -0.39% | 1,040,069 | no |
+| `-fno-exceptions -fno-rtti` | +0.01% | 1,040,135 | no |
+| `-fno-exceptions -fno-rtti -fno-unwind-tables` | +0.09% | 1,040,135 | no |
 
 No portable flag beyond `-O3` survives. The native 5-round confirmation
 (`bench/results/p6/A3/native-5/ab.json`) gave +0.84%, so it is rejected as
