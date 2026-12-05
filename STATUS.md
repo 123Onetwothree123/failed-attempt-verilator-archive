@@ -14,11 +14,14 @@ Updated: 2026-12-05.
   Fixture-mode difftest 8/8 and mutation selftest 8/8 pass. See
   `STATUS-G4.md`.
 
-## Pending
+## M2/M3: complete
 
-- G2: NPC codegen with a wide-value path (>64 bits) and the unsupported
-  `read()` KeyError fix.
-- Lead: integrated NPC prototype, then A/B.
+- G2 @ `2a59f2e` merged (`4319eaf`): wide values via `__int128`/`GsimWide`;
+  `tests/run_all.py` 13/13.
+- M2 correctness PASS (UART/checksum/PC/cycles exact).
+- M3 prototype 24.844 s vs Verilator 13.911 s / GSIM 3.161 s -> **0.56x**,
+  below the 1.2x stop threshold. Decision: stop, do not integrate.
+- Details: `M2-M3-REPORT.md`; raw A/B in `bench/results/ab-proto/`.
 
 ## G1 integrated (14a0f96 -> de81084)
 

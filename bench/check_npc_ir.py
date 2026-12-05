@@ -38,9 +38,9 @@ def main():
         if name not in by_name:
             errors.append(f"missing top output {name}")
     for var in design["vars"]:
-        if var["kind"] == "mem":
-            if var["name"].endswith("Memory") and var.get("array", {}).get("depth") != 16777216:
-                errors.append(f"unexpected RAM depth for {var['name']}")
+        if var["kind"] == "mem" and var.get("array", {}).get("depth", 0) >= (1 << 20):
+            if var["array"]["depth"] != 16777216:
+                errors.append(f"unexpected large RAM depth for {var['name']}")
     unsupported = [op for op in design["ops"] if op["op"] == "unsupported"]
     if unsupported and not args.allow_unsupported:
         errors.append(f"{len(unsupported)} unsupported ops")

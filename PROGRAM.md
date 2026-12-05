@@ -153,6 +153,18 @@ next step, and whether it is done. Do not ask the user or the lead mid-flight.
   (UART chars from `uart_tx_valid`; reset 20 cycles; halt on `trap_valid`,
   halt code is GPR a0).
 
+## 8.1 M2/M3 result (2026-12-05)
+
+- M2 correctness PASS: 513-byte UART, checksum `201d82f4a3363350`,
+  halt PC `0x80003aa6`, 1,510,403 cycles; G4 checker MATCH.
+- M3 A/B: Verilator 13.911 s, GSIM 3.161 s, prototype 24.844 s (0.56x).
+  Prototype `.text` 2.07 MB, runtime RSS 137 MB.
+- Profile: 5,168 groups, 437 active/cycle (8.4%), 12,690 ops/cycle (9.3%),
+  19.17B op evaluations, ~805M op/s.
+- Decision: 0.56x < 1.2x -> **stop** per Stage 0 criteria. Not a correctness
+  failure; structural node-count/per-node cost failure. See
+  `M2-M3-REPORT.md`.
+
 ## 9. Work log
 
 - 2026-12-05: program started; read paper notes, GSIM emitter/partition/reset
