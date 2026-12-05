@@ -11,21 +11,24 @@ Verilator MT are the only acceptance criteria.
 Turn the frozen single-thread EIR model into a real multi-threaded simulator,
 then compare it with Verilator at the same thread count on the same image.
 
-Baseline (Stage 3 final A/B, isolated core, 3 rounds):
+Baseline (2026-12-06, master `7970ffd`, Stage 4b maskor default + g192):
 
 | build | wall s | vs Verilator | cycles | correctness |
 |---|---:|---:|---:|---|
-| Verilator single-thread | 13.098 | 1.00x | 1,510,403 | golden |
-| GSIM (no MT) | 2.973 | 4.41x | 1,510,403 | golden |
-| Stage 2 frozen, plain `-O3` | 6.144 | 2.132x | 1,510,403 | golden |
-| Stage 2 PGO | 4.344 | 2.96x | 1,510,403 | golden |
+| Verilator single-thread | 12.761 | 1.00x | 1,510,403 | golden |
+| GSIM (no MT) | 2.870 | 4.45x | 1,510,403 | golden |
+| **Stage 4b frozen (`maskor` + g192)** | **5.024** | **2.540x** | 1,510,403 | golden |
+| Stage 4 maskor + g320 (b033698) | 5.2517 | 2.397x | 1,510,403 | golden |
+| Stage 2 frozen (historical) | 5.852 | 2.154x | 1,510,403 | golden |
+| Stage 2 PGO (historical) | 4.344 | 2.96x | 1,510,403 | golden |
 
-Verilator MT caveat (2026-12-05): the first M1 baseline was built with
-`taskset -c 3,4,5 make`, which clamps the Makefile's `NPROC_MAX` and silently
-built T=4/T=8 with `--threads 3`. Corrected (built with `NPROC_MAX=24`, run on
-dedicated cores, 3 rounds): T=1 12.60 s, T=2 9.68 s (1.30x), **T=4 7.01 s
-(1.80x)**, T=8 6.97 s (1.81x, no gain over T=4; the design's effective width
-is ~4). All golden.
+The MT work targets **maskor + g192** (795 groups, C 24,553, A 21,549.8,
+G 266.0/136.5). The g320 trace/DAG/partition from early M1 is superseded; K
+must be re-scanned on g192 with maskor-calibrated costs. Verilator MT T=4 is
+7.01 s (corrected, 4 dedicated cores; T=2 9.68 s, T=8 6.97 s, no gain over
+T=4). The first Verilator MT build silently used `--threads 3` because
+`taskset -c 3,4,5 make` clamps `NPROC_MAX`; that bug is fixed by building with
+`NPROC_MAX=24` and verifying the Verilator command line.
 
 Gate:
 
