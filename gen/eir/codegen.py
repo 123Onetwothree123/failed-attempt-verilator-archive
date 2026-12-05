@@ -1467,10 +1467,8 @@ class _Emitter:
             if cross:
                 out.append("%sif (_t) {" % indent)
                 for (ow, wi) in sorted(cross):
-                    out.append("%s  inbox_[%d][%d][%d].fetch_or("
-                               "0x%016XULL, std::memory_order_release);"
+                    out.append("%s  out_[%d][%d][%d] |= 0x%016XULL;"
                                % (indent, q, ow, wi, cross[(ow, wi)]))
-                out.append("%s  cross += 1;" % indent)
                 out.append("%s}" % indent)
             out.append("%s}" % indent)
             return out
@@ -1757,6 +1755,7 @@ class _Emitter:
             for q in range(m.threads):
                 add("  void mt_drain_%d();" % q)
                 add("  uint32_t mt_slice_%d();" % q)
+                add("  uint32_t mt_flush_%d();" % q)
                 for k in range(self._slice_n_chunks(q)):
                     add("  uint32_t settle_s%d_c%d();" % (q, k))
             add("  void commit();")
@@ -1793,6 +1792,8 @@ class _Emitter:
         if m.mt:
             add("  alignas(64) uint8_t myact_[%d][%d];"
                 % (m.threads, m.n_words_pad))
+            add("  alignas(64) uint64_t out_[%d][%d][%d];"
+                % (m.threads, m.threads, m.n_inbox_pad))
             add("  alignas(64) std::atomic<uint64_t> inbox_[%d][%d][%d];"
                 % (m.threads, m.threads, m.n_inbox_pad))
         else:
@@ -2006,6 +2007,20 @@ class _Emitter:
                 add("  mt_drain_one(%d, %d);" % (q, p))
             add("}")
             add("")
+            targets = [p for p in range(m.threads) if m.inbox_live[q][p]]
+            add("uint32_t GsimModel::mt_flush_%d() {" % q)
+            add("  uint32_t n = 0;")
+            add("  uint64_t v;")
+            for p in targets:
+                for w in range(m.n_inbox):
+                    add("  v = out_[%d][%d][%d];" % (q, p, w))
+                    add("  if (v) { out_[%d][%d][%d] = 0; "
+                        "inbox_[%d][%d][%d].fetch_or(v, "
+                        "std::memory_order_release); ++n; }"
+                        % (q, p, w, q, p, w))
+            add("  return n;")
+            add("}")
+            add("")
             self.mt_q = q
             n_chunks = self._slice_n_chunks(q)
             poll_by_word = dict(m.poll_lists[q])
@@ -2037,6 +2052,8 @@ class _Emitter:
                             add("      " + ln)
                         add("    }")
                     add("  }")
+                if m.absorb == "poll":
+                    add("  cross += mt_flush_%d();" % q)
                 add("  return cross;")
                 add("}")
                 add("")
@@ -2044,6 +2061,7 @@ class _Emitter:
             add("  uint32_t cross = 0;")
             for k in range(n_chunks):
                 add("  cross += settle_s%d_c%d();" % (q, k))
+            add("  cross += mt_flush_%d();" % q)
             add("  return cross;")
             add("}")
             add("")
@@ -2192,6 +2210,7 @@ class _Emitter:
         add("  inputs_dirty_ = 1;")
         add("  stop_.store(0, std::memory_order_relaxed);")
         add("  std::memset(myact_, 0, sizeof(myact_));")
+        add("  std::memset(out_, 0, sizeof(out_));")
         for q in range(m.threads):
             for w in range(m.n_words):
                 n_valid = min(_ACTIVE_WIDTH,
