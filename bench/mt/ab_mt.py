@@ -770,7 +770,10 @@ def main(argv: list[str] | None = None) -> int:
     for point in points:
         mt.check_core_count(point["thread"], point["cores"])
     if (
-        any(point["thread"] >= 8 for point in points)
+        any(
+            point["thread"] >= 8 and point["kind"] == "prototype"
+            for point in points
+        )
         and args.rounds > 1
         and not args.allow_t8_rounds
     ):
@@ -791,27 +794,6 @@ def main(argv: list[str] | None = None) -> int:
         or mt.ROOT / "bench" / "results" / "mt" / f"ab-{stamp}"
     ).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-
-    violations = [
-        point for point in points
-        if point["kind"] == "prototype" and not point["p7_ok"]
-    ]
-    if violations and not args.skip_p7_check:
-        payload["status"] = "refused"
-        payload["stop"] = {
-            "reason": "prototype build declares no --lazy-pre/--commit-changed",
-            "points": [
-                {"label": point["label"], "binary": point["binary"],
-                 "source_flags": point["source_flags"]}
-                for point in violations
-            ],
-        }
-        write_outputs(payload)
-        print("REFUSED: " + payload["stop"]["reason"])
-        for point in violations:
-            print(f"  {point['label']}: flags={point['source_flags']!r}")
-        print(f"report: {out_dir / 'report.md'}")
-        return 3
 
     ctx = {
         "image": str(image),
@@ -858,6 +840,27 @@ def main(argv: list[str] | None = None) -> int:
         "summary": {},
         "stop": None,
     }
+
+    violations = [
+        point for point in points
+        if point["kind"] == "prototype" and not point["p7_ok"]
+    ]
+    if violations and not args.skip_p7_check:
+        payload["status"] = "refused"
+        payload["stop"] = {
+            "reason": "prototype build declares no --lazy-pre/--commit-changed",
+            "points": [
+                {"label": point["label"], "binary": point["binary"],
+                 "source_flags": point["source_flags"]}
+                for point in violations
+            ],
+        }
+        write_outputs(payload)
+        print("REFUSED: " + payload["stop"]["reason"])
+        for point in violations:
+            print(f"  {point['label']}: flags={point['source_flags']!r}")
+        print(f"report: {out_dir / 'report.md'}")
+        return 3
 
     for point in points:
         if point["kind"] != "verilator":

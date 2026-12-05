@@ -1,0 +1,222 @@
+{
+  "schema": "gsim-sv-mt-ab-v2-check",
+  "created": "2026-12-05T18:02:07.962310+00:00",
+  "status": "PASS",
+  "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+  "image_sha256": "36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9",
+  "golden": {
+    "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "uart_bytes": 513,
+    "uart_checksum": "201d82f4a3363350",
+    "halt_pc": 2147498662,
+    "halt_code": 0,
+    "cycles": 1510403,
+    "trap": "good",
+    "exit_code": 0
+  },
+  "prefix": {
+    "bytes": 80,
+    "sha256": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+  },
+  "options": {
+    "prefix_cycles": 200000,
+    "t8_single_run": false,
+    "skip_prefix": false,
+    "skip_full": false,
+    "bisect": true,
+    "cores": {
+      "1": "3",
+      "2": "3,4",
+      "4": "3,4,5,8",
+      "8": "3,4,5,8,9,10,11,12"
+    },
+    "lock": "/home/abc/gsim-probe/bench.lock"
+  },
+  "bins": [
+    {
+      "thread": 2,
+      "binary": "/home/abc/gsim-sv-proto-m2/out/mt/npc_t2_clang",
+      "binary_sha256": "fd1f8f0b3dd8d8b87ee684d57fbc62ecaa10824e68803e9de9cc1f9088f2b4b4",
+      "text": {
+        "elf": "/home/abc/gsim-sv-proto-m2/out/mt/npc_t2_clang",
+        "text_bytes": 1320695,
+        "source": "readelf -S .text Size"
+      },
+      "model_source": null,
+      "prefix": {
+        "phase": "prefix",
+        "run": {
+          "command": [
+            "flock",
+            "/home/abc/gsim-probe/bench.lock",
+            "-c",
+            "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/check-m2-t2-clang/runs/t2-prefix/stdout.start; exec taskset -c 3,4 /home/abc/gsim-sv-proto-m2/out/mt/npc_t2_clang /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin 200000 --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/check-m2-t2-clang/runs/t2-prefix/uart.bin"
+          ],
+          "wall_s": 1.4545211791992188,
+          "outer_wall_s": 271.50824710300367,
+          "lock_wait_s": 270.05372592380445,
+          "user_s": 2.757124,
+          "sys_s": 0.063997,
+          "rss_kb": 136612,
+          "exit_code": 1,
+          "timed_out": false,
+          "trap": null,
+          "halt_pc": null,
+          "halt_pc_hex": null,
+          "halt_code": null,
+          "cycles": 200000,
+          "timed_out_at": 200000,
+          "uart_bytes": 80,
+          "uart_sha256": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
+          "uart_checksum": "230ece591ef86f64",
+          "uart_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-m2-t2-clang/runs/t2-prefix/uart.bin",
+          "stdout_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-m2-t2-clang/runs/t2-prefix/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-m2-t2-clang/runs/t2-prefix/stderr.raw",
+          "cores": "3,4",
+          "fields": {
+            "trap": null,
+            "exit_code": 1,
+            "halt_pc": null,
+            "halt_code": null,
+            "cycles": 200000,
+            "uart_bytes": 80,
+            "uart_sha256": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
+            "uart_checksum": "230ece591ef86f64"
+          }
+        },
+        "checks": [
+          {
+            "check": "prefix.uart_bytes",
+            "expected": 80,
+            "observed": 80,
+            "ok": true
+          },
+          {
+            "check": "prefix.uart_exact",
+            "expected": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
+            "observed": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274",
+            "ok": true
+          },
+          {
+            "check": "prefix.cycles",
+            "expected": 200000,
+            "observed": 200000,
+            "ok": true
+          },
+          {
+            "check": "prefix.exit_allowed",
+            "expected": [
+              0,
+              1
+            ],
+            "observed": 1,
+            "ok": true
+          },
+          {
+            "check": "prefix.no_halt",
+            "expected": null,
+            "observed": null,
+            "ok": true
+          }
+        ],
+        "mismatches": [],
+        "status": "PASS"
+      },
+      "full": {
+        "phase": "full",
+        "run": {
+          "command": [
+            "flock",
+            "/home/abc/gsim-probe/bench.lock",
+            "-c",
+            "date +%s.%N > /home/abc/gsim-sv-proto-m3/bench/results/mt/check-m2-t2-clang/runs/t2-full/stdout.start; exec taskset -c 3,4 /home/abc/gsim-sv-proto-m2/out/mt/npc_t2_clang /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin --uart-out /home/abc/gsim-sv-proto-m3/bench/results/mt/check-m2-t2-clang/runs/t2-full/uart.bin"
+          ],
+          "wall_s": 10.744091510772705,
+          "outer_wall_s": 20.576945369000896,
+          "lock_wait_s": 9.83285385822819,
+          "user_s": 21.230038,
+          "sys_s": 0.092125,
+          "rss_kb": 136332,
+          "exit_code": 0,
+          "timed_out": false,
+          "trap": "good",
+          "halt_pc": 2147498662,
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "cycles": 1510403,
+          "timed_out_at": null,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "uart_checksum": "201d82f4a3363350",
+          "uart_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-m2-t2-clang/runs/t2-full/uart.bin",
+          "stdout_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-m2-t2-clang/runs/t2-full/stdout.raw",
+          "stderr_path": "/home/abc/gsim-sv-proto-m3/bench/results/mt/check-m2-t2-clang/runs/t2-full/stderr.raw",
+          "cores": "3,4",
+          "fields": {
+            "trap": "good",
+            "exit_code": 0,
+            "halt_pc": 2147498662,
+            "halt_code": 0,
+            "cycles": 1510403,
+            "uart_bytes": 513,
+            "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "uart_checksum": "201d82f4a3363350"
+          }
+        },
+        "checks": [
+          {
+            "check": "full.trap",
+            "expected": "good",
+            "observed": "good",
+            "ok": true
+          },
+          {
+            "check": "full.exit_code",
+            "expected": 0,
+            "observed": 0,
+            "ok": true
+          },
+          {
+            "check": "full.halt_pc",
+            "expected": 2147498662,
+            "observed": 2147498662,
+            "ok": true
+          },
+          {
+            "check": "full.halt_code",
+            "expected": 0,
+            "observed": 0,
+            "ok": true
+          },
+          {
+            "check": "full.cycles",
+            "expected": 1510403,
+            "observed": 1510403,
+            "ok": true
+          },
+          {
+            "check": "full.uart_bytes",
+            "expected": 513,
+            "observed": 513,
+            "ok": true
+          },
+          {
+            "check": "full.uart_sha256",
+            "expected": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "observed": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+            "ok": true
+          },
+          {
+            "check": "full.uart_checksum",
+            "expected": "201d82f4a3363350",
+            "observed": "201d82f4a3363350",
+            "ok": true
+          }
+        ],
+        "mismatches": [],
+        "status": "PASS"
+      },
+      "status": "PASS"
+    }
+  ]
+}

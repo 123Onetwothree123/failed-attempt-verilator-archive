@@ -27,6 +27,7 @@ binary `387dc87b`.
 | 200k prefix + full golden checker with bisection | `bench/mt/check_mt.py` | complete |
 | fair interleaved A/B, JSON + report | `bench/mt/ab_mt.py` | tagged points, compiler labels, per-compiler T=1 baselines |
 | self-check raw runs | `bench/results/mt/{check-self-p7,ab-self-p7-prefix,ab-self-p7-full}` | committed |
+| M2 golden checks | `bench/results/mt/{check-m2-t1-clang,check-m2-t1-gcc,check-m2-t2-clang,check-m2-t2-gcc}` | committed |
 | T=1 build meta | `bench/results/mt/{t1,t1_gcc}.build.meta` | committed (clang / gcc) |
 | tool documentation | `bench/mt/README.md` | updated |
 
@@ -93,6 +94,54 @@ is measured from a timestamp written after the bench lock is acquired.
 - The earlier GCC-only self-check (5.026 s) and clang non-P7 self-check
   (4.598/4.633 s) remain in `bench/results/mt/` as history.
 
+## M2 milestone checks (2026-12-06)
+
+M2 published P7-based T=1 and T=2 builds under
+`/home/abc/gsim-sv-proto-m2/out/mt/` and then stopped: its T=2 poll build is
+0.36x against T=1 clang, far below the 1.05x milestone, so **no T=4, T=8,
+PGO or TSan was produced**.  M3 independently ran the G1 golden check on every
+published binary (`bench/mt/check_mt.py`, bench.lock, the per-T core set):
+
+| build | binary | T | prefix | full | wall s (single run) | user s | RSS KiB |
+|---|---|---:|---|---|---:|---:|---:|
+| M2 T=1 clang | `1035a951` | 1 | PASS | PASS | 4.070 | 4.015 | 136,080 |
+| M2 T=1 gcc | `f5bc6b93` | 1 | PASS | PASS | 4.205 | 4.145 | 136,348 |
+| M2 T=2 clang (poll) | `fd1f8f0b` | 2 | PASS | PASS | 10.744 | 21.230 | 136,332 |
+| M2 T=2 gcc (poll) | `fea94baa` | 2 | PASS | PASS | 11.357 | 22.354 | 136,852 |
+
+All four: 1,510,403 cycles, PC `0x80003aa6`, code 0, good trap, full UART
+sha `0a299bbf...`, prefix sha `1d40202d...`.  The T=2 single-run walls match
+M2's own 3-round medians (clang 10.871 s, gcc not timed) within noise.
+
+Notes and gaps:
+
+- M2's `out/mt/build_mt.json` records only the T=1 binaries/shas and no
+  codegen flags; the T=2 model is `out/mt/model_t2` sha `51016a39...`
+  (`absorb=poll`, `inputs_dirty_` present), which differs from the sha quoted
+  in M2's status (`ac101641...`).  The binaries checked above are the ones in
+  `out/mt`; the stale status sha should be corrected by M2.
+- Because no T=2 `*.build.meta` declares `--lazy-pre --commit-changed`,
+  `ab_mt.py` **refuses** to emit a T=2 A/B table (verified: exit 3,
+  "prototype build declares no --lazy-pre/--commit-changed").  A formal T=2
+  A/B needs either M2 metadata or an explicit
+  `--p7-flags clang:2='--lazy-pre --commit-changed'` declaration, and the lead
+  window.  Until then M2's own T=2 timing is the only number.
+- The M2 T=1 builds pass golden but are 4.07 s (clang) / 4.21 s (gcc) in a
+  single run versus 3.91 s / 4.15 s for the frozen T=1; a 3-round interleaved
+  A/B would be needed to call that a codegen regression.  They are not Gate
+  points; the frozen clang T=1 is the Gate baseline.
+
+### G1 coverage
+
+| T | prefix | full | status |
+|---:|---|---|---|
+| 1 | PASS | PASS | covered (frozen T=1 and both M2 T=1 builds) |
+| 2 | PASS | PASS | covered (M2 clang and gcc) |
+| 4 | not run | not run | **NOT COVERED: M2 produced no T=4 binary** |
+| 8 | not run | not run | **NOT COVERED: M2 produced no T=8 binary** |
+
+G1 is **not** satisfied at T=4 and T=8; this is a coverage gap, not a pass.
+
 ## Final Gate table (to fill when M2 publishes T=4)
 
 Gate is **clang plain + P7**: T=4 must be <= 3.9015/1.8 = **2.167 s**.
@@ -105,10 +154,10 @@ workload-specific.  Every ratio is a speedup (`base / this build`).
 | frozen T=1 (measured) | clang 23 `-O3` | 1 | 3.910 | 1.000x | 1.793x | 0.734x |
 | frozen T=1 cross-check | GCC 16 `-O3` | 1 | 4.151-4.179 | 0.934-0.940x | 1.677-1.689x | 0.687-0.691x |
 | frozen T=1 release alt | GCC 16 PGO | 1 | 2.9758 | 1.311x | 2.356x | 0.964x |
-| **M2 T=4 (Gate)** | **clang plain** | 4 | _pending, <= 2.167_ | _pending_ | _pending_ | _pending_ |
-| M2 T=4 cross-check | gcc plain | 4 | _pending_ | _pending_ | _pending_ | _pending_ |
-| M2 T=4 release alt | GCC PGO | 4 | _pending_ | _pending_ | _pending_ | _pending_ |
-| **M2 T=8 (G1 only)** | **clang** | 8 | _pending, single run_ | _single run_ | _single run_ | _single run_ |
+| M2 T=4 (Gate) | clang plain | 4 | **not produced** (M2 stop) | — | — | — |
+| M2 T=4 cross-check | gcc plain | 4 | **not produced** | — | — | — |
+| M2 T=4 release alt | GCC PGO | 4 | **not produced** (no PGO MT build) | — | — | — |
+| M2 T=8 (G1 only) | clang | 8 | **not produced** (G1 uncovered) | — | — | — |
 | Verilator | Verilator | 4 | 7.01 | 0.557x | 1.000x | 0.409x |
 | GSIM | GSIM | 1 | 2.870 | 1.360x | 2.443x | 1.000x |
 
@@ -190,31 +239,34 @@ What M3 needs in M2's `STATUS.md` before the first T=2 run:
    `GSIM_MT_PIN`, or one binary per T), plus any deviation from the M1 design.
 7. A same-generator T=1 build so codegen regressions are separable from MT.
 
-## Plan when M2's T=2 binary appears
+## M2 handoff status
 
-1. Locate the binary/model from M2's `STATUS.md` (or
-   `/home/abc/gsim-sv-proto-m2/out/mt/`), record shas.
-2. `check_mt.py --bin 2=<path> --skip-full` first; on PASS run the full image.
-   Any mismatch stops, bisects to the first divergent cycle with max-cycles,
-   and records the first field plus expected/observed UART windows.
-3. If M2 provides a T=1 build from the same generator, run the full golden
-   check and a 2-round T=1 A/B against the frozen binary to rule out codegen
-   drift (target: within 1% of 3.9015 s).
-4. Write the result into `STATUS.md`, commit and notify the lead.  Do not
-   start the full A/B until the lead schedules the window.
-5. Full A/B (3 rounds, interleaved, one point at a time):
-   `clang:1=out/mt/npc_t1`, `gcc:1=out/mt/npc_t1_gcc`, M2 T=2/T=4 in both
-   compilers, and Verilator T=1/2/4.  T=4 uses `3,4,5,8` and only runs in the
-   final isolated window.
-   T=8 is **G1 only**: `check_mt.py --bin 8=PATH` once for prefix and once for
-   full on `3,4,5,8,9,10,11,12`; do not run a multi-round T=8 A/B.  If M2 has
-   no T=8 binary, record G1 T=8 as uncovered.
-6. Final gate table: clang T=1 (3.9015 s published), clang T=4 (M2, Gate
-   <= 2.167 s), gcc T=4, GCC PGO T=4 (release, workload-specific), Verilator
-   T=4 (7.01 s), GSIM (2.870 s), and the T=8 G1 single run.  Report T=4
-   speedup vs 3.9015 (and vs the measured clang T=1), the ratios vs Verilator
-   T=4 and GSIM, and T=2 scaling.  Never compare a clang MT build against the
-   gcc or PGO T=1 baseline.
+M2 stopped at the T=2 milestone (0.36x; no T=4, T=8, PGO or TSan).  M3 has
+therefore finished everything that is measurable today:
+
+- T=1 and T=2, clang and gcc: G1 golden PASS (prefix + full) on the actual
+  `out/mt` binaries, including both M2 T=1 builds (see the coverage table).
+- The frozen clang + P7 T=1 Gate baseline is measured cleanly:
+  3.902-3.910 s wall, user 3.840-3.854 s.
+- T=4 and T=8 G1 are **not covered** because no binary exists; the final Gate
+  T=4 row is "not produced", not a pass.  The T=8 procedure is ready
+  (`check_mt.py --bin 8=PATH`, one prefix + one full on
+  `3,4,5,8,9,10,11,12`, never fewer than eight cores) and will be used if a
+  late T=8 build appears.
+- A formal T=2 A/B is still pending and needs two things: M2 metadata that
+  records `--lazy-pre --commit-changed` for the T=2 binaries (or an explicit
+  `--p7-flags` declaration accepted by the lead), and a lead-scheduled window
+  on `3,4`.  Until then the only T=2 timing is M2's own 3-round 10.871 s and
+  M3's single-run 10.744 s (clang) / 11.357 s (gcc).
+- No GCC PGO MT binary exists.  The release table can only quote the T=1
+  PGO reference 2.9758 s (workload-specific, P6); a PGO + MT row is
+  "not produced".
+
+If the lead asks for the T=2 A/B, run it as three interleaved rounds with
+`clang:1`, `gcc:1`, `clang:2`, `gcc:2` and Verilator T=1/T=2, passing
+`--p7-flags clang:2='--lazy-pre --commit-changed'` (and the same for gcc) so
+the refusal rule is satisfied explicitly, and label those declarations as
+M2-declared rather than meta-verified.
 
 ## Known limits / follow-ups
 
