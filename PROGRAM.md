@@ -50,8 +50,10 @@ Key invariants:
 
 - `ops` are topologically sorted and every arg id is smaller than the op id.
 - Values are 2-state; unknown bits read as 0.
-- Single clock named by `design.clock`; regs/memories update at end of a
-  `step()` (NBA old-value semantics).
+- Single clock named by `design.clock`; `step()` is pre-edge settle, NBA
+  commit, post-edge settle. Outputs after `step()` are post-edge, matching a
+  Verilator `clock=1` eval. `reg_next` / `mem_write` / `fwrite` buffers are
+  persistent per op and consumed at the commit.
 - A combinational variable has exactly one driver op; a register has exactly
   one `reg_next` op. Memories are explicit `mem_read` / `mem_write`.
 - `dst` on an op names the variable it drives; `drivers` repeats this mapping

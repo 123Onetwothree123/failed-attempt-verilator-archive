@@ -135,36 +135,67 @@ for debugging, but the harness contract only guarantees top ports.
 
 ## 5. Execution semantics (normative)
 
-At construction: all state is zero; all initial group activity is set; one
-`step()` settles the model.
+At construction: all state is zero; all group activity is set.
 
-`step()`:
+`step()` is one full clock cycle and has three phases:
 
-1. Evaluate active groups in topological group order. A group is evaluated if
-   its active bit is set; clear the bit first. All member ops evaluate, in op
-   id order. Ops inside a group do not have individual active checks.
-2. For each evaluated op:
-   - `const`: fixed value, never propagates.
-   - `var`: copy the current var value.
-   - pure op: compute from arg values, mask to width.
-   - `mem_read`: read the current memory contents.
-   - `reg_next`: record `(reg, value)` in the pending commit list.
-   - `mem_write`: if `enable` is nonzero, record `(mem, addr, data)` in the
-     pending write list.
-   - `fwrite` / `display`: emit formatted args to `fd` / stdout.
-   - `unsupported`: abort with the reason.
-3. If an op's result differs from its previous value, set the active bits of
-   the groups containing its successors. Successors inside the same group are
-   already covered. `const` has no activity.
-4. Commit registers: for each pending `(reg, value)`, if `value != reg`, write
-   `reg = value` and activate the `var` ops that read `reg` for the next step.
-   If equal, no activation.
-5. Commit memory writes in op id order. If any write to memory `M` occurs,
-   activate all `mem_read` ops of `M` for the next step. This conservative
-   rule preserves read-after-write visibility when the address is unchanged.
+1. **Pre-edge settle.** Evaluate active groups in topological group order. A
+   group is evaluated if its active bit is set; clear the bit first. All
+   member ops evaluate, in op id order. Ops inside a group do not have
+   individual active checks.
+2. **Commit (the clock edge).** Apply the current next-state buffers, memory
+   write buffers, and side-effect buffers. Then clear the group activity that
+   was consumed. Registers whose value changed activate their readers.
+3. **Post-edge settle.** Evaluate the groups activated by the commit, so the
+   top-level outputs reflect the new register state. This is the value a
+   Verilator `clock=1` `eval()` would expose.
 
-Input changes: the harness calls a setter; if the new value differs from the
-current value, the setter activates the `var` ops that read that input.
+After `step()` returns, every output is a post-edge value. This matters for
+the NPC harness: `trap_valid` and the UART outputs are sampled after the edge.
+
+### 5.1 Op evaluation
+
+For each evaluated op:
+
+- `const`: fixed value, never propagates.
+- `var`: copy the current var value.
+- pure op: compute from arg values, mask to width.
+- `mem_read`: read the current memory contents.
+- `reg_next`: set `reg_next_buf[reg] = value`.
+- `mem_write`: set `mem_write_buf[op] = (enable ? (addr, data) : none)`.
+- `fwrite` / `display`: set `side_effect_buf[op] = formatted bytes`.
+- `finish`: set `finish_requested = true`.
+- `unsupported`: abort with the reason.
+
+If an op's result differs from its previous value, set the active bits of the
+groups containing its successors. Successors inside the same group are already
+covered. `const` has no activity.
+
+The buffers are persistent per op. An op that is not evaluated keeps its
+previous buffer, which is still the correct combinational value because none
+of its inputs changed. This makes a held `mem_write` enable write every cycle
+and a held `fwrite` condition fire every cycle, matching an `always @(posedge)`
+with the same condition.
+
+### 5.2 Commit
+
+Commit registers from `reg_next_buf` in op-id order. If `value != reg`, write
+`reg = value` and activate the `var` ops that read `reg`. If equal, no
+activation.
+
+Commit memory writes from `mem_write_buf` in op-id order. If any write to
+memory `M` occurs, activate all `mem_read` ops of `M`. This conservative rule
+preserves read-after-write visibility when the address is unchanged.
+
+Emit the side-effect buffers (`fwrite` to its fd, `display` to stdout) in
+op-id order. These are the effects of the edge that just occurred.
+
+### 5.3 Input changes and reset
+
+The harness sets inputs between `step()` calls. If the new value differs from
+the current value, the setter activates the `var` ops that read that input.
+The next `step()` pre-edge settle therefore sees the new inputs before the
+edge, as a Verilator `clock=0` eval would.
 
 `reset` is synchronous and is just an input. The harness holds it for the same
 20 cycles as the NPC Verilator/GSIM harness. A reset that only changes
@@ -173,7 +204,7 @@ the optional `reset` metadata is for a future slow path, not required for
 correctness.
 
 Clock: `design.clock` is not part of the data graph. `step()` is one full
-clock cycle: combinational evaluation, then the nonblocking state commit.
+clock cycle: pre-edge settle, nonblocking commit, post-edge settle.
 
 ## 6. Activity and supernodes
 
