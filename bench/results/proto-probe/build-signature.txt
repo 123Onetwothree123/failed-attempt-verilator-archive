@@ -1,0 +1,18 @@
+schema: gsim-sv-proto-build-v1
+name: npc_proto
+build_signature: c032803671ea7516902bd9de34e17f5c985c007f409b807c3474df9e0fb82c63
+ir: /home/abc/gsim-sv-proto/out/npc_fallback.ir.json
+ir_sha256: 6663301398985dcdd75817dee068ecf0a8c79b705115682aab5f74cce13df83a
+harness_sha256: 3cb53c936ba6a0e536ed902444bc1f5a0bad535bd82bf473903e06f6180e907c
+generator_revision: None
+generator_dirty: None
+cc: /usr/bin/g++
+cc_version: g++ (GCC) 16.2.1 20260810
+flags: -O3 -std=c++17
+max_supernode: 35
+profile: False
+model_cpp_bytes: 14055589
+model_cpp_sha256: f830f75c1a48a9dbc8768e614c30d17a616d4e8fce279d441465d07bfe9bd83a
+binary: /tmp/opencode/proto_full/npc_proto
+binary_sha256: 0deeeaf46d74a291f83ef84c3e39f6a36629402f27eb4db7b966a607bec43d0f
+binary_text_bytes: 2822784

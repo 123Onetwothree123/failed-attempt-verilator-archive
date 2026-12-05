@@ -1,0 +1,86 @@
+{
+  "schema": "gsim-sv-bench-run-one-v1",
+  "name": "proto-35",
+  "created": "2026-12-05T07:36:13.790360+00:00",
+  "image": {
+    "path": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+    "sha256": "36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9",
+    "bytes": 30456
+  },
+  "sim_exe": {
+    "elf": "/tmp/opencode/proto_full/npc_proto",
+    "text_bytes": 2822784,
+    "source": "readelf -S .text Size",
+    "sha256": "0deeeaf46d74a291f83ef84c3e39f6a36629402f27eb4db7b966a607bec43d0f"
+  },
+  "image_text": {
+    "elf": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.elf",
+    "text_bytes": 21882,
+    "source": "readelf -S .text Size"
+  },
+  "model_source": {
+    "dir": "/tmp/opencode/proto_full/model",
+    "glob": "*.cpp",
+    "files": 1,
+    "bytes": 14055589
+  },
+  "command": [
+    "/tmp/opencode/proto_full/npc_proto",
+    "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+    "2000000"
+  ],
+  "cpus": "2",
+  "runs_requested": 1,
+  "uart_stream": "auto",
+  "runs": [
+    {
+      "index": 1,
+      "trap": null,
+      "cycles": 2000000,
+      "halt_pc": null,
+      "halt_pc_hex": null,
+      "halt_code": null,
+      "instructions": null,
+      "ipc": null,
+      "wall_s": 51.867306475996884,
+      "user_s": 51.763642,
+      "sys_s": 0.06796799999999999,
+      "exit_code": 1,
+      "timed_out": false,
+      "uart_stream": "stdout",
+      "uart_sha256": "72b718ef6a5fc026d6921662f43f67b78d86fc3b6eaf09b5643698ab83030ef7",
+      "uart_bytes": 469,
+      "stdout_sha256": "72b718ef6a5fc026d6921662f43f67b78d86fc3b6eaf09b5643698ab83030ef7",
+      "stderr_sha256": "bd287e58874a6929a8cd54167d5fead2cf1acc2abdd6d0e101b34aee7b6a6d4b",
+      "stdout_bytes": 469,
+      "stderr_bytes": 34,
+      "combined_sha256": null,
+      "stdout_path": "/home/abc/gsim-sv-proto-g3/bench/results/proto-probe/proto-35/proto-35_run1/stdout.raw",
+      "stderr_path": "/home/abc/gsim-sv-proto-g3/bench/results/proto-probe/proto-35/proto-35_run1/stderr.raw",
+      "uart_path": "/home/abc/gsim-sv-proto-g3/bench/results/proto-probe/proto-35/proto-35_run1/uart.txt"
+    }
+  ],
+  "summary": {
+    "wall_s": {
+      "median": 51.867306475996884,
+      "min": 51.867306475996884,
+      "max": 51.867306475996884
+    },
+    "user_s": {
+      "median": 51.763642,
+      "min": 51.763642,
+      "max": 51.763642
+    },
+    "sys_s": {
+      "median": 0.06796799999999999,
+      "min": 0.06796799999999999,
+      "max": 0.06796799999999999
+    },
+    "cycles": {
+      "median": 2000000,
+      "min": 2000000,
+      "max": 2000000
+    }
+  },
+  "output_dir": "/home/abc/gsim-sv-proto-g3/bench/results/proto-probe/proto-35"
+}

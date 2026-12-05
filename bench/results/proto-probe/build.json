@@ -1,0 +1,114 @@
+{
+  "binary": "/tmp/opencode/proto_full/npc_proto",
+  "build_signature": "c032803671ea7516902bd9de34e17f5c985c007f409b807c3474df9e0fb82c63",
+  "cc": {
+    "command": "g++",
+    "exit_code": 0,
+    "path": "/usr/bin/g++",
+    "version": "g++ (GCC) 16.2.1 20260810"
+  },
+  "cc_version": "g++ (GCC) 16.2.1 20260810",
+  "compile_command": [
+    "g++",
+    "-O3",
+    "-std=c++17",
+    "-I",
+    "/tmp/opencode/proto_full/model",
+    "/tmp/opencode/proto_full/model/model.cpp",
+    "/home/abc/gsim-sv-proto/bench/npc_main.cpp",
+    "-o",
+    "/tmp/opencode/proto_full/npc_proto"
+  ],
+  "created": "2026-12-05T07:38:00.325223+00:00",
+  "flags": "-O3 -std=c++17",
+  "generator": {
+    "dirty": null,
+    "files": {
+      "__init__.py": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "codegen.py": {
+        "bytes": 38463,
+        "sha256": "a5929a4831b2aa9862f7d6cb0f6b1110036c53a2adc8f5f5d169c7e602274016"
+      },
+      "group.py": {
+        "bytes": 7134,
+        "sha256": "00a70620e97d72179f6fa1290c067f767b1d243261513c422b037b11f168bacc"
+      },
+      "interp.py": {
+        "bytes": 11125,
+        "sha256": "247760b7daa4102117e1fff3215cdc9a6c217d5cfaf83c9782ea1bc6791f99c2"
+      },
+      "ir.py": {
+        "bytes": 3484,
+        "sha256": "aaa7695883c8628836a94a37ff821bc4a429974344f4b88d8297e5f2ba03b650"
+      }
+    },
+    "revision": null,
+    "root": "/tmp/opencode/gen_patched"
+  },
+  "generator_sha256": "0957732ee87bb7f06cf18ee05640727a175a85074b7885a5310ba311b936496e",
+  "harness": "/home/abc/gsim-sv-proto/bench/npc_main.cpp",
+  "harness_sha256": "3cb53c936ba6a0e536ed902444bc1f5a0bad535bd82bf473903e06f6180e907c",
+  "ir": "/home/abc/gsim-sv-proto/out/npc_fallback.ir.json",
+  "ir_bytes": 30636098,
+  "ir_sha256": "6663301398985dcdd75817dee068ecf0a8c79b705115682aab5f74cce13df83a",
+  "max_supernode": 35,
+  "model_cpp_bytes": 14055589,
+  "model_cpp_sha256": "f830f75c1a48a9dbc8768e614c30d17a616d4e8fce279d441465d07bfe9bd83a",
+  "model_h_sha256": "6f94c8e37a40a1b70bf5e60677a14db32e1a864d2f163c5e07aa06a2f6284d20",
+  "model_stats": {
+    "avg_ops": 29.78,
+    "cut_edges": 0,
+    "max_ops": 35,
+    "n_data_ops": 153859,
+    "n_groups": 5166,
+    "size_histogram": {
+      "1": 2,
+      "10": 7,
+      "11": 16,
+      "12": 19,
+      "13": 12,
+      "14": 11,
+      "15": 18,
+      "16": 44,
+      "17": 19,
+      "18": 18,
+      "19": 9,
+      "2": 5,
+      "20": 14,
+      "21": 48,
+      "22": 19,
+      "23": 11,
+      "24": 39,
+      "25": 28,
+      "26": 57,
+      "27": 32,
+      "28": 1989,
+      "29": 241,
+      "3": 2,
+      "30": 171,
+      "31": 237,
+      "32": 276,
+      "33": 378,
+      "34": 696,
+      "35": 713,
+      "4": 3,
+      "5": 8,
+      "6": 2,
+      "7": 4,
+      "8": 13,
+      "9": 5
+    }
+  },
+  "name": "npc_proto",
+  "profile": false,
+  "schema": "gsim-sv-proto-build-v1",
+  "sim_exe": {
+    "elf": "/tmp/opencode/proto_full/npc_proto",
+    "sha256": "0deeeaf46d74a291f83ef84c3e39f6a36629402f27eb4db7b966a607bec43d0f",
+    "source": "readelf -S .text Size",
+    "text_bytes": 2822784
+  }
+}

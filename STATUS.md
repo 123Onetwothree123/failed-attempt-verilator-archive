@@ -1,6 +1,7 @@
 # G3 STATUS -- NPC baseline reproduction and A/B runner
 
-State: **done** (deliverables 1-4 complete; GSIM build succeeded).
+State: **done** (deliverables 1-4 complete; GSIM build succeeded; prototype
+A/B infrastructure ready, valid prototype blocked on G2 model).
 Date: 2026-12-05. Branch: `g3-bench`. Worktree: `/home/abc/gsim-sv-proto-g3`.
 
 ## 1. Bottom line
@@ -202,7 +203,68 @@ python3 bench/run_ab.py \
 `results.json` + `report.md`, and exits nonzero if UART hash, halt PC, halt code,
 or cycle count differ from the baseline (unless `--no-check`).
 
-## 8. Blockers / risks
+## 8. Prototype A/B preparation (G2 model integration)
+
+New files:
+
+- `bench/proto_build.py` -- runs G2 `gen.codegen` on an IR, compiles the lead's
+  `bench/npc_main.cpp` harness, and writes `build.json`, `build-signature.txt`,
+  and `build.log`. The signature covers IR sha256, model `.h/.cpp` sha256,
+  harness sha256, generator file hashes and git revision/dirty flag, compiler
+  and version, flags, max-supernode, and profile flag. Binary sha256 and `.text`
+  are recorded too.
+- `bench/proto_ab.py` -- builds one prototype per `--caps` value
+  (`proto-<cap>`), compiles each, then calls `run_ab.py` with all of them on the
+  same image and interleaved rounds. It writes `builds.json` and `builds.md`
+  next to the A/B `results.json` and `report.md`.
+- `bench/run_ab.py` -- `--prototype` is now repeatable and accepts
+  `NAME=COMMAND`; multiple variants share one interleaved run. Added
+  `--build-metadata PATH` (embeds `build.json` in `results.json`) and a
+  `deltas` section with per-candidate `cycles_delta`, `cycles_ratio`,
+  `wall_speedup`, sim `.text`, and model source bytes.
+
+Usage once a valid model exists:
+
+```sh
+python3 bench/proto_ab.py \
+  --image /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin \
+  --baseline <verilator-binary> --gsim <gsim-binary> \
+  --gen-dir <G2-or-lead-worktree> --ir <npc.ir.json> \
+  --harness <lead-worktree>/bench/npc_main.cpp \
+  --caps 1,35 --runs 3 --cpus 2 \
+  --out-dir bench/results/proto-ab
+```
+
+Validation performed:
+
+- Simple fixture: `proto_build.py` generated `model.cpp`, compiled it with a
+  five-vector test harness, and the output matched
+  `tests/fixtures/simple_trace.txt` exactly.
+- A/B plumbing: a fake four-candidate run (baseline, gsim, proto-1, proto-35)
+  produced `results.json` + `report.md`, passed all checks, and emitted the new
+  deltas.
+- NPC probe: see `bench/results/proto-probe/report.md`. A local generator
+  snapshot with wide-integer support produced a 14 MB model and a working
+  executable. Capped at 2,000,000 cycles it takes 51.9 s, reaches
+  `MicroBench FAIL` (`sieve` fails, other tests pass), and never asserts
+  `trap_valid`. **This is not a valid A/B result**; it is evidence that the
+  build/capture/hash path works and that G2 still has a functional bug.
+
+Current prototype blockers (2026-12-05 15:40):
+
+- The lead's current `gen/codegen.py` rejects every width above 64: generation
+  succeeds but the model constructor aborts with 1,007 `unsupported` reasons on
+  `out/npc_fallback.ir.json`. It cannot run the NPC.
+- The previous snapshot with wide support (the one used for the probe) reaches
+  MicroBench but fails `sieve` and never halts, so it fails the correctness gate.
+- `out/npc_fallback_min.ir.json` is not usable as-is: several required top-level
+  outputs (`uart_tx_valid`, `trap_valid`, `trap_pc`, `debug_gpr_rdata`,
+  `debug_commit`, ...) have no driver. The pruner kept the ports but dropped
+  their fan-in. Use the full fallback IR until G1/G2 fix this.
+- No valid prototype A/B is possible until G2 supplies a model that reaches a
+  good trap with matching UART.
+
+## 9. Blockers / risks
 
 - No hard blocker. GSIM built and ran.
 - Historical 1,744,054 image/build is missing; 12.72/2.53 are not exactly
@@ -216,8 +278,11 @@ or cycle count differ from the baseline (unless `--no-check`).
   backend does not support them. CPU hardware parameters otherwise match; cycle
   count and UART match the Verilator baseline exactly.
 
-## 9. Done flag
+## 10. Done flag
 
-**DONE.** `bench/run_one.py`, `bench/run_ab.py`, baseline reproduction, GSIM
-build/run, `STATUS.md`, JSON/Markdown results, and raw UART captures are all in
-this worktree. No merge, no PR, no changes to `/home/abc/ysyx-workbench/npc`.
+**DONE for G3 scope.** `bench/run_one.py`, `bench/run_ab.py`,
+`bench/proto_build.py`, `bench/proto_ab.py`, baseline reproduction, GSIM
+build/run, prototype build/run plumbing, `STATUS.md`, JSON/Markdown results,
+and raw UART captures are all in this worktree. A valid NPC prototype A/B
+remains blocked on the G2 model, with the exact failure recorded above. No
+merge, no PR, no changes to `/home/abc/ysyx-workbench/npc`.

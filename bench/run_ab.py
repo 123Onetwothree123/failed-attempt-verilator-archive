@@ -5,10 +5,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shlex
 import socket
 import statistics
-import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -30,6 +30,53 @@ def parse_mapping(items: list[str]) -> dict[str, str]:
         key, _, value = item.partition("=")
         mapping[key] = value
     return mapping
+
+
+def parse_prototypes(items: list[str]) -> dict[str, str]:
+    prototypes: dict[str, str] = {}
+    pattern = re.compile(r"^([A-Za-z][A-Za-z0-9_.-]*)=(.*)$", re.S)
+    for item in items:
+        match = pattern.match(item)
+        name, command = (match.group(1), match.group(2)) if match else ("prototype", item)
+        if name in prototypes:
+            raise SystemExit(f"duplicate prototype name: {name}")
+        prototypes[name] = command
+    return prototypes
+
+
+def compute_deltas(candidates: dict, reference_name: str) -> dict:
+    if reference_name not in candidates:
+        return {}
+    ref = candidates[reference_name]
+    ref_cycles = next(
+        (run["cycles"] for run in ref["runs"] if run.get("cycles") is not None), None
+    )
+    ref_wall = ref["summary"]["wall_s"]["median"]
+    deltas = {}
+    for name, candidate in candidates.items():
+        cycles = next(
+            (run["cycles"] for run in candidate["runs"] if run.get("cycles") is not None),
+            None,
+        )
+        wall = candidate["summary"]["wall_s"]["median"]
+        deltas[name] = {
+            "cycles_delta": (
+                cycles - ref_cycles
+                if cycles is not None and ref_cycles is not None
+                else None
+            ),
+            "cycles_ratio": (
+                cycles / ref_cycles
+                if cycles is not None and ref_cycles not in (None, 0)
+                else None
+            ),
+            "wall_speedup": (
+                ref_wall / wall if ref_wall and wall not in (None, 0) else None
+            ),
+            "sim_text_bytes": candidate["sim_exe"]["text_bytes"],
+            "model_source_bytes": candidate["model_source"]["bytes"],
+        }
+    return deltas
 
 
 def summarize(runs: list[dict]) -> dict:
@@ -178,7 +225,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--elf", default=None)
     parser.add_argument("--baseline", required=True, help="baseline command; {image} placeholder or image appended")
     parser.add_argument("--gsim", default=None, help="GSIM command")
-    parser.add_argument("--prototype", default=None, help="optional prototype command")
+    parser.add_argument(
+        "--prototype",
+        action="append",
+        default=[],
+        metavar="[NAME=]COMMAND",
+        help="optional prototype command; repeat for multiple variants",
+    )
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--cpus", default="2")
     parser.add_argument("--timeout", type=float, default=None)
@@ -189,6 +242,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-check", action="store_true")
     parser.add_argument("--notes", default="")
     parser.add_argument("--build-config", action="append", default=[], metavar="PATH")
+    parser.add_argument("--build-metadata", action="append", default=[], metavar="PATH")
     parser.add_argument("--env", action="append", default=[], metavar="KEY=VALUE")
     args = parser.parse_args(argv)
 
@@ -197,8 +251,10 @@ def main(argv: list[str] | None = None) -> int:
     commands = {"baseline": args.baseline}
     if args.gsim:
         commands["gsim"] = args.gsim
-    if args.prototype:
-        commands["prototype"] = args.prototype
+    for name, command in parse_prototypes(args.prototype).items():
+        if name in commands:
+            raise SystemExit(f"prototype name collides with another candidate: {name}")
+        commands[name] = command
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out_dir = (args.out_dir or Path("bench") / "results" / f"ab-{stamp}").resolve()
@@ -252,6 +308,16 @@ def main(argv: list[str] | None = None) -> int:
         if path.is_file():
             build_files[str(path)] = run_one.sha256_file(path)
 
+    build_metadata = {}
+    for path_text in args.build_metadata:
+        path = Path(path_text)
+        if path.is_file():
+            try:
+                build_metadata[str(path)] = json.loads(path.read_text())
+            except json.JSONDecodeError as error:
+                build_metadata[str(path)] = {"error": str(error)}
+
+    deltas = compute_deltas(candidates, "baseline")
     payload = {
         "schema": SCHEMA,
         "created": datetime.now(timezone.utc).isoformat(),
@@ -272,8 +338,10 @@ def main(argv: list[str] | None = None) -> int:
             "no_check": args.no_check,
         },
         "build_config": build_files,
+        "build_metadata": build_metadata,
         "notes": args.notes,
         "candidates": candidates,
+        "deltas": deltas,
         "checks": checks,
     }
 
