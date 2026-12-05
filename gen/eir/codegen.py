@@ -355,7 +355,8 @@ class _Model:
                  settle_words=_WORDS_PER_FUNC, activation="maskor",
                  pass_profile=False, lazy_pre=True, dispatch="chain",
                  commit_changed=True, threads=1, partition="auto",
-                 absorb="defer"):
+                 absorb="defer", field_cache="off", field_cache_max=32,
+                 field_cache_subset="all"):
         self.eir = eir
         self.profile = profile
         self.profile_mt = "none"
@@ -363,6 +364,9 @@ class _Model:
         self.lazy_pre = lazy_pre
         self.dispatch = dispatch
         self.commit_changed = commit_changed
+        self.field_cache = field_cache
+        self.field_cache_max = field_cache_max
+        self.field_cache_subset = field_cache_subset
         self.inline_enabled = inline
         self.dirty_regs = dirty_regs
         self.policy = policy
@@ -1042,6 +1046,7 @@ class _Emitter:
         self._group_cand = {}
         self.cse_locals = 0
         self.cse_saved = 0
+        self._field_cache = {}
         self.mt_q = 0
 
     def _load_helpers(self):
@@ -1175,6 +1180,9 @@ class _Emitter:
             return "%s[%d].load(std::memory_order_relaxed)" % (
                 _arr_a_of(c), idx)
         c, idx = m.field_idx[nid]
+        local = self._field_cache.get((c, idx))
+        if local is not None:
+            return local
         return "%s[%d]" % (_arr_of(c), idx)
 
     def _field_write(self, nid, val):
@@ -1538,6 +1546,7 @@ class _Emitter:
             return out
         c, fi = m.field_idx[nid]
         arr = _arr_of(c)
+        local = self._field_cache.get((c, fi))
         if m.activation == "branch":
             out = ["%sif (_n != %s[%d]) { %s[%d] = _n;"
                    % (indent, arr, fi, arr, fi)]
@@ -1546,9 +1555,14 @@ class _Emitter:
             out.append(indent + "} }")
             return out
         same, words = self._activation_masks(gid, targets)
-        out = ["%s%s _old = %s[%d];" % (indent, _type_of(c), arr, fi),
-               "%s%s[%d] = _n;" % (indent, arr, fi),
-               "%suint64_t _t = (uint64_t)(_n != _old);" % indent]
+        if local is not None:
+            out = ["%s%s _old = %s;" % (indent, _type_of(c), local),
+                   "%s%s = _n;" % (indent, local),
+                   "%suint64_t _t = (uint64_t)(_n != _old);" % indent]
+        else:
+            out = ["%s%s _old = %s[%d];" % (indent, _type_of(c), arr, fi),
+                   "%s%s[%d] = _n;" % (indent, arr, fi),
+                   "%suint64_t _t = (uint64_t)(_n != _old);" % indent]
         if m.profile_mt != "none":
             out.append("%sif (_t) {" % indent)
             for tg in targets:
@@ -2366,6 +2380,48 @@ class _Emitter:
             add("  workers_.emplace_back(&GsimModel::mt_worker, this, %d);"
                 % q)
 
+    def _scope_fields(self, gids):
+        reads = set()
+        writes = set()
+        for gid in gids:
+            for nid in self.m.group_nodes[gid]:
+                f = self.m.field_idx.get(nid)
+                if f is not None and f[0] == 0:
+                    writes.add(f)
+                n = self.eir.node(nid)
+                trees = []
+                if n.get("expr") is not None:
+                    trees.append(n["expr"])
+                for sid in self.m.group_sinks[gid]:
+                    trees.extend(self.m._sink_trees(self.eir.sinks[sid]))
+                for t in trees:
+                    for ref in self.eir.refs(t):
+                        f = self.m.field_idx.get(ref)
+                        if f is not None and f[0] == 0:
+                            reads.add(f)
+        return reads, writes
+
+    def _cache_lines(self, fields, indent, init):
+        out = []
+        for c, idx in sorted(fields):
+            if init:
+                out.append("%suint64_t v64_%d = fv64_[%d];"
+                           % (indent, idx, idx))
+            else:
+                out.append("%sif (v64_%d != fv64_[%d]) fv64_[%d] = v64_%d;"
+                           % (indent, idx, idx, idx, idx))
+        return out
+
+    def _word_cache(self, gids):
+        if self.m.field_cache != "word":
+            return {}, set()
+        reads, writes = self._scope_fields(gids)
+        fields = (reads & writes if self.m.field_cache_subset == "live"
+                  else reads | writes)
+        if not fields or len(fields) > self.m.field_cache_max:
+            return {}, set()
+        return {f: "v64_%d" % f[1] for f in fields}, writes & fields
+
     def _source(self):
         m = self.m
         lines = []
@@ -2398,6 +2454,18 @@ class _Emitter:
                     add("void GsimModel::settle_pc%d(int _phase) {" % k)
                 else:
                     add("void GsimModel::settle_c%d() {" % k)
+                chunk_cache = {}
+                chunk_writes = set()
+                if m.field_cache == "chunk" and not m.mt:
+                    gids = range(start * _ACTIVE_WIDTH,
+                                 min(m.n_groups, end * _ACTIVE_WIDTH))
+                    reads, writes = self._scope_fields(gids)
+                    fields = reads | writes
+                    if fields and len(fields) <= m.field_cache_max:
+                        chunk_cache = {f: "v64_%d" % f[1] for f in fields}
+                        chunk_writes = writes
+                        for ln in self._cache_lines(fields, "  ", True):
+                            add(ln)
                 for w in range(start, end):
                     n_valid = min(_ACTIVE_WIDTH, m.n_groups - w * _ACTIVE_WIDTH)
                     if n_valid <= 0:
@@ -2413,6 +2481,17 @@ class _Emitter:
                         add("  if (active_[%d]) {" % w)
                     add("    uint8_t f = active_[%d];" % w)
                     add("    active_[%d] = 0;" % w)
+                    word_cache = {}
+                    word_writes = set()
+                    if m.field_cache == "word" and not m.mt:
+                        gids = range(w * _ACTIVE_WIDTH,
+                                     min(m.n_groups,
+                                         (w + 1) * _ACTIVE_WIDTH))
+                        word_cache, word_writes = self._word_cache(gids)
+                        for ln in self._cache_lines(word_cache.keys(), "    ",
+                                                    True):
+                            add(ln)
+                    self._field_cache = word_cache or chunk_cache
                     if m.pass_profile:
                         add("    pp_bit_checks_[_phase] += %d;" % n_valid)
                         for b in range(n_valid):
@@ -2515,7 +2594,15 @@ class _Emitter:
                             for ln in body:
                                 add("      " + ln)
                             add("    }")
+                    if word_cache:
+                        for ln in self._cache_lines(word_writes, "    ", False):
+                            add(ln)
+                    self._field_cache = chunk_cache
                     add("  }")
+                if chunk_cache:
+                    for ln in self._cache_lines(chunk_writes, "  ", False):
+                        add(ln)
+                self._field_cache = {}
                 add("}")
                 add("")
     
@@ -3007,7 +3094,8 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              settle_words=_WORDS_PER_FUNC, activation="maskor",
              pass_profile=False, lazy_pre=True, dispatch="chain",
              group_heat=None, commit_changed=True, threads=1,
-             partition="auto", absorb="defer"):
+             partition="auto", absorb="defer", field_cache="off",
+             field_cache_max=32, field_cache_subset="all"):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
@@ -3022,7 +3110,9 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
                    activation=activation, pass_profile=pass_profile,
                    lazy_pre=lazy_pre, dispatch=dispatch,
                    commit_changed=commit_changed, threads=threads,
-                   partition=partition, absorb=absorb)
+                   partition=partition, absorb=absorb,
+                   field_cache=field_cache, field_cache_max=field_cache_max,
+                   field_cache_subset=field_cache_subset)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -3053,6 +3143,11 @@ def main(argv=None):
                    action="store_true", default=True)
     p.add_argument("--no-commit-changed", dest="commit_changed",
                    action="store_false")
+    p.add_argument("--field-cache", choices=("off", "word", "chunk"),
+                   default="off")
+    p.add_argument("--field-cache-max", type=int, default=32)
+    p.add_argument("--field-cache-subset", choices=("all", "live"),
+                   default="all")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--partition", default="auto")
     p.add_argument("--mt-absorb", choices=("defer", "poll", "bitmap"),
@@ -3069,7 +3164,10 @@ def main(argv=None):
                      group_heat=args.group_heat,
                      commit_changed=args.commit_changed,
                      threads=args.threads, partition=args.partition,
-                     absorb=args.mt_absorb)
+                     absorb=args.mt_absorb,
+                     field_cache=args.field_cache,
+                     field_cache_max=args.field_cache_max,
+                     field_cache_subset=args.field_cache_subset)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 

@@ -94,6 +94,19 @@ Rebuilt the EIR from the frozen Stage 1 IR and re-swept the builder:
 1.9%/0.3%; fanout 4 alone loses 2.2%. Script `bench/p7_fuse_gen.py`, data
 `out/p7/fuse/`, screens `bench/results/p7/fuse-pfx-*`.
 
+## P7 chunk-local field caching (last single-thread lever)
+
+Measurement-only `--field-cache word|chunk --field-cache-max N
+[--field-cache-subset all|live]`, default off (default source still
+`da14bec0...`). Census of class-0 fields per scope: chunk 212/443/600
+(min/median/max), word 22/135/318, group 0/22/143; no chunk is <=192, so
+chunk caching is structurally impossible. Prefix screen: chunk256 0.921,
+chunk512 0.525, word24 0.998, word48 1.001, word96 0.930, word192 0.661,
+word24-live 0.952, word48-live 0.889, word96-live 0.805. No candidate >=1%;
+**single-thread frozen** at clang+P7 3.8873 s / 3.282x. Scripts
+`bench/p7_fc_measure.py`, data `out/p7/fc/`, screens
+`bench/results/p7/fc-pfx-*`.
+
 G1 coverage: T=1 and T=2 PASS; **T=4 and T=8 were not built (stop rule), so
 G1 T=4/T=8 are NOT covered**; GCC PGO + MT and T=4/T=8 MT were not produced.
 

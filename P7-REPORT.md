@@ -221,6 +221,62 @@ The sweep also sharpens two points:
   and executed groups and lose 1.9% / 0.3%. Fanout 4 alone loses 2.2%; it
   only ties when combined with budget-4 extraction.
 
+## 5c. Chunk-local field caching (last single-thread lever)
+
+Implementation (measurement-only, default off): `--field-cache word|chunk`
+with `--field-cache-max N` and `--field-cache-subset all|live`. For each
+scope the class-0 fields read or written by its groups are hoisted into
+`uint64_t v64_i` locals, all body reads/writes use the locals, and the
+epilogue writes back only when the member differs. Word prologues are inside
+`if (active_[w])`; a scope whose field set exceeds `N` is skipped. Activation
+bits, change detection (`_t`) and the commit candidate list are untouched.
+With the flags off the default source is still byte-identical
+(`da14bec0...`).
+
+Field-set census (class-0 fields, g192; "live" = written and read in the
+same scope):
+
+| scope | all min/median/max | live median | <=24 | <=48 | <=96 | <=192 | <=256 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| group (1 group) | 0 / 22 / 143 | 2 | 502/795 | 765 | 787 | 795 | 795 |
+| word (8 groups) | 22 / 135 / 318 | 24 | 1/100 | 2 | 19 | 96 | 98 |
+| chunk (32 groups) | **212 / 443 / 600** | 149 | 0/25 | 0 | 0 | 0 | 2 |
+
+Wall screen (200k prefix, 3 interleaved rounds, clang + P7, isolated):
+
+| variant | scope / max | prefix | `.text` B | model B | compile CPU s | RSS KiB | full run CPU s |
+|---|---|---:|---:|---:|---:|---:|---:|
+| default | off | 1.0000 | 1,017,687 | 8,978,182 | 13.32 | 135,876 | 3.86 |
+| ch256 | chunk / 256 | 0.9207 | 1,052,711 | 8,997,117 | 13.50 | 135,836 | 4.21 |
+| ch512 | chunk / 512 | 0.5247 | 1,275,079 | 9,248,239 | 14.53 | 136,080 | 7.43 |
+| w24 | word / 24 | 0.9975 | 1,016,279 | 8,976,451 | 13.41 | 136,028 | 3.87 |
+| w48 | word / 48 | **1.0008** | 1,016,279 | 8,977,122 | 13.24 | 136,028 | 3.87 |
+| w96 | word / 96 | 0.9295 | 1,020,967 | 9,020,131 | 13.26 | 135,892 | 4.12 |
+| w192 | word / 192 | 0.6606 | 1,310,983 | 9,510,786 | 13.39 | 136,116 | 6.02 |
+| w24l | word / 24 live | 0.9520 | 1,043,351 | 9,017,619 | 13.65 | 135,872 | 4.05 |
+| w48l | word / 48 live | 0.8887 | 1,093,575 | 9,087,914 | 14.01 | 135,904 | 4.34 |
+| w96l | word / 96 live | 0.8050 | 1,173,255 | 9,181,735 | 14.03 | 136,240 | 4.92 |
+
+`compile CPU` is clang `-O3` user+sys for the model, `full run CPU` is the
+full-image user+sys of the cached model; every build used in the screen
+passes the 200k golden. The first chunk-512 attempt exposed a codegen bug
+(cache state leaked into the port getters); the fix clears the map after
+each chunk, and the reported ch512 numbers use the fixed build.
+
+**No candidate reaches +1%** (best: word/48 at +0.08%, noise), so none went
+to a full-NPC A/B. Chunk-local caching is structurally impossible at this
+granularity: no chunk has <= 192 class-0 fields (min 212, median 443); the
+two <= 256 chunks lose 8%, and forcing 512 loses 47% to register spills.
+Word-scope caching with a small set (1-2 cached words) is indistinguishable
+from the default, and larger sets lose monotonically. The live-only subset
+is worse still because the prologue/writeback is paid even when the producer
+or consumer group does not execute.
+
+Conclusion: **clang already performs the profitable short-range field
+forwarding**; explicit chunk-local caching only adds prologue loads, locals
+and register pressure. No change is adopted. **Single-thread freezes here**
+at clang + P7 defaults: 3.8873 s / 3.282x Verilator / 0.738x GSIM.
+
 ## 6. Reproduce
 
 ```sh
