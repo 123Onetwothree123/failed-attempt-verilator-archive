@@ -16,9 +16,21 @@ Updated: 2026-12-05.
 
 ## Pending
 
-- G1: final commit/STATUS; IR file is present and validates.
-- G2: NPC codegen with a wide-value path (>64 bits).
+- G2: NPC codegen with a wide-value path (>64 bits) and the unsupported
+  `read()` KeyError fix.
 - Lead: integrated NPC prototype, then A/B.
+
+## G1 integrated (14a0f96 -> de81084)
+
+- G1 extractor/validator/synthetic suite merged.
+- `python3 ir/tests/run_tests.py` on main: 11/11 PASS, including
+  `blocking_nba` and `wide`.
+- Full G1+G2+G4 integrated path on main:
+  `run_diff.py` with `G4_G1_EXTRACTOR`/`G4_G2_PKG` -> 13/13 PASS.
+- `check_unsupported.py` -> 5/5 PASS (async reset, dynamic lvalue, latch,
+  negedge, timing).
+- NPC IR remains 163,621 ops / 0 unsupported; M2-pruned 137,836 ops /
+  0 unsupported / 0 host side effects.
 
 ## NPC IR status (G1 output present)
 

@@ -185,6 +185,9 @@ next step, and whether it is done. Do not ask the user or the lead mid-flight.
     baseline / A-B runner.
   - G4 `ses_dbaec4bceffe3tYB3i11916nee` -- `g4-semantics` @ `a7faaac`,
     NPC checker.
+- 2026-12-05 G1 integration. Merged `g1-graph` @ `14a0f96` (`de81084`).
+  `ir/tests/run_tests.py` 11/11 PASS (including blocking_nba/wide);
+  full G1+G2+G4 `run_diff.py` 13/13 PASS; `check_unsupported.py` 5/5 PASS.
 - 2026-12-05 fwrite-enable decision. v1 side-effect ops have no `enable`
   operand. Rather than a schema bump during M2, the NPC host `$fwrite` UART
   print is dropped from the NPC IR (`prune_ir.py --drop-side-effects`); the
