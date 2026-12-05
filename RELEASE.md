@@ -1,8 +1,10 @@
-# RELEASE: GSIM-style NPC model (single-thread, frozen)
+# RELEASE: GSIM-style NPC model (single-thread default, MT opt-in)
 
-Status: frozen. Base: master `2fa3411` (single-thread freeze). This release
-contains the P7 default model and the P5 release package. No upstream change,
-no PR, no multi-threaded release.
+Status: frozen single-thread default; MT opt-in. Base: master `2fa3411`
+(single-thread freeze) plus the MT codegen now merged on master. This release
+contains the P7 default model and the P5 release package. No upstream change
+and no PR. The default binary, model source and performance claim are still
+single-threaded; `release/build.sh --threads N` is an extra, opt-in build.
 
 ## Default source verification
 
@@ -82,9 +84,45 @@ TRAIN_IMAGE=/path/to/image.bin ./release/build.sh --pgo
 ```
 
 `release/build.sh --gcc` builds GCC plain. `OUT`, `MODEL`, `EIR`,
-`GROUP_FILE`, `BUILD_LOCK`, `TRAIN_IMAGE`, `TRAIN_CYCLES` and `TRAIN_CPU`
-are environment overrides. Both build and run scripts were tested from a
-clean `/tmp` working directory against the frozen tree.
+`GROUP_FILE`, `BUILD_LOCK`, `TRAIN_IMAGE`, `TRAIN_CYCLES`, `TRAIN_CPU` and
+`TRAIN_CPUS` are environment overrides. Both build and run scripts were
+tested from a clean `/tmp` working directory against the frozen tree.
+
+## Multi-threading (opt-in)
+
+```sh
+# T=1 is still the default and is byte-identical to the frozen release
+./release/build.sh --threads 1
+
+# T=2 writes out/release/model_t2 and out/release/npc_t2
+./release/build.sh --threads 2 --partition bench/mt/owner_map_t2_skew.json
+
+# The caller supplies the core set; --pin sets GSIM_MT_PIN for the workers
+GSIM_MT_PIN=3,4 ./release/run.sh out/release/npc_t2 /path/to/image.bin \
+  --pin 3,4 --uart-out /tmp/uart.bin \
+  --golden bench/data/stage2_golden_uart.bin --cycles 1510403
+
+# PGO + MT trains with the T=N binary itself, then rebuilds the same path
+TRAIN_CPUS=3,4 ./release/build.sh --pgo --threads 2
+```
+
+`--threads 1..8` is validated. `--threads 2` defaults to the NPC least-bad
+skew owner map, not a speedup point; T=4/T=8 default to `auto` (T=4 is
+unverified and may be slower). Missing owner-map files warn and fall back to
+`auto`.
+
+Same-thread comparison with Verilator on the primary image (3-round medians;
+MT from `MT-REPORT.md`, T=1 from the release gate):
+
+| T | GSIM wall s | Verilator same T s | ratio (Verilator / GSIM) |
+|---|---:|---:|---:|
+| 1 | 3.904 | 12.76 | 3.27x |
+| 2 | 5.002 | 9.68 | 1.94x |
+| 2 vs Verilator T=4 | 5.002 | 7.01 | 1.40x |
+
+MT is slower than its own single-thread release (0.780x) but still clearly
+faster than Verilator at the same thread count and at T=4. It ships opt-in and
+is not part of the default performance claim.
 
 Fair Verilator baseline:
 
@@ -95,10 +133,12 @@ OUT=out/release/verilator-clang ./release/verilator_clang.sh
 
 ## Known limitations
 
-- **Multi-threading is a negative result.** The best MT point was T=2 skew
-  at 0.780x of the clang P7 T=1 wall; synchronization and cross-slice field
-  traffic exceed the available parallelism. No MT build is released. See
-  `MT-REPORT.md`.
+- **Multi-threading is opt-in and slower than its own T=1 on NPC.** The best
+  MT point was T=2 skew at 0.780x of the clang P7 T=1 wall; synchronization
+  and cross-slice field traffic exceed the available parallelism. It is still
+  1.94x Verilator T=2 and 1.40x Verilator T=4, so it is released behind
+  `--threads N` without changing the default. NPC T=4/T=8 are not covered.
+  See `MT-REPORT.md`.
 - **PGO is weak workload-specific.** A profile trained on one of the three
   images still gives 26.7-28.7% over GCC plain and 22.0-25.3% over clang
   plain on all three (no cell below 5%, none regressed). It is not

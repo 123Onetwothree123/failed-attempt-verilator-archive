@@ -10,6 +10,9 @@ usage: $0 BIN IMAGE [CYCLES] [options]
   --cycles N         require the reported cycle count to be N
   --trap good        require HIT GOOD TRAP (default: good)
   --timeout S        wall timeout (default: 900)
+  --pin LIST         set GSIM_MT_PIN (comma-separated CPUs for MT workers);
+                     the caller still supplies the core set, e.g.
+                     taskset -c 3,4 ./release/run.sh out/release/npc_t2 ...
 EOF
 }
 
@@ -23,6 +26,7 @@ GOLDEN=
 EXPECT_CYCLES=
 EXPECT_TRAP=good
 TIMEOUT=900
+PIN=${GSIM_MT_PIN:-}
 while [ $# -gt 0 ]; do
   case "$1" in
     --uart-out) UART=$2; shift 2 ;;
@@ -30,6 +34,7 @@ while [ $# -gt 0 ]; do
     --cycles) EXPECT_CYCLES=$2; shift 2 ;;
     --trap) EXPECT_TRAP=$2; shift 2 ;;
     --timeout) TIMEOUT=$2; shift 2 ;;
+    --pin) PIN=$2; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) CYCLES=$1; shift ;;
   esac
@@ -37,6 +42,8 @@ done
 
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
+# MT builds read the worker pin list from the environment; T=1 ignores it.
+if [ -n "$PIN" ]; then export GSIM_MT_PIN="$PIN"; fi
 CMD=(timeout "$TIMEOUT" "$BIN" "$IMAGE")
 if [ -n "$CYCLES" ]; then CMD+=("$CYCLES"); fi
 if [ -n "$UART" ]; then CMD+=(--uart-out "$UART"); fi

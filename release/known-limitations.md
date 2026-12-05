@@ -53,12 +53,27 @@
   beats GCC plain by 4.38-6.19% on the final three images without a profile,
   and because a profile still has to be trained and maintained.
 
-## Multi-threading
+## Multi-threading (opt-in)
 
-- MT is a negative result and is not part of this release. The best measured
-  point was T=2 skew at 0.780x of the clang P7 T=1 wall; the runtime barrier
-  and cross-slice field traffic cost more than the available parallelism.
-  Details and correctness evidence are in `MT-REPORT.md`.
+- MT is **opt-in** with `release/build.sh --threads N`; the default is `1`
+  and the default release binary and performance claim are unchanged. T=1
+  still writes `$OUT/model` / `$OUT/npc`, while T>1 writes
+  `$OUT/model_t$N` / `$OUT/npc_t$N`.
+- On NPC the best measured MT point is T=2 skew at **5.002 s**, which is
+  **0.780x** of its own T=1 (3.904 s): the runtime barrier and cross-slice
+  field traffic cost more than the available parallelism.
+- The same T=2 binary is still faster than Verilator at the same or a higher
+  thread count: **1.94x** against Verilator T=2 (9.68 s) and **1.40x** against
+  Verilator T=4 (7.01 s). MT therefore changes the reference comparison, not
+  the ranking against the single-thread GSIM-style release.
+- T=4 and T=8 on NPC were **not covered**: the stop rule fired after T=2 fell
+  below 1.15x. `release/build.sh --threads 4` defaults to the generic `auto`
+  owner map; NPC T=4 is unverified and may be slower.
+- Conclusion: MT performance is **design-dependent**. NPC's fine-grained
+  dynamic activity and cross-core field sharing limit this EIR execution
+  model, but the MT design itself is effective on a synthetic parallel
+  benchmark (M4; artifacts under `bench/mt/synth`, not part of the default
+  claim). Details and correctness evidence are in `MT-REPORT.md`.
 
 ## Performance caveats
 

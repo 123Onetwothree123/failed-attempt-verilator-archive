@@ -3,13 +3,19 @@
 #
 # Default: clang++ -O3, P7 model (g192, maskor, lazy-pre, commit-changed).
 # Backup: GCC -O3 plain, or GCC PGO trained on the first 200k cycles.
+#
+# Multi-threading is opt-in with --threads N (N > 1).  T=1 keeps the exact
+# release layout: $OUT/model and $OUT/npc.  An MT build uses $OUT/model_t$N
+# and $OUT/npc_t$N, codegen --threads N, and links with -pthread -latomic.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${OUT:-$ROOT/out/release}
 EIR=${EIR:-$ROOT/out/eir/npc.eir.json}
 GROUP_FILE=${GROUP_FILE:-$ROOT/out/eir/npc.groups.g192.json}
-MODEL=${MODEL:-$OUT/model}
+MODEL_ENV=${MODEL:-}
+MODEL=
+MODEL_EXPLICIT=0
 MAIN=${MAIN:-$ROOT/bench/npc_main.cpp}
 TRAIN_IMAGE=${TRAIN_IMAGE:-/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin}
 TRAIN_CYCLES=${TRAIN_CYCLES:-200000}
@@ -18,16 +24,31 @@ KIND=clang
 CXX=clang++
 FLAGS="-O3 -std=c++17"
 REGEN=0
+THREADS=1
+PARTITION=auto
+PARTITION_SET=0
+PIN=${GSIM_MT_PIN:-}
 
 usage() {
   cat <<EOF
-usage: $0 [--pgo|--gcc|--clang] [--regenerate] [--out DIR] [--model DIR]
-  --pgo         GCC -O3 + profile-generate/train/profile-use (workload-specific)
-  --gcc         GCC -O3 plain
-  --clang       clang++ -O3 plain (default)
-  --regenerate  rerun gen.eir.codegen even if MODEL/model.cpp exists
-  --out DIR     output root (default: $OUT)
-  --model DIR   model source directory (default: $OUT/model)
+usage: $0 [--pgo|--gcc|--clang] [--threads N] [--partition FILE] [--pin LIST]
+          [--regenerate] [--out DIR] [--model DIR]
+  --pgo          GCC -O3 + profile-generate/train/profile-use (workload-specific)
+  --gcc          GCC -O3 plain
+  --clang        clang++ -O3 plain (default)
+  --threads N    opt-in MT build, 1..8 (default: 1)
+                 N=1: $OUT/model + $OUT/npc, byte-identical T=1 model
+                 N>1: $OUT/model_tN + $OUT/npc_tN, codegen --threads N
+  --partition F  owner map for N>1 (default: auto)
+                 NPC T=2 defaults to bench/mt/owner_map_t2_skew.json when
+                 present; this is the least-bad point, not a speedup point.
+                 NPC T=4/T=8 default to auto; T=4 is unverified and may be
+                 slower.  Generic designs should use auto.
+  --pin LIST     comma-separated CPUs for GSIM_MT_PIN (not enforced here);
+                 also used as the PGO training CPU set for N>1
+  --regenerate   rerun gen.eir.codegen even if MODEL/model.cpp exists
+  --out DIR      output root (default: $OUT)
+  --model DIR    model source directory (default: $OUT/model, or model_tN for MT)
 EOF
 }
 
@@ -36,13 +57,92 @@ while [ $# -gt 0 ]; do
     --pgo) KIND=gcc-pgo; CXX=g++; shift ;;
     --gcc) KIND=gcc; CXX=g++; shift ;;
     --clang) KIND=clang; CXX=clang++; shift ;;
+    --threads) THREADS=$2; shift 2 ;;
+    --partition) PARTITION=$2; PARTITION_SET=1; shift 2 ;;
+    --pin) PIN=$2; shift 2 ;;
     --regenerate) REGEN=1; shift ;;
-    --out) OUT=$2; MODEL=$2/model; shift 2 ;;
-    --model) MODEL=$2; shift 2 ;;
+    --out) OUT=$2; shift 2 ;;
+    --model) MODEL=$2; MODEL_EXPLICIT=1; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
   esac
 done
+
+case "$THREADS" in
+  ''|*[!0-9]*) echo "--threads must be an integer 1..8" >&2; exit 2 ;;
+esac
+if [ "$THREADS" -lt 1 ] || [ "$THREADS" -gt 8 ]; then
+  echo "--threads must be 1..8 (got $THREADS)" >&2
+  exit 2
+fi
+MT=0
+if [ "$THREADS" -gt 1 ]; then MT=1; fi
+
+# Model and binary layout: T=1 is unchanged; each MT thread count has its own
+# directory and binary so a previous T=1 build is never overwritten.
+if [ "$MODEL_EXPLICIT" = 1 ]; then
+  : # --model already set MODEL
+elif [ -n "$MODEL_ENV" ]; then
+  MODEL=$MODEL_ENV
+else
+  if [ "$MT" = 1 ]; then MODEL=$OUT/model_t$THREADS; else MODEL=$OUT/model; fi
+fi
+if [ "$MT" = 1 ]; then BIN=$OUT/npc_t$THREADS; else BIN=$OUT/npc; fi
+
+# NPC T=2 has one measured least-bad owner map.  It is a damage-limitation
+# default, not a claim that MT is faster than T=1.  Larger T has no map that
+# passed the design screen, so fall back to auto and say so.
+MT_PART_NOTE=
+if [ "$MT" = 1 ]; then
+  if [ "$PARTITION_SET" = 0 ]; then
+    if [ "$THREADS" = 2 ] && [ -f "$ROOT/bench/mt/owner_map_t2_skew.json" ]; then
+      PARTITION=$ROOT/bench/mt/owner_map_t2_skew.json
+      MT_PART_NOTE="NPC T=2 default is the least-bad skew map, not a speedup point"
+    else
+      PARTITION=auto
+      if [ "$THREADS" -gt 2 ]; then
+        MT_PART_NOTE="NPC T=$THREADS has no validated owner map; using auto (may be slower)"
+      fi
+    fi
+  fi
+  case "$PARTITION" in
+    auto|active_bal|blockcyclic) ;;
+    *)
+      if [ ! -f "$PARTITION" ]; then
+        echo "warning: partition file '$PARTITION' not found; using auto" >&2
+        PARTITION=auto
+      else
+        # Codegen runs from $ROOT; pin a user-relative path to absolute.
+        PARTITION=$(cd "$(dirname "$PARTITION")" && pwd)/$(basename "$PARTITION")
+      fi
+      ;;
+  esac
+fi
+
+# PGO training CPU set.  T=1 keeps TRAIN_CPU (default core 2); MT uses
+# TRAIN_CPUS or the per-T dedicated set, or --pin when it names enough CPUs.
+count_cpus() { awk -F, '{print NF}' <<<"$1"; }
+default_cpus() {
+  case "$1" in
+    1) echo "${TRAIN_CPU:-2}" ;;
+    2) echo "3,4" ;;
+    3) echo "3,4,5" ;;
+    4) echo "3,4,5,8" ;;
+    5) echo "3,4,5,6,8" ;;
+    6) echo "3,4,5,6,7,8" ;;
+    7) echo "3,4,5,6,7,8,9" ;;
+    8) echo "3,4,5,8,9,10,11,12" ;;
+  esac
+}
+TRAIN_CPUS=
+if [ "$MT" = 1 ]; then
+  TRAIN_CPUS=${TRAIN_CPUS:-$(default_cpus "$THREADS")}
+  if [ -n "$PIN" ] && [ "$(count_cpus "$PIN")" -ge "$THREADS" ]; then
+    TRAIN_CPUS=$PIN
+  elif [ -n "$PIN" ]; then
+    echo "warning: --pin names fewer than $THREADS CPUs; workers wrap around the list" >&2
+  fi
+fi
 
 mkdir -p "$OUT"
 
@@ -54,16 +154,35 @@ locked() {
   fi
 }
 
+# For MT, reuse a model only if it was generated with the same threads and
+# owner map.  The T=1 path keeps the original "reuse if model.cpp exists".
+STAMP=$MODEL/.mt-stamp
+WANT_STAMP="threads=$THREADS partition=$PARTITION absorb=poll"
+REGEN_NOW=0
 if [ "$REGEN" = 1 ] || [ ! -f "$MODEL/model.cpp" ]; then
+  REGEN_NOW=1
+elif [ "$MT" = 1 ] && [ "$(cat "$STAMP" 2>/dev/null || true)" != "$WANT_STAMP" ]; then
+  REGEN_NOW=1
+fi
+if [ "$REGEN_NOW" = 1 ]; then
   mkdir -p "$MODEL"
-  (cd "$ROOT" && python3 -m gen.eir.codegen --eir "$EIR" --groups "$GROUP_FILE" \
+  CODEGEN=(python3 -m gen.eir.codegen --eir "$EIR" --groups "$GROUP_FILE" \
     --cap 192 --out "$MODEL" --dirty-regs --activation=maskor --lazy-pre \
     --commit-changed)
+  if [ "$MT" = 1 ]; then
+    CODEGEN+=(--threads "$THREADS" --partition "$PARTITION" --mt-absorb poll)
+  fi
+  (cd "$ROOT" && "${CODEGEN[@]}")
+  if [ "$MT" = 1 ]; then printf '%s\n' "$WANT_STAMP" >"$STAMP"; fi
 fi
 
-BIN=$OUT/npc
 compile() {
-  locked "$CXX" $FLAGS -I "$MODEL" "$MODEL/model.cpp" "$MAIN" -o "$BIN" "$@"
+  if [ "$MT" = 1 ]; then
+    locked "$CXX" $FLAGS -I "$MODEL" "$MODEL/model.cpp" "$MAIN" -o "$BIN" \
+      "$@" -pthread -latomic
+  else
+    locked "$CXX" $FLAGS -I "$MODEL" "$MODEL/model.cpp" "$MAIN" -o "$BIN" "$@"
+  fi
 }
 
 case "$KIND" in
@@ -71,13 +190,22 @@ case "$KIND" in
     compile
     ;;
   gcc-pgo)
-    PROFILE=$OUT/pgo-profile
+    if [ "$MT" = 1 ]; then
+      PROFILE=$OUT/pgo-profile-t$THREADS
+    else
+      PROFILE=$OUT/pgo-profile
+    fi
     rm -rf "$PROFILE"
     mkdir -p "$PROFILE"
     compile "-fprofile-generate=$PROFILE"
     # The training run is expected to stop at the cycle cap (exit 1).
-    locked taskset -c "${TRAIN_CPU:-2}" "$BIN" "$TRAIN_IMAGE" \
-      "$TRAIN_CYCLES" >/dev/null 2>&1 || true
+    if [ "$MT" = 1 ]; then
+      locked env GSIM_MT_PIN="$TRAIN_CPUS" taskset -c "$TRAIN_CPUS" \
+        "$BIN" "$TRAIN_IMAGE" "$TRAIN_CYCLES" >/dev/null 2>&1 || true
+    else
+      locked taskset -c "${TRAIN_CPU:-2}" "$BIN" "$TRAIN_IMAGE" \
+        "$TRAIN_CYCLES" >/dev/null 2>&1 || true
+    fi
     if ! find "$PROFILE" -name '*.gcda' -print -quit | grep -q .; then
       echo "PGO training produced no .gcda in $PROFILE" >&2
       exit 1
@@ -86,9 +214,23 @@ case "$KIND" in
     ;;
 esac
 
-echo "built $BIN ($KIND, $("$CXX" --version | head -1))"
+if [ "$MT" = 1 ]; then
+  echo "built $BIN ($KIND, threads=$THREADS, $("$CXX" --version | head -1))"
+else
+  echo "built $BIN ($KIND, $("$CXX" --version | head -1))"
+fi
 echo "  flags: $FLAGS"
 if command -v size >/dev/null 2>&1; then
   size -A "$BIN" | awk '$1==".text"{print "  .text: "$2" B"}'
 fi
 sha256sum "$BIN"
+if [ "$MT" = 1 ]; then
+  echo "  mt: threads=$THREADS partition=$PARTITION absorb=poll"
+  if [ -n "$MT_PART_NOTE" ]; then echo "  note: $MT_PART_NOTE"; fi
+  if [ -n "$PIN" ]; then
+    echo "  run: GSIM_MT_PIN=$PIN ./release/run.sh $BIN IMAGE_BIN --pin $PIN ..."
+  else
+    echo "  run: GSIM_MT_PIN=<cpus> ./release/run.sh $BIN IMAGE_BIN --pin <cpus> ..."
+  fi
+  echo "  pin the collection with taskset (e.g. taskset -c $TRAIN_CPUS) as well"
+fi

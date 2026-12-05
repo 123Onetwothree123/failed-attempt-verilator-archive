@@ -4,6 +4,8 @@ This is the P5 release package for the offline GSIM-style backend. It builds
 and runs the generated C++ model on the NPC images used by the project and
 records a compiler- and reference-matched benchmark table. It is not an
 upstream Verilator feature and does not change any upstream default.
+Multi-threading is an opt-in extra (`--threads N`); the single-thread model
+remains the default and the default performance claim.
 
 Product configuration:
 
@@ -35,6 +37,47 @@ Product configuration:
 `build.sh` accepts `--gcc` for GCC plain and `--regenerate` to rerun codegen.
 `MODEL`, `EIR`, `GROUP_FILE`, `OUT`, `BUILD_LOCK` and `TRAIN_*` are environment
 overrides.
+
+### Multi-threaded build (opt-in)
+
+```sh
+# Default: T=1, unchanged layout ($OUT/model, $OUT/npc)
+./release/build.sh --threads 1
+
+# T=2: $OUT/model_t2, $OUT/npc_t2.  For NPC the script defaults to the
+# least-bad skew owner map (not a speedup point) when no --partition is given.
+./release/build.sh --threads 2 --partition bench/mt/owner_map_t2_skew.json
+
+# Run under a user-supplied core set; --pin also sets GSIM_MT_PIN.
+GSIM_MT_PIN=3,4 ./release/run.sh out/release/npc_t2 \
+  /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin \
+  --pin 3,4 --uart-out /tmp/npc.uart \
+  --golden bench/data/stage2_golden_uart.bin --cycles 1510403
+
+# PGO + MT trains with the T=N binary itself and rebuilds the same path
+TRAIN_CPUS=3,4 ./release/build.sh --pgo --threads 2
+```
+
+`release/build.sh` validates `--threads 1..8`, warns and falls back to `auto`
+if a named owner-map file is missing, and leaves the T=1 source and binary
+byte-identical. `release/run.sh --pin LIST` only exports `GSIM_MT_PIN`; the
+caller still supplies the core set with `taskset`. T=4 has no validated NPC
+owner map, so it defaults to `auto` and is unverified (possibly slower).
+
+### Same-thread comparison with Verilator
+
+Primary image, NPC, `bench.lock`, 3-round medians (MT values from
+`MT-REPORT.md`; T=1 from the release gate):
+
+| T | GSIM wall s | Verilator same T s | ratio (Verilator / GSIM) |
+|---|---:|---:|---:|
+| 1 | 3.904 | 12.76 | 3.27x |
+| 2 | 5.002 | 9.68 | 1.94x |
+| 2 vs Verilator T=4 | 5.002 | 7.01 | 1.40x |
+
+MT is slower than its own T=1 (0.780x) but still well ahead of Verilator at
+the same or a higher thread count. It is released **opt-in** and is not part
+of the default performance claim.
 
 Model generation command used by the script:
 
@@ -72,8 +115,10 @@ final gate and full tables are in `RELEASE.md` and `release/benchmark.md`.
 
 ## Files
 
-- `build.sh` - model generation plus plain/GCC/PGO builds.
-- `run.sh` - run one image and check trap/cycles/UART golden.
+- `build.sh` - model generation plus plain/GCC/PGO builds, with opt-in MT
+  (`--threads N`, `--partition`, `--pin`).
+- `run.sh` - run one image and check trap/cycles/UART golden; `--pin` sets
+  `GSIM_MT_PIN` for MT binaries.
 - `benchmark.md` - compiler-, flag- and image-labelled tables.
 - `known-limitations.md` - scope, fairness caveats and negative results.
 - `verilator_clang.sh` - rebuild the Verilator generated model with clang.

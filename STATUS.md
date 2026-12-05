@@ -1,4 +1,73 @@
-# M3 status: MT correctness and fair A/B
+# Status
+
+## M5 release integration (branch `m5-release`)
+
+Worktree `/home/abc/gsim-sv-proto-m5`, branch `m5-release`, based on master
+`18185f7` (P5 final; MT integration/report commit `50eb191` is an ancestor).
+Only `release/*`, `RELEASE.md`, `MT-REPORT.md` and this file changed;
+`gen/eir/codegen.py` and the T=1 behaviour are untouched.
+
+### Changes
+
+- `release/build.sh`: added `--threads N` (validated 1..8, default 1),
+  `--partition FILE` and `--pin LIST`. T=1 keeps `$OUT/model` / `$OUT/npc`,
+  the same codegen arguments and the same compile line. T>1 writes
+  `$OUT/model_tN` / `$OUT/npc_tN`, adds `--threads N --mt-absorb poll`,
+  links `-pthread -latomic`, and stamps the model with its threads/partition
+  so a stale MT model is regenerated. NPC T=2 defaults to
+  `bench/mt/owner_map_t2_skew.json` (least-bad, not a speedup point); T>2
+  defaults to `auto` with a note that T=4 is unverified. Missing owner-map
+  files warn and fall back to `auto`.
+- `release/build.sh --pgo --threads N`: profile-generate with the T=N binary,
+  train it on `TRAIN_IMAGE`/`TRAIN_CYCLES` using `TRAIN_CPUS` (or `--pin`
+  when it names enough CPUs; defaults 3,4 / 3,4,5,8 / 8-core set), profile
+  dir `$OUT/pgo-profile-tN`, then `-fprofile-use` rebuilds the same path.
+  T=1 keeps `$OUT/pgo-profile` and `TRAIN_CPU`.
+- `release/run.sh`: added `--pin LIST`, which exports `GSIM_MT_PIN`; the
+  caller still supplies the core set with `taskset`. The single-thread path
+  is unchanged.
+- Docs: `release/README.md`, `release/benchmark.md`,
+  `release/known-limitations.md`, `RELEASE.md` and `MT-REPORT.md` now present
+  MT as opt-in, keep the 0.780x NPC negative result, and add the same-thread
+  Verilator table plus sections 9/10.
+
+### Verification (this branch)
+
+```sh
+BUILD_LOCK=/home/abc/gsim-probe/build.lock ./release/build.sh --threads 1 --regenerate
+# model.cpp da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398
+# npc      b5bf25fdeefe92b5c7ef1b36d5b979faad7ff17d7453681d06e58cd2db9a2149
+# .text 1,017,687 B
+
+BUILD_LOCK=/home/abc/gsim-probe/build.lock ./release/build.sh --threads 2
+# model_t2/model.cpp 4c036d75... (merged codegen + skew map, --mt-absorb poll)
+# npc_t2 16b35455..., .text 1,049,879 B
+
+flock /home/abc/gsim-probe/bench.lock -c \
+  'taskset -c 7 ./release/run.sh out/release/npc IMAGE \
+     --uart-out /tmp/npc_t1.uart --golden bench/data/stage2_golden_uart.bin \
+     --cycles 1510403'
+# PASS, 3.911 s wall, UART 0a299bbf...
+
+flock /home/abc/gsim-probe/bench.lock -c \
+  'taskset -c 3,4 ./release/run.sh out/release/npc_t2 IMAGE \
+     --pin 3,4 --uart-out /tmp/npc_t2.uart \
+     --golden bench/data/stage2_golden_uart.bin --cycles 1510403'
+# PASS, 4.939 s wall, user 9.762 s, UART 0a299bbf..., 1,510,403 cycles
+
+BUILD_LOCK=/home/abc/gsim-probe/build.lock OUT=/tmp/opencode/m5-pgo \
+  TRAIN_CPUS=3,4 ./release/build.sh --pgo --threads 2
+# builds /tmp/opencode/m5-pgo/npc_t2 (GCC PGO, T=2) and trains with the same
+# T=2 binary; a single golden run also passed (4.965 s, not a gate number)
+```
+
+IMAGE is the primary
+`microbench-riscv64gc-npc.bin`. T=1 source and binary are byte-identical to
+the frozen release; the T=2 run is in the expected ~5.0 s band. No 3-round MT
+gate was rerun (time); the published MT numbers are unchanged in
+`MT-REPORT.md`.
+
+## M3 status: MT correctness and fair A/B (historical)
 
 Branch `m3-bench`, worktree `/home/abc/gsim-sv-proto-m3`.  Base was `2b54e60`
 (an early M1 snapshot); this branch now merges `origin/master` through

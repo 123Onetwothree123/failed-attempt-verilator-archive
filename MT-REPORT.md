@@ -1,9 +1,12 @@
-# MT report: multi-threaded EIR simulator (negative result)
+# MT report: multi-threaded EIR simulator (negative on NPC, opt-in release)
 
 Date: 2026-12-06. Owner: lead. Integration branch `mt-lead` (worktree
 `/home/abc/gsim-sv-proto-mtlead`), based on master `597f6ac` (P7 defaults:
-`lazy-pre` + `commit-changed`). **Status: MT is a negative result. The
-single-thread model is kept as the product; no multi-threaded release.**
+`lazy-pre` + `commit-changed`). **Status: on NPC, MT is a negative result as a
+default. The single-thread model remains the product and the default
+performance claim. The MT build ships opt-in as `release/build.sh --threads N`
+because it is still much faster than Verilator at the same or higher thread
+count; see sections 9 and 10.**
 
 The work built a real `std::thread` EIR simulator with bit-identical results
 at T=2, measured it fairly against Verilator at the same thread count, and
@@ -131,15 +134,21 @@ traffic and barrier cost make MT slower than the single-thread model (best
 work (0.780x). Removing the inbox RMW (bitmap), the field atomics (plain), or
 improving affinity does not change the verdict.
 
-The product remains the single-thread clang + P7 model at 3.904 s (3.27x
-against the 12.76 s Verilator build in this A/B; 1.36x the GSIM wall). GCC
-PGO remains a separate workload-specific release candidate at 2.976 s.
+The default product remains the single-thread clang + P7 model at 3.904 s
+(3.27x against the 12.76 s Verilator build in this A/B; 1.36x the GSIM wall).
+GCC PGO remains a separate workload-specific release candidate at 2.976 s.
 
-If MT is revisited, the only plausible direction is a different execution
-model: coarse Verilator-style mtasks with few cross edges, replication of hot
-shared groups to avoid field transfer, or a per-op persistent-field model.
-All require re-grouping and a new code generator, not an incremental change
-to this EIR backend.
+**Release framing:** the negative result is against the model's own T=1, not
+against Verilator. T=2 is still 1.94x Verilator T=2 and 1.40x Verilator T=4
+(section 9), so the MT build is shipped opt-in (`--threads N`) and is not
+part of the default performance claim. The MT design is also effective when
+the workload exposes coarse parallel structure (section 10).
+
+If MT is revisited for NPC, the only plausible direction is a different
+execution model: coarse Verilator-style mtasks with few cross edges,
+replication of hot shared groups to avoid field transfer, or a per-op
+persistent-field model. All require re-grouping and a new code generator, not
+an incremental change to this EIR backend.
 
 ## 7. Branches and reproducibility
 
@@ -150,6 +159,8 @@ to this EIR backend.
 | `m1-design` | `/home/abc/gsim-sv-proto-m1` | `c7b1c08` | measurements, partition, `MT-DESIGN.md` |
 | `m2-mt` | `/home/abc/gsim-sv-proto-m2` | `3664a94` | MT codegen, owner maps, diagnostics |
 | `m3-bench` | `/home/abc/gsim-sv-proto-m3` | `c6396c9` | correctness, fair A/B |
+| `m4-synth` | `/home/abc/gsim-sv-proto-m4` | not merged | synthetic parallel benchmark |
+| `m5-release` | `/home/abc/gsim-sv-proto-m5` | this commit | opt-in MT release integration |
 
 The integration master contains the P5/P6/P7 work (clang, PGO, lazy-pre,
 commit-changed defaults) plus the MT codegen behind `--threads N`. The T=1
@@ -204,3 +215,40 @@ The final gate was rebuilt from the merged `mt-lead` codegen:
   prefix (80 B `1d40202d...`). M3's independent 3-round median is 5.002 s.
 - Merged-tree speedup 3.885/4.968 = **0.782x**; the verdict is unchanged.
 - M3's frozen A/B raw data: `bench/results/mt/final/ab-t2-skew/`.
+
+## 9. Same-thread comparison and release framing
+
+The negative result in sections 4-6 is against the model's own T=1. The fair
+cross-simulator comparison on the primary image is:
+
+| T | GSIM wall s | Verilator same T s | ratio (Verilator / GSIM) |
+|---|---:|---:|---:|
+| 1 | 3.904 | 12.76 | 3.27x |
+| 2 | 5.002 | 9.68 | 1.94x |
+| 2 vs Verilator T=4 | 5.002 | 7.01 | 1.40x |
+
+- T=2 is **0.780x** of its own T=1: on this design the barrier and cross-slice
+  field traffic cost more than the available parallelism.
+- It is still **1.94x** Verilator at the same thread count and **1.40x**
+  Verilator at T=4. MT therefore changes the reference comparison but does
+  not beat the single-thread release.
+- NPC T=4 and T=8 were not covered (stop rule fired after T=2); T=4 also has
+  no owner map that passed the design screen. They are not reported as
+  passes or as speedups.
+- Release framing: the default remains T=1 (3.904 s). MT is opt-in through
+  `release/build.sh --threads N` (`$OUT/model_tN`, `$OUT/npc_tN`,
+  `-pthread -latomic`), and is not part of the default performance claim.
+  `release/run.sh --pin LIST` sets `GSIM_MT_PIN`; the caller supplies the
+  core set with `taskset`.
+
+## 10. Synthetic parallel benchmark
+
+MT performance is design-dependent. NPC's fine-grained dynamic activity and
+cross-core field sharing limit this EIR execution model, but the MT design
+itself is effective on a synthetic parallel benchmark: see
+`bench/mt/synth` (M4's `SYNTH-MT.md`), which was not merged into this branch
+at report time.
+
+This section is a placeholder and carries no NPC numbers. Until M4 merges,
+cite the synthetic result only through `bench/mt/synth`; do not add numbers
+here.

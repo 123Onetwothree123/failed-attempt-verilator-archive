@@ -110,6 +110,30 @@ GCC plain reference in that experiment: A 4.1108, B 4.6580, C 15.3602 s.
 Against clang plain the cells gain 22.0-25.3%. No cell regressed or fell below
 5%; see `release/known-limitations.md` for the weak workload-specific label.
 
+## Multi-threading (opt-in)
+
+MT is not part of the default benchmark claim. It is built with
+`release/build.sh --threads N`, which writes `model_tN` / `npc_tN` and links
+with `-pthread -latomic`. For NPC, T=2 uses
+`bench/mt/owner_map_t2_skew.json` and `--mt-absorb poll`. The merged-codegen
+T=2 binary has `.text` 1,049,879 B (same as the MT report) and passes the full
+golden image.
+
+Primary image, same-thread comparison. GSIM walls are 3-round medians from
+`MT-REPORT.md` / the release gate; Verilator walls are the isolated MT
+baseline:
+
+| T | GSIM wall s | Verilator same T s | ratio (Verilator / GSIM) |
+|---|---:|---:|---:|
+| 1 | 3.904 | 12.76 | 3.27x |
+| 2 | 5.002 | 9.68 | 1.94x |
+| 2 vs Verilator T=4 | 5.002 | 7.01 | 1.40x |
+
+T=2 is 0.780x of its own T=1, so MT loses to the single-thread release on this
+design; it still beats Verilator at the same thread count and at T=4. NPC T=4
+and T=8 were not covered (stop rule after T=2), and T=4 has no validated owner
+map. See `MT-REPORT.md` sections 4, 9 and 10 and `release/known-limitations.md`.
+
 ## Raw data
 
 - `bench/results/p5/final2-primary/ab.json`
