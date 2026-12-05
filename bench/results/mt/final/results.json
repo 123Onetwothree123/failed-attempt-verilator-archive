@@ -1,0 +1,276 @@
+{
+  "schema": "gsim-sv-mt-final-v1",
+  "created": "2026-12-05T18:21:43.555442+00:00",
+  "conclusion": "MT is slower than its own T=1; communication/synchronization-bound; do not publish MT; keep the T=1 model.",
+  "branches": {
+    "m3": "m3-bench",
+    "m2": "m2-mt",
+    "m2_head": "225e1f9"
+  },
+  "image": {
+    "path": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+    "sha256": "36410da9d61b5a913e50c83902e47eda4e43f7ee0101c29179c9b164e2eb9ea9"
+  },
+  "method": {
+    "rounds": 3,
+    "interleaved": true,
+    "order": [
+      "clang-t1",
+      "skew-t2"
+    ],
+    "locks": "outer build.lock, inner bench.lock",
+    "cores": {
+      "1": "3",
+      "2": "3,4"
+    },
+    "note": "final A/B covers clang T=1 and T=2 best skew only"
+  },
+  "points": {
+    "clang-t1": {
+      "batches": 1,
+      "variance_pct": 0.09900731321644124,
+      "wall_s": {
+        "median": 3.9042372703552246,
+        "min": 3.9033257961273193,
+        "max": 3.907191276550293
+      },
+      "runs": [
+        {
+          "wall_s": 3.9033257961273193,
+          "user_s": 3.824091,
+          "sys_s": 0.055868999999999995,
+          "rss_kb": 136084,
+          "cycles": 1510403,
+          "trap": "good",
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "golden_ok": true,
+          "lock_wait_s": 0.0017571408752701245
+        },
+        {
+          "wall_s": 3.9042372703552246,
+          "user_s": 3.838931,
+          "sys_s": 0.043927,
+          "rss_kb": 135956,
+          "cycles": 1510403,
+          "trap": "good",
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "golden_ok": true,
+          "lock_wait_s": 0.002024847643042449
+        },
+        {
+          "wall_s": 3.907191276550293,
+          "user_s": 3.836839,
+          "sys_s": 0.051995,
+          "rss_kb": 136056,
+          "cycles": 1510403,
+          "trap": "good",
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "golden_ok": true,
+          "lock_wait_s": 0.0018740974483080208
+        }
+      ]
+    },
+    "skew-t2": {
+      "batches": 1,
+      "variance_pct": 0.8995283357026498,
+      "wall_s": {
+        "median": 5.001861572265625,
+        "min": 4.975680112838745,
+        "max": 5.0206732749938965
+      },
+      "runs": [
+        {
+          "wall_s": 4.975680112838745,
+          "user_s": 9.811706,
+          "sys_s": 0.055992,
+          "rss_kb": 136124,
+          "cycles": 1510403,
+          "trap": "good",
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "golden_ok": true,
+          "lock_wait_s": 0.001766541157849133
+        },
+        {
+          "wall_s": 5.0206732749938965,
+          "user_s": 9.882618,
+          "sys_s": 0.05996,
+          "rss_kb": 136184,
+          "cycles": 1510403,
+          "trap": "good",
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "golden_ok": true,
+          "lock_wait_s": 0.001720670006761793
+        },
+        {
+          "wall_s": 5.001861572265625,
+          "user_s": 9.858967,
+          "sys_s": 0.055965,
+          "rss_kb": 136152,
+          "cycles": 1510403,
+          "trap": "good",
+          "halt_pc_hex": "0x0000000080003aa6",
+          "halt_code": 0,
+          "uart_bytes": 513,
+          "uart_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+          "golden_ok": true,
+          "lock_wait_s": 0.0016877167363418266
+        }
+      ]
+    }
+  },
+  "final": {
+    "clang_t1": {
+      "wall_s": {
+        "median": 3.9042372703552246,
+        "min": 3.9033257961273193,
+        "max": 3.907191276550293
+      },
+      "published": 3.9015
+    },
+    "gcc_pgo_t1": {
+      "wall_s": 2.9758,
+      "note": "P6 workload-specific reference"
+    },
+    "t2_skew": {
+      "wall_s": {
+        "median": 5.001861572265625,
+        "min": 4.975680112838745,
+        "max": 5.0206732749938965
+      },
+      "speedup_vs_t1": 0.7800095911556366,
+      "binary": "/home/abc/gsim-sv-proto-m3/out/mt/m2_t2_skew/npc_t2_skew_clang",
+      "binary_sha256": "2eb2d35b0a5e51a15ed01f9ce20fa22606b4124404da37c76cd7a6a9e2979ccb",
+      "model_cpp_sha256": "cadc30532ae650349b9e1a95806d5f9c4ea2cad79895d961fe866012022be0d5",
+      "stats_sha256": "5fb07fd0a8547c0c3402dbdd74662aceb8479e97c532c0d0197f571ff63694f1",
+      "text_bytes": 1049879,
+      "decomposition": {
+        "threads": 2,
+        "cross_fields": 26,
+        "cross_pairs": 51,
+        "cross_field_classes": {
+          "0": 26
+        },
+        "inbox_words": 13,
+        "inbox_pad": 16,
+        "inbox_live": [
+          [
+            false,
+            true
+          ],
+          [
+            false,
+            false
+          ]
+        ],
+        "exchange": null,
+        "fetch_or": null,
+        "pending_line": null,
+        "barrier_ns": null,
+        "passes": null,
+        "pass_hist": null,
+        "owner_groups": 795,
+        "absorb": "poll",
+        "keys": [
+          "C",
+          "C_state",
+          "F",
+          "M",
+          "M_comb",
+          "M_sink",
+          "M_state",
+          "R",
+          "accounting",
+          "active_word_bits",
+          "active_words",
+          "cap_promoted",
+          "cse_locals",
+          "cse_max_ops",
+          "cse_saved_ops",
+          "extra_inline_instances",
+          "groups",
+          "max_expr_ops",
+          "mt",
+          "n_fields",
+          "n_inlined",
+          "nodes",
+          "params",
+          "policy",
+          "represented_ops",
+          "sinks",
+          "synthetic_outputs",
+          "v1_ops",
+          "v1_pure_ops"
+        ]
+      }
+    },
+    "t2_k64_poll": {
+      "wall_s": {
+        "min": 10.858,
+        "median": 10.871,
+        "max": 10.944
+      },
+      "speedup_vs_t1": 0.35889062643731023,
+      "text_bytes": 1320775,
+      "cross_fields": 2810,
+      "cross_pairs": 17851,
+      "exchange_per_cycle": 14.7,
+      "fetch_or_per_cycle": 22.0,
+      "barrier_ns": 477,
+      "barrier_per_cycle": 3.17,
+      "passes_per_cycle": 2.04,
+      "source": "M2 STATUS 225e1f9"
+    },
+    "t2_bitmap": {
+      "wall_s": {
+        "min": 11.617,
+        "median": 11.64,
+        "max": 11.681
+      },
+      "speedup_vs_t1": 0.335180412371134,
+      "text_bytes": 1310455,
+      "cross_fields": 2810,
+      "cross_pairs": 17851,
+      "pending_stores_per_cycle": 13.0,
+      "pending_loads_per_cycle": 13.0,
+      "barrier_ns": 477,
+      "barrier_per_cycle": 3.17,
+      "passes_per_cycle": 2.04,
+      "source": "M2 STATUS 225e1f9"
+    },
+    "verilator_t2": 9.68,
+    "verilator_t4": 7.01,
+    "gsim": 2.87,
+    "not_built": [
+      "MT T=4",
+      "MT T=8",
+      "GCC PGO + MT"
+    ]
+  },
+  "g1_coverage": {
+    "1": "PASS",
+    "2": "PASS",
+    "4": "NOT COVERED (stop rule)",
+    "8": "NOT COVERED (stop rule)"
+  },
+  "artifacts": {
+    "ab_results": "bench/results/mt/final/ab-t2-skew/results.json",
+    "report": "bench/results/mt/final/report.md",
+    "m2_meta": "bench/results/mt/final/m2_t2_skew.build.meta",
+    "m2_stats": "bench/results/mt/final/m2_t2_skew.stats.json"
+  }
+}
