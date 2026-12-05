@@ -156,3 +156,32 @@ next step, and whether it is done. Do not ask the user or the lead mid-flight.
   - Lead-side working tree contains an untracked fallback extractor
     (`ir_fallback/`) and an integration copy of `gen/`; these are diagnostic
     aids, not agent deliverables.
+- 2026-12-05 integration handoff. The main agent spawned G1-G4 as sibling
+  sessions with `opencode-go/deepseek-v4.1-flash`; this session is the
+  integrator and must not spawn or replace workers:
+  - G1 `ses_dbaecb370ffeIV9Erv01nN0CwH` -- `g1-graph` @ `504d9c5`,
+    continuing NPC IR.
+  - G2 `ses_dbaec8d3fffeqYgjewC5YnTP1O` -- `g2-exec` @ `6f1383e`,
+    continuing interp/codegen.
+  - G3 `ses_dbaec6cb9ffeppRtvUG2FkQ6d7` -- `g3-bench` @ `1d17938`,
+    baseline / A-B runner.
+  - G4 `ses_dbaec4bceffe3tYB3i11916nee` -- `g4-semantics` @ `a7faaac`,
+    NPC checker.
+
+## 10. Flat spawn (2026-12-05)
+
+The harness does not expose the `subagent` tool to nested sessions. The main
+agent therefore spawned G1-G4 as sibling sessions, all with model
+`opencode-go/deepseek-v4.1-flash`. The contractor remains the integrator and
+must not spawn CLI workers or take over the workstreams.
+
+| Workstream | Session | Branch / HEAD |
+|---|---|---|
+| G1 | `ses_dbaecb370ffeIV9Erv01nN0CwH` | `g1-graph` @ `504d9c5` |
+| G2 | `ses_dbaec8d3fffeqYgjewC5YnTP1O` | `g2-exec` @ `6f1383e` |
+| G3 | `ses_dbaec6cb9ffeppRtvUG2FkQ6d7` | `g3-bench` @ `1d17938` |
+| G4 | `ses_dbaec4bceffe3tYB3i11916nee` | `g4-semantics` @ `a7faaac` |
+
+The contractor integrates G1+G2 into `main`, runs the G3 A/B, and reports at
+M1/M2/M3. If a worker fails or times out, the main agent respawns it; the
+contractor does not implement the workstream itself.
