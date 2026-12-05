@@ -22,7 +22,7 @@ mkdir -p "$WORK"
 cd "$ROOT"
 
 python3 bench/prune_ir.py "$G1_IR" --keep "$(cat "$KEEP")" \
-  --out "$WORK/npc.ir.json" --zero-undriven
+  --out "$WORK/npc.ir.json" --zero-undriven --drop-side-effects
 
 python3 -m gen.codegen --ir "$WORK/npc.ir.json" --out "$WORK/model" \
   --max-supernode "$CAP"

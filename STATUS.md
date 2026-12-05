@@ -31,6 +31,15 @@ Updated: 2026-12-05.
 - G2 codegen currently emits a constructor abort for ~500 wide ops; a stub
   model compiles in 65 s / 2.1 MB but is not the M2 target.
 
+## M1/P0 (integrated)
+
+- G4 @ `7e5dadd` merged (`954bd01`): `run_diff.py --no-g1-g2` 13/13 PASS,
+  `check_npc.py --self-test` PASS. G4 NPC checker still matches G3's
+  Verilator/GSIM logs.
+- fwrite-enable decision: v1 side-effect ops have no `enable`; NPC host
+  `$fwrite` is dropped (`--drop-side-effects`) and UART is compared via the
+  `uart_tx_valid`/`uart_tx_data` pins. Documented in `docs/IR.md` section 7.
+
 ## M1 (integrated)
 
 - `g2-exec` @ `e34b165` merged into master @ `59da0b2`.

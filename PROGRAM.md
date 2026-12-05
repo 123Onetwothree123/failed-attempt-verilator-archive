@@ -185,6 +185,13 @@ next step, and whether it is done. Do not ask the user or the lead mid-flight.
     baseline / A-B runner.
   - G4 `ses_dbaec4bceffe3tYB3i11916nee` -- `g4-semantics` @ `a7faaac`,
     NPC checker.
+- 2026-12-05 fwrite-enable decision. v1 side-effect ops have no `enable`
+  operand. Rather than a schema bump during M2, the NPC host `$fwrite` UART
+  print is dropped from the NPC IR (`prune_ir.py --drop-side-effects`); the
+  harness sets `uart_print_enable=0` and compares the `uart_tx_valid` /
+  `uart_tx_data` pin stream, so the UART checksum is unaffected. Unconditional
+  synthetic `fwrite`/`display` remain supported. A future v2 may add `enable`.
+  This is recorded in `docs/IR.md` section 7.
 - 2026-12-05 M1 integration. Merged `g2-exec` @ `e34b165` into master
   (`59da0b2`). Ran `python3 tests/run_all.py` on the integration tree:
   `RESULT PASS failures=0 fixtures=8`, including off/on cap 1 vs 35,

@@ -222,3 +222,14 @@ evaluates all member ops. The recommended construction:
 
 `unsupported` ops must make the generated model fail at startup, not silently
 produce wrong results.
+
+## 7. Side-effect enable (v1 limitation, decided for Stage 0)
+
+v1 `fwrite`, `display`, and `finish` have no `enable` operand. A producer must
+not emit a conditional host-side effect as an unconditional op. For the NPC M2
+spike the host `$fwrite` UART print is dropped: the harness sets
+`uart_print_enable=0` and observes the UART pin stream
+(`uart_tx_valid` / `uart_tx_data`), so the UART checksum is unaffected.
+Unconditional synthetic side effects (`tests/fixtures/side_effect.ir.json`)
+remain supported. A future v2 may add `enable` as an op argument; that is out
+of scope for Stage 0 and is recorded in `PROGRAM.md`.
