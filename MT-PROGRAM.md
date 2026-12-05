@@ -16,19 +16,24 @@ Baseline (2026-12-06, master `7970ffd`, Stage 4b maskor default + g192):
 | build | wall s | vs Verilator | cycles | correctness |
 |---|---:|---:|---:|---|
 | Verilator single-thread | 12.761 | 1.00x | 1,510,403 | golden |
+| Verilator `--threads 4` | 7.01 | 1.82x | 1,510,403 | golden |
 | GSIM (no MT) | 2.870 | 4.45x | 1,510,403 | golden |
-| **Stage 4b frozen (`maskor` + g192)** | **5.024** | **2.540x** | 1,510,403 | golden |
-| Stage 4 maskor + g320 (b033698) | 5.2517 | 2.397x | 1,510,403 | golden |
-| Stage 2 frozen (historical) | 5.852 | 2.154x | 1,510,403 | golden |
-| Stage 2 PGO (historical) | 4.344 | 2.96x | 1,510,403 | golden |
+| T=1 GCC `-O3` (cross-check) | 5.063 | 2.52x | 1,510,403 | golden |
+| **T=1 clang `-O3` (gate)** | **4.583** | **2.79x** | 1,510,403 | golden |
+| Stage 4b GCC maskor+g192 (historical) | 5.024 | 2.540x | 1,510,403 | golden |
+
+Gate arithmetic on the clang baseline: **G2** (>=1.8x vs T=1) is
+T=4 <= 4.583/1.8 = **2.546 s**; the 1.98x design target is **2.31 s**
+(also beats GSIM 2.870 s); **G3** is T=4 <= 7.01 s. A 1.2x MT result is
+3.82 s: G3 passes, G2 and GSIM do not. Final Gate builds and reports both
+clang (primary) and GCC (cross-check).
 
 The MT work targets **maskor + g192** (795 groups, C 24,553, A 21,549.8,
-G 266.0/136.5). The g320 trace/DAG/partition from early M1 is superseded; K
-must be re-scanned on g192 with maskor-calibrated costs. Verilator MT T=4 is
-7.01 s (corrected, 4 dedicated cores; T=2 9.68 s, T=8 6.97 s, no gain over
-T=4). The first Verilator MT build silently used `--threads 3` because
-`taskset -c 3,4,5 make` clamps `NPROC_MAX`; that bug is fixed by building with
-`NPROC_MAX=24` and verifying the Verilator command line.
+G 266.0/136.5). K is re-scanned on g192 with clang-calibrated costs. Verilator
+MT T=4 is 7.01 s (corrected, 4 dedicated cores; T=2 9.68 s, T=8 6.97 s, no
+gain over T=4). The first Verilator MT build silently used `--threads 3`
+because `taskset -c 3,4,5 make` clamps `NPROC_MAX`; that bug is fixed by
+building with `NPROC_MAX=24` and verifying the Verilator command line.
 
 Gate:
 
@@ -37,11 +42,11 @@ Gate:
   checksum `201d82f4a3363350`, halt PC `0x80003aa6`, halt code 0, cycles
   1,510,403, good trap; 200k prefix 80 B sha
   `1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274`.
-- **G2** T=4 wall <= 3.4 s (>= 1.8x vs the same-day T=1 build of the same
-  generator).
-- **G3** T=4 wall <= Verilator `--threads 4` on the same image, same cores,
-  interleaved 3 rounds.
-- **Stretch** T=4 <= GSIM single-thread 2.97 s.
+- **G2** T=4 wall <= 4.583/1.8 = **2.546 s** (>= 1.8x vs the clang T=1
+  build of the same generator).
+- **G3** T=4 wall <= Verilator `--threads 4` 7.01 s on the same image, same
+  cores, interleaved 3 rounds.
+- **Stretch** T=4 <= GSIM single-thread 2.870 s; design target 2.31 s (1.98x).
 - **Stop rule**: if the best design reaches < 1.3x at T=4, stop and report
   "synchronization cost > benefit" with the measured breakdown; do not keep
   tuning.
@@ -51,14 +56,15 @@ localized to the first cycle/signal is a hard stop for that design.
 
 ## 1. Frozen facts that constrain the design
 
-- 518 groups, average 249.5 ops, max 320, group ids are topological; group
-  `a` feeds only groups `b >= a`.
+- 795 groups (g192), average ~27 ops (cap 192), group ids are topological;
+  group `a` feeds only groups `b >= a`. 100 activity words.
 - `active_` is one bit per group in 8-bit words; a settle pass walks groups in
   id order. Within a pass, a field change sets the consumer bit; because the
   order is topological, one pass is normally enough. **Must be measured.**
-- Phase split of the 6.144 s full run: pre-edge settle 1.78%, commit 9.36%,
-  post-edge settle 88.85%, instrumentation 1.45%. Parallelizing only the
-  post-edge settle already addresses 89% of the wall.
+- Phase split (Stage 3 g320 measurement): pre-edge settle 1.78%, commit 9.36%,
+  post-edge settle 88.85%. On g192+maskor the pre-edge share is even smaller
+  (3.3e-5 of ops), so it is elided when no input setter ran; commit remains
+  serial in the first MT version and is parallelized as a stretch.
 - Group bodies are straight-line C++ with stack locals; a group's only
   observable effects are: writes to persistent fields, per-reg next-state
   buffers, per-memory-write buffers, per-display/fwrite buffers, the finish
@@ -74,24 +80,21 @@ localized to the first cycle/signal is a hard stop for that design.
   slower), algebra (`slice(mux)` +4.07% slower), build flags (<= 1%). MT is
   orthogonal; keep the T=1 code point frozen.
 
-### 1.1 Lead preliminary DAG measurement (verify in M1)
+### 1.1 Measured DAG (M1, g192 + maskor)
 
-Quick static analysis of `out/eir/npc.eir.json` + `npc.groups.g320.json`
-(3105 cross-group producer-consumer dependencies, not the 23,092 leaf-edge
-count):
+Independent M1 recomputation on the g192 artifact:
 
-- 90 topological levels (max level 89). Levels are thin: 1-24 groups, most
-  levels < 10 active candidates; levels 19-27 are single-group chains.
-- Wide levels are 43-50 (15-24 groups, 3.7k-6.7k static ops).
-- 1 weakly connected component, so option C (independent components) has no
-  parallelism on this design.
-- Max fanout 159 (group 135), max fan-in 26 (group 45).
+- 91 topological levels (max width 26, max level 4,352 ops).
+- 4,356 unique cross-group value edges; max fanout 161 (g198), max fanin 36
+  (g656); one real component plus one singleton.
+- A = 21,494 ops/cycle, G = 136.2 active groups/cycle.
+- 271.3 cross-group activation events/cycle; 5,191 fields, 24,553 field reads.
+- Every settle call is one pass, 0 leftover, 0 backward activation.
 
 **Consequence**: a pure level-synchronous scheme (option A) needs ~90 barriers
-per settle phase, i.e. ~180 barriers/cycle. At even 50 ns/barrier that is
-~13.6 s of barrier time on 1.51M cycles. A is expected dead on this DAG; M1
-must confirm with measured barrier cost and wave-merging analysis before
-discarding it.
+per settle phase, i.e. ~180 barriers/cycle; A is dead. A static contiguous
+split leaves >=1 slice idle on 77.5% of cycles; block-cyclic owner maps are
+required for per-cycle balance.
 
 ## 2. Candidate designs
 

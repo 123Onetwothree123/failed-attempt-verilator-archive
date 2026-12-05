@@ -12,10 +12,15 @@ bit-identical; performance is compared at the same thread count.
 | Verilator single-thread | 12.761 | 1.00x | 1,510,403 | golden |
 | Verilator `--threads 4` | 7.01 | 1.82x | 1,510,403 | golden |
 | GSIM (single-thread, no MT) | 2.870 | 4.45x | 1,510,403 | golden |
-| **T=1 prototype: maskor + g192** | **5.019** | **2.54x** | 1,510,403 | golden |
+| T=1 prototype, GCC `-O3` | 5.063 | 2.52x | 1,510,403 | golden |
+| **T=1 prototype, clang `-O3` (gate)** | **4.583** | **2.79x** | 1,510,403 | golden |
 
 The MT target is to beat the same-thread-count Verilator (G3) and reach
-T=4 <= 3.4 s / >= 1.8x vs its own T=1 (G2). Stretch: beat GSIM 2.870 s.
+T=4 <= 4.583/1.8 = **2.546 s** (G2, relative to the clang T=1) or better.
+The 1.98x design target is **2.31 s**, which would also beat GSIM 2.870 s.
+Note: a 1.2x MT result is 3.82 s -- it beats Verilator T=4 but not GSIM.
+Lead independently measured clang T=1 at 4.569/4.612/4.615 s (median 4.612)
+with `.text` 1,094,789 B.
 
 ## 2. Measurements that drove the design
 
