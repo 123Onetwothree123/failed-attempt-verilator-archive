@@ -67,9 +67,11 @@ every `dst > src`, and `leftover_words = 0` everywhere.
 
 Full-image totals: 37,883,796,357 primitive ops over 1,514,230 step calls
 (25,018.5 ops/cycle; the Step 2 `A` of 25,082 differs only by cycle count).
-326,413,247 cross-group activation records; 2,644 of the 518x518 group pairs
-ever fire. Per group: every group is evaluated at least once, max 1,510,406,
-mean 302,259 evaluations.
+156,565,491 group evaluations post-edge (4,464 pre-edge); the evaluated-group
+count equals the active-group count because the frozen model never re-enters a
+group. 326,413,247 cross-group activation records; 2,644 of the 518x518 group
+pairs ever fire. Per group: every group is evaluated at least once, max
+1,510,406, mean 302,259 evaluations.
 
 Pass distribution: **1 pass for 100% of pre and post settle calls**, on both
 the 200 k prefix and the full image. There is no 2-pass or 3-pass case in the
@@ -100,7 +102,10 @@ recomputed here). Script: `python3 bench/mt/dag.py ...`.
 | longest static chain | 90 groups, 23,565 ops | — |
 
 The lead's pre-analysis is confirmed exactly. Levels 19-28 are single-group
-chains; the wide levels are 43-50 (14-24 groups, 3.7-6.7 k static ops). Since
+chains; the wide levels are 43-50 (14-24 groups, 3.7-6.7 k static ops). The
+largest group by op weight is 320 ops (group 101); the mean is 244.3. All
+3,105 value edges cross at least one level (568 jump exactly one level; the
+maximum jump is 89 levels), which is why level/wave scheduling has no slack. Since
 the poset height is 90, Dilworth gives a lower bound of **90 antichain waves**
 to cover the DAG; a wave-limited list schedule needs:
 
@@ -186,7 +191,15 @@ loop.
 
 Budget with 220 ns/barrier: one pre barrier plus 2-3 post passes per cycle is
 3.3 barriers/cycle = 0.73 us/cycle = **1.11 s over the full image**, 18% of the
-serial wall, before any work. At 100 ns it would be 0.5 s.
+serial wall, before any work. At 100 ns it would be 0.5 s. Per-cycle budget:
+
+| barriers/cycle | T=2, 100 ns | T=4, 220 ns | T=8, 420 ns |
+|---:|---:|---:|---:|
+| 1 | 0.10 us (2.5%) | 0.22 us (5.4%) | 0.42 us (10.3%) |
+| 2 | 0.20 us (4.9%) | 0.44 us (10.8%) | 0.84 us (20.7%) |
+| 3 | 0.30 us (7.4%) | 0.66 us (16.2%) | 1.26 us (31.0%) |
+
+(percent of the 4.04 us serial cycle).
 
 ## 6. Partition replay (task 6)
 
@@ -266,6 +279,11 @@ single-thread build directory.
 | T=4 | `out/mt/verilator/t4/npc_t4` | 7.40 s (7.39/7.40/7.45) | golden | `--threads 4`, user/wall 2.97, 1.70x; 4 threads on 3 cores |
 | T=8 | `out/mt/verilator/t8/npc_t8` | 7.47 s (7.41/7.47/7.48) | golden | same sha as t4 (763da4), 1.69x; design exposes <=4 mtasks |
 
+Every Verilator run, T=1..8: `HIT GOOD TRAP`, PC `0x80003aa6`, 1,510,403
+cycles, 513-byte UART sha `0a299bbf...`. The T=8 binary being byte-identical to
+T=4 means Verilator's mtask split for this design tops out at four tasks; the
+per-thread scaling numbers cannot be improved by adding threads.
+
 Caveat: M1 was restricted to cores 3/4/5, so Verilator T=4 is oversubscribed
 (4 threads on 3 cores) and its 1.77x is a lower bound; the MT-PROGRAM allows
 `3,4,5,8` for T=4. M3 must re-run the T=4/T=8 Verilator points on dedicated
@@ -290,6 +308,33 @@ program's stop rule ("<1.3x at T=4 → stop") the recommended action is to
 **report the negative result and not build a full MT product**, unless the lead
 wants to fund D as a research prototype. Section 9 specifies B precisely so M2 can implement it if
 the lead overrides the stop rule; section 10 lists what D would need.
+
+### 8.1 Top risks and mitigations
+
+1. **Cross-core cache-line traffic is not in the wall model.** Each cross-slice
+   activation writes a field and a pending bit; the consumer reads them. The
+   replay counts ~101 cross-slice activations per pass at T=4, but charges no
+   cache-line transfer. A transfer is 40-100 ns on this host; if even 30 per
+   cycle are cold, that is +0.9-3.0 us/cycle, which would erase the remaining
+   gain. Mitigation: before M2 commits, build a two-slice spike that measures
+   one real cross-slice group edge end to end; pad pending words and fields by
+   owner; keep the six hot supernodes (135-140) in one slice; abandon if the
+   measured cost exceeds 0.2 us/cycle.
+2. **Spin barrier vs core count.** The measured barrier is 98 ns at T=2 and
+   165 ns at T=3, but 4/8 spinning threads on 3 cores collapse to 4-8 ms per
+   barrier. Mitigation: enforce threads <= dedicated cores, pin, use the
+   yield-backoff spin barrier, and never benchmark T=4 on 3 cores. If only 3
+   cores are available for the final A/B, T=2 is the only usable point.
+3. **T=1 regression / correctness.** The MT code must not change the T=1
+   source, and the cross-slice fields, inbox words and dirty lists are new
+   concurrency state. Mitigation: byte-identity check plus 3-round T=1 A/B;
+   serial commit; relax/acquire on pending words; TSan on the 200 k prefix
+   before any timing run; golden checks at every T.
+
+A fourth risk, load imbalance, is measured rather than mitigated: the best
+contiguous partition still has max/mean per-slice active ops 1.71 at T=4, and
+2-3 passes are the norm. A non-contiguous, level-interleaved partition could
+balance better but breaks the forward-edge and word-ownership invariants.
 
 ## 9. Option B: exact algorithm for M2
 
