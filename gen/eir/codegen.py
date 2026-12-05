@@ -293,11 +293,12 @@ class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
                  settle_words=_WORDS_PER_FUNC, activation="branch",
-                 pass_profile=False, lazy_pre=False):
+                 pass_profile=False, lazy_pre=False, dispatch="chain"):
         self.eir = eir
         self.profile = profile
         self.pass_profile = pass_profile
         self.lazy_pre = lazy_pre
+        self.dispatch = dispatch
         self.inline_enabled = inline
         self.dirty_regs = dirty_regs
         self.policy = policy
@@ -1471,7 +1472,15 @@ class _Emitter:
             add("  uint64_t pp_group_exec_[2];")
             add("  uint64_t pp_ops_[2];")
             add("  uint64_t pp_dup_;")
+            add("  uint64_t pp_reg_evals_;")
+            add("  uint64_t pp_reg_changes_;")
+            add("  uint64_t pp_reg_act_;")
+            add("  uint64_t pp_left_words_;")
             add("  std::array<uint32_t, %d> pp_stamp_;" % m.n_groups)
+            add("  std::array<uint32_t, %d> pp_gcount_;" % m.n_groups)
+            add("  std::array<uint64_t, 256> pp_fhist_;")
+            add("  std::array<uint64_t, %d> pp_bitfreq_;"
+                % _ACTIVE_WIDTH)
         add("};")
         add("")
         add("/// Number of top-level ports (inputs then outputs).")
@@ -1535,7 +1544,8 @@ class _Emitter:
                     continue
                 if m.pass_profile:
                     add("  pp_words_checked_[_phase]++;")
-                    add("  if (active_[%d]) { pp_words_active_[_phase]++;" % w)
+                    add("  if (active_[%d]) { pp_words_active_[_phase]++;"
+                        " ++pp_fhist_[active_[%d]];" % (w, w))
                 elif m.profile:
                     add("  if (active_[%d]) { profile_groups_checked_ += %d;"
                         % (w, n_valid))
@@ -1545,6 +1555,10 @@ class _Emitter:
                 add("    active_[%d] = 0;" % w)
                 if m.pass_profile:
                     add("    pp_bit_checks_[_phase] += %d;" % n_valid)
+                    for b in range(n_valid):
+                        add("    pp_bitfreq_[%d] += (f >> %d) & 1;"
+                            % (b, b))
+                bins = []
                 for b in range(n_valid):
                     gid = w * _ACTIVE_WIDTH + b
                     body = []
@@ -1553,7 +1567,7 @@ class _Emitter:
                             continue
                         if m.field.get(nid):
                             continue
-                        n = m.eir.node(nid)
+                        n = self.eir.node(nid)
                         if n["kind"] in ("comb", "mem_read"):
                             body.append("%s l%d;"
                                         % (_type_of(m.node_cls[nid]), nid))
@@ -1567,32 +1581,80 @@ class _Emitter:
                         self._emit_sink(sid, body, ctx)
                     if not body:
                         continue
-                    if m.pass_profile:
-                        ops = m.group_ops(gid)
-                        self.cse_saved += ctx.saved if ctx is not None else 0
-                        add("    if (f & 0x%02X) { "
-                            "if (pp_stamp_[%d] == (uint32_t)pp_steps_) "
-                            "++pp_dup_; pp_stamp_[%d] = (uint32_t)pp_steps_; "
-                            "pp_group_exec_[_phase]++; "
-                            "pp_ops_[_phase] += %d;"
-                            % (1 << b, gid, gid, ops))
-                    elif m.profile:
-                        ops = m.group_ops(gid)
-                        if ctx is not None:
-                            ops -= ctx.saved
-                        if ops < 0:
-                            ops = 0
-                        self.cse_saved += ctx.saved if ctx is not None else 0
-                        add("    if (f & 0x%02X) { profile_groups_active_++; "
-                            "profile_ops_evaluated_ += %d;"
-                            % (1 << b, ops))
-                    else:
-                        if ctx is not None:
-                            self.cse_saved += ctx.saved
-                        add("    if (f & 0x%02X) {" % (1 << b))
-                    for ln in body:
-                        add("      " + ln)
+                    ops = m.group_ops(gid)
+                    if ctx is not None:
+                        ops -= ctx.saved
+                    if ops < 0:
+                        ops = 0
+                    self.cse_saved += ctx.saved if ctx is not None else 0
+                    bins.append((b, gid, body, ops))
+                if m.dispatch == "switch":
+                    add("    while (f) {")
+                    add("      int _b = __builtin_ctz((unsigned)f);")
+                    add("      f = (uint8_t)(f & (f - 1));")
+                    add("      switch (_b) {")
+                    for b, gid, body, ops in bins:
+                        add("      case %d: {" % b)
+                        if m.pass_profile:
+                            add("        if (pp_stamp_[%d] == "
+                                "(uint32_t)pp_steps_) ++pp_dup_; "
+                                "pp_stamp_[%d] = (uint32_t)pp_steps_; "
+                                "pp_group_exec_[_phase]++; ++pp_gcount_[%d]; "
+                                "pp_ops_[_phase] += %d;"
+                                % (gid, gid, gid, ops))
+                        elif m.profile:
+                            add("        profile_groups_active_++; "
+                                "profile_ops_evaluated_ += %d;" % ops)
+                        for ln in body:
+                            add("        " + ln)
+                        add("      } break;")
+                    add("      default: break;")
+                    add("      }")
                     add("    }")
+                elif m.dispatch == "goto":
+                    add("    static const void* const jt%d_[%d] = {%s};"
+                        % (w, n_valid, ", ".join(
+                            "&&J%d_%d" % (w, b) for b in range(n_valid))))
+                    add("    while (f) {")
+                    add("      int _b = __builtin_ctz((unsigned)f);")
+                    add("      f = (uint8_t)(f & (f - 1));")
+                    add("      goto *jt%d_[_b];" % w)
+                    for b, gid, body, ops in bins:
+                        add("      J%d_%d: {" % (w, b))
+                        if m.pass_profile:
+                            add("        if (pp_stamp_[%d] == "
+                                "(uint32_t)pp_steps_) ++pp_dup_; "
+                                "pp_stamp_[%d] = (uint32_t)pp_steps_; "
+                                "pp_group_exec_[_phase]++; ++pp_gcount_[%d]; "
+                                "pp_ops_[_phase] += %d;"
+                                % (gid, gid, gid, ops))
+                        elif m.profile:
+                            add("        profile_groups_active_++; "
+                                "profile_ops_evaluated_ += %d;" % ops)
+                        for ln in body:
+                            add("        " + ln)
+                        add("      } goto J%d_next;" % w)
+                    add("      J%d_next:;" % w)
+                    add("    }")
+                else:
+                    for b, gid, body, ops in bins:
+                        if m.pass_profile:
+                            add("    if (f & 0x%02X) { "
+                                "if (pp_stamp_[%d] == (uint32_t)pp_steps_) "
+                                "++pp_dup_; pp_stamp_[%d] = "
+                                "(uint32_t)pp_steps_; pp_group_exec_[_phase]++;"
+                                " ++pp_gcount_[%d]; pp_ops_[_phase] += %d;"
+                                % (1 << b, gid, gid, gid, ops))
+                        elif m.profile:
+                            add("    if (f & 0x%02X) { "
+                                "profile_groups_active_++; "
+                                "profile_ops_evaluated_ += %d;"
+                                % (1 << b, ops))
+                        else:
+                            add("    if (f & 0x%02X) {" % (1 << b))
+                        for ln in body:
+                            add("      " + ln)
+                        add("    }")
                 add("  }")
             add("}")
             add("")
@@ -1640,11 +1702,16 @@ class _Emitter:
                 add("    uint32_t _r = dr%d_[_i]; dp%d_[_r] = 0;" % (c, c))
                 add("    %s _nv = reg_next_buf%d_[_r];"
                     % (_type_of(c), c))
+                if m.pass_profile:
+                    add("    ++pp_reg_evals_;")
+                    add("    pp_reg_changes_ += (_nv != reg%d_[_r]);" % c)
                 add("    if (_nv != reg%d_[_r]) { reg%d_[_r] = _nv;"
                     % (c, c))
                 add("      for (uint32_t _a = raoff%d_[_r]; "
                     "_a < raoff%d_[_r + 1]; ++_a) {"
                     % (c, c))
+                if m.pass_profile:
+                    add("        ++pp_reg_act_;")
                 add("        uint32_t _e = raenc%d_[_a]; "
                     "active_[_e >> 8] |= (uint8_t)_e; }" % c)
                 add("    }")
@@ -1703,6 +1770,10 @@ class _Emitter:
                 add("  settle_p(0);")
             add("  commit();")
             add("  settle_p(1);")
+            add("  { uint64_t _lw = 0;")
+            for w in range(m.n_words):
+                add("    _lw += (active_[%d] != 0);" % w)
+            add("    pp_left_words_ += _lw; }")
         else:
             if not m.lazy_pre:
                 add("  settle();")
@@ -1769,7 +1840,14 @@ class _Emitter:
             add("    pp_ops_[_i] = 0;")
             add("  }")
             add("  pp_dup_ = 0;")
+            add("  pp_reg_evals_ = 0;")
+            add("  pp_reg_changes_ = 0;")
+            add("  pp_reg_act_ = 0;")
+            add("  pp_left_words_ = 0;")
             add("  pp_stamp_.fill(0);")
+            add("  pp_gcount_.fill(0);")
+            add("  pp_fhist_.fill(0);")
+            add("  pp_bitfreq_.fill(0);")
         add("}")
         add("")
 
@@ -1793,6 +1871,26 @@ class _Emitter:
             add("      (unsigned long long)pp_group_exec_[1],")
             add("      (unsigned long long)pp_ops_[1],")
             add("      (unsigned long long)pp_dup_);")
+            add("  std::fprintf(stderr, \"REGSTAT evals=%llu changes=%llu "
+                "act=%llu left_words=%llu\\n\",")
+            add("      (unsigned long long)pp_reg_evals_,")
+            add("      (unsigned long long)pp_reg_changes_,")
+            add("      (unsigned long long)pp_reg_act_,")
+            add("      (unsigned long long)pp_left_words_);")
+            add("  std::fprintf(stderr, \"GCOUNT\");")
+            add("  for (int _i = 0; _i < %d; ++_i) "
+                "std::fprintf(stderr, \" %%u\", pp_gcount_[_i]);" % m.n_groups)
+            add("  std::fprintf(stderr, \"\\n\");")
+            add("  std::fprintf(stderr, \"FHIST\");")
+            add("  for (int _i = 0; _i < 256; ++_i) "
+                "std::fprintf(stderr, \" %llu\", "
+                "(unsigned long long)pp_fhist_[_i]);")
+            add("  std::fprintf(stderr, \"\\n\");")
+            add("  std::fprintf(stderr, \"BITFREQ\");")
+            add("  for (int _i = 0; _i < %d; ++_i) "
+                "std::fprintf(stderr, \" %%llu\", "
+                "(unsigned long long)pp_bitfreq_[_i]);" % _ACTIVE_WIDTH)
+            add("  std::fprintf(stderr, \"\\n\");")
             add("}")
             add("")
 
@@ -1998,7 +2096,7 @@ class _Emitter:
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
              settle_words=_WORDS_PER_FUNC, activation="branch",
-             pass_profile=False, lazy_pre=False):
+             pass_profile=False, lazy_pre=False, dispatch="chain"):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
@@ -2006,7 +2104,7 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
                    dirty_regs=dirty_regs, policy=policy,
                    cse_max_ops=cse_max_ops, settle_words=settle_words,
                    activation=activation, pass_profile=pass_profile,
-                   lazy_pre=lazy_pre)
+                   lazy_pre=lazy_pre, dispatch=dispatch)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -2028,6 +2126,8 @@ def main(argv=None):
                    default="branch")
     p.add_argument("--pass-profile", action="store_true")
     p.add_argument("--lazy-pre", action="store_true")
+    p.add_argument("--dispatch", choices=("chain", "switch", "goto"),
+                   default="chain")
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
@@ -2036,7 +2136,7 @@ def main(argv=None):
                      settle_words=args.settle_chunk,
                      activation=args.activation,
                      pass_profile=args.pass_profile,
-                     lazy_pre=args.lazy_pre)
+                     lazy_pre=args.lazy_pre, dispatch=args.dispatch)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
