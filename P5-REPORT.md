@@ -71,6 +71,29 @@ CoreMark was built from the AbstractMachine benchmark with `ITERATIONS=5`
 as `bench/data/coremark5-riscv64gc-npc.bin` and
 `bench/data/coremark5_golden_uart.bin`.
 
+## 3b. PGO cross-training matrix
+
+Each PGO binary was trained on the first 200,000 cycles of one image and then
+run on all three, together with the clang plain and GCC plain binaries in the
+same interleaved trial. A = primary microbench, B = variant 4x, C = CoreMark 5.
+Wall medians in seconds; gain is against GCC plain on the same test image.
+
+| train \ test | A plain GCC 4.1108 | B plain GCC 4.6580 | C plain GCC 15.3602 |
+|---|---:|---:|---:|
+| A (microbench) | 2.9812 (27.48%) | 3.3948 (27.12%) | 10.9640 (28.62%) |
+| B (variant) | 2.9956 (27.13%) | 3.4126 (26.74%) | 10.9530 (28.69%) |
+| C (CoreMark 5) | 3.0062 (26.87%) | 3.4067 (26.86%) | 11.0889 (27.81%) |
+
+Against clang plain (A 3.8859, B 4.3741, C 14.6713 s) the same cells are
+22.0-25.3% faster. Every cell passes correctness; no cell regresses, and the
+minimum cross-image gain is 26.74% against GCC plain, far above the 5%
+threshold. Same-image training (diagonal) is 26.74-27.81%, so the profile is
+not checkpoint-specific on this core. It is still a profile of this NPC
+workload family; the release labels PGO **weak workload-specific** and keeps
+clang plain as the default.
+
+Raw data: `bench/results/p5/pgo-matrix-{primary,variant,coremark5}/ab.json`.
+
 ## 4. Release package
 
 `release/` contains:

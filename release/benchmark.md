@@ -77,3 +77,20 @@ Release plain and PGO binaries:
 - `bench/results/p5/fair2-coremark5/ab.json`
 
 Each directory keeps every round's stdout, stderr and UART file.
+
+## PGO cross-training matrix
+
+Each PGO binary is trained on the first 200,000 cycles of one image and run on
+all three. A = primary microbench, B = variant, C = CoreMark 5. Cell values are
+wall seconds with the gain against the GCC plain build of that test image.
+
+| train \ test | A | B | C |
+|---|---:|---:|---:|
+| A | 2.9812 (27.48%) | 3.3948 (27.12%) | 10.9640 (28.62%) |
+| B | 2.9956 (27.13%) | 3.4126 (26.74%) | 10.9530 (28.69%) |
+| C | 3.0062 (26.87%) | 3.4067 (26.86%) | 11.0889 (27.81%) |
+
+GCC plain reference per test image: A 4.1108, B 4.6580, C 15.3602 s.
+Clang plain reference: A 3.8859, B 4.3741, C 14.6713 s. Against clang plain the
+PGO cells gain 22.0-25.3%. No cell regressed or fell below 5%. Raw data:
+`bench/results/p5/pgo-matrix-{primary,variant,coremark5}/ab.json`.

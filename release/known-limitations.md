@@ -30,14 +30,24 @@
 
 ## PGO
 
-- The GCC PGO profile is trained on the first 200,000 cycles of the primary
-  microbench image only. It is workload-specific. It happens to help the other
-  two images more than the primary (+33.7% and +34.4% over clang plain), but a
-  different design or workload may not reproduce that.
+- The GCC PGO profile is built from the first 200,000 cycles of one training
+  image. A 3x3 cross-training matrix (train A/B/C, test A/B/C) is recorded in
+  `bench/results/p5/pgo-matrix-*`; A is the primary microbench, B the variant
+  and C CoreMark 5.
+- On this NPC core, cross-image training still gives **26.7-28.7%** over the
+  GCC plain build and **22.0-25.3%** over clang plain on every tested image.
+  No cell regressed, and no cell is below the 5% threshold. The same-image
+  diagonal is 26.7-27.8% over GCC plain, so cross-image training is not worse
+  in any consistent way.
+- Therefore PGO is labelled **weak workload-specific** for this release: it
+  does not need the exact test image, but it is still a profile of this NPC
+  core and benchmark family. Do not treat it as a portable default for a
+  different design, microarchitecture or instruction mix.
 - PGO compile cost is about 147 s CPU (two full model compiles plus training),
   versus 13.95 s for clang plain.
-- PGO is a backup, not the default. The plain release is clang because it beats
-  GCC plain by 6.64% on the P7 model without a profile.
+- PGO remains a backup, not the default. The plain release is clang because it
+  beats GCC plain by 6.64% on the P7 model without a profile, and because a
+  profile still has to be trained and maintained.
 
 ## Performance caveats
 
