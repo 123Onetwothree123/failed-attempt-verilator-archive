@@ -115,6 +115,14 @@ def _to_zero(o, t):
     o["args"] = [t, t]
 
 
+def _strip_stale_fields(d):
+    for o in d["ops"]:
+        if o["op"] != "slice":
+            o.pop("lsb", None)
+        if o["op"] != "replicate":
+            o.pop("count", None)
+
+
 def _drop_dead(d):
     changed = True
     while changed:
@@ -522,6 +530,7 @@ def patterns(d):
             total[key] = total.get(key, 0) + val
         if c.stats == before:
             break
+    _strip_stale_fields(d)
     _drop_dead(d)
     _refresh_stats(d)
     return total

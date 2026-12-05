@@ -26,7 +26,7 @@ skipped.
 from . import util
 from .pipeline import register
 from .patterns import (_Builder, _const_value, _drop_dead, _mask,
-                       _normalize_drivers, _refresh_stats)
+                       _normalize_drivers, _refresh_stats, _strip_stale_fields)
 
 
 _NO_NARROW = frozenset((
@@ -373,6 +373,7 @@ def bits(d):
     n = _Narrower(d, need)
     n.run()
     _identity_cleanup(d)
+    _strip_stale_fields(d)
     _drop_dead(d)
     _refresh_stats(d)
 

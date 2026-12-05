@@ -12,14 +12,16 @@ import glob
 import json
 import os
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from expr_common import check_differential, make_plan, report, ROOT  # noqa: E402
+from expr_common import (check_differential, make_plan, optimize, report,
+                         ROOT)  # noqa: E402
 from gen import ir as ir_mod  # noqa: E402
 
 
-def run_fixtures(cycles=12, seed=1):
+def run_fixtures(cycles=12, seed=1, codegen=False):
     failures = 0
     paths = sorted(glob.glob(os.path.join(
         ROOT, "tests", "fixtures", "*.ir.json")))
@@ -36,6 +38,24 @@ def run_fixtures(cycles=12, seed=1):
         name = "fixture:" + os.path.basename(path)
         if not report(name, ok, detail):
             failures += 1
+            continue
+        if codegen:
+            try:
+                from gen import run_synth
+                opt = optimize(raw)
+                fd, tmp = tempfile.mkstemp(suffix=".ir.json",
+                                          dir="/tmp/opencode")
+                with os.fdopen(fd, "w") as f:
+                    json.dump(opt, f)
+                cok, _ = run_synth.run(tmp, 35, 20, seed)
+                os.unlink(tmp)
+            except Exception as exc:  # noqa: BLE001
+                import traceback
+                traceback.print_exc()
+                cok = False
+                detail = "%s: %s" % (type(exc).__name__, exc)
+            if not report("codegen:" + os.path.basename(path), cok, detail):
+                failures += 1
     return failures, len(paths)
 
 
@@ -59,8 +79,9 @@ def main(argv=None):
     ap.add_argument("--cycles", type=int, default=12)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--npc")
+    ap.add_argument("--codegen", action="store_true")
     a = ap.parse_args(argv)
-    failures, total = run_fixtures(a.cycles, a.seed)
+    failures, total = run_fixtures(a.cycles, a.seed, a.codegen)
     if a.npc:
         failures += run_npc(a.npc, 3, a.seed)
         total += 1

@@ -1,84 +1,152 @@
-# N1 status -- IR census, folding, CSE, DCE, alias
+# N2 status: inline/extract patterns + expression simplification + bit level
 
-Branch: `n1-reduce`. Worktree: `/home/abc/gsim-sv-proto-n1`.
-State: **in progress** -- census committed; passes under construction.
+Branch: `n2-expr`. Worktree: `/home/abc/gsim-sv-proto-n2`.
+State: **first cut complete**. `patterns` and `bits` are registered through
+`gen/opt/pipeline.py`; the Stage 0 NPC IR optimizes, validates, codegens and
+matches the interpreter.
 
-## Census of `out/stage0.ir.json` (137,836 ops)
+## Registered passes
 
-Command:
+| pass | file | what it does |
+|---|---|---|
+| `patterns` | `gen/opt/patterns.py` | one-hot, eq(concat/or-shl/zext/slice), shift+slice, mux and concat canonicalization |
+| `bits` | `gen/opt/bits.py` | used-bits propagation + wide narrowing, concat trimming, identity cleanup |
 
-```sh
-python3 -m gen.opt.census --ir out/stage0.ir.json --groups \
-    --json-out out/n1/census.json
-```
-
-| metric | value |
-|---|---:|
-| ops / consts / data ops | 137,836 / 614 / 137,222 |
-| vars (wire/reg/input/output/mem) | 24,063 (21,329 / 2,707 / 10 / 11 / 6) |
-| edges / ops with fanout > 1 | 253,169 / 15,915 |
-| max fanout | 8,355 |
-| pure multi-use values | 12,760 |
-| M (materialized nodes) | 15,510 |
-| dead pure ops / dead-by-cone | 7 / 9 |
-| exact duplicate expression instances | 11,747 |
-| unique expressions | 120,042 |
-| wide ops (>64) / very wide (>128) | 478 / 185 |
-| width <=1 / 2..8 / 9..32 / 33..64 / 65..128 / >128 | 71,526 / 49,776 / 6,744 / 9,312 / 293 / 185 |
-| groups / avg / max / cross-group edges | 4,698 / 29.21 / 35 / 67,650 |
-
-Top ops: mux 36,569, slice 30,799, eq 18,817, zext 12,520, and 8,880,
-add 8,426, or 5,239, not 4,628, var 2,713, reg_next 2,707, redand 1,490,
-redor 1,325, concat 1,250.
-
-### Where the ops are
-
-- 21,329 wire vars have a driver op; the op stream is mostly small RTL cones
-  with only 15,915 multi-use values (12,760 pure). Almost nothing is dead:
-  DCE alone removes 7-9 ops.
-- Duplicate expression instances by op: slice 5,907, eq 2,488, not 1,481,
-  redor 581, mux 356, redand 320, and 284, or 99, lt 80, ge 75, ...
-  CSE is the largest single reduction lever.
-- Pattern census: 14,415 slice(mux), 10,436 slice(not), 11,933 zext(slice),
-  18,313 eq(const), 19,970 mux(const branch), 1,418 slice(slice),
-  647 slice(concat), 8,112 mux(const,const), 2,348 eq(slice,const).
-- All-const-argument pure ops: only 38 (ne 1, redand 34, redor 1, zext 2), so
-  pure constant folding alone is tiny; constant-propagation through slice /
-  mux / identity rules is where the constant wins are.
-- Alias candidates (exact structural bit copies) before simplification: 0.
-  Alias only becomes useful after slice/zext/mux rewrites create copies.
-
-### What is removable
-
-1. CSE: 11,747 duplicate instances (upper bound before dst/top-output
-   constraints; no duplicate group touches a top output today).
-2. Slice/zext/mux rewrites: slice(slice) 1,418, slice(concat) 647,
-   zext(slice) 11,933 (slice of zext after rewriting), slice(not) 10,436
-   (bit-level, N2's domain), mux(const) 19,970, mux(const,const) 8,112.
-3. DCE after the above removes the ops that become unused.
-4. The remaining mass (mux 36,569, eq 18,817) is real RTL; F reduction there
-   needs N2 patterns and bit-level narrowing.
-
-## Pass table
-
-| pass | F | M | edges | duplicates | dead | wide |
-|---|---:|---:|---:|---:|---:|---:|
-| start | 137,836 | 15,510 | 253,169 | 11,747 | 7 | 478 |
-| (filled as passes land) | | | | | | |
+`patterns` internally runs its rewrites to a 3-round fixpoint. `bits` runs
+once (it consumes the widths produced by `patterns`).
 
 ## Commands
 
 ```sh
-python3 -m gen.opt.census --ir out/stage0.ir.json --groups \
-    --json-out out/n1/census.json
-python3 -m gen.opt.run_opt --ir out/stage0.ir.json \
-    --out out/opt/npc.ir.json --passes fold,simplify,cse,alias,dce
-python3 ir/validate.py out/opt/npc.ir.json
+python3 -m gen.opt.run_opt --ir out/stage0.ir.json --out out/opt/n2.ir.json \
+    --passes patterns,bits
+python3 ir/validate.py out/opt/n2.ir.json
+python3 -m gen.opt.census --ir out/opt/n2.ir.json --groups
+python3 tests/expr/run_tests.py --cycles 12 --npc out/stage0.ir.json
 python3 tests/run_all.py
-python3 tests/diff/run_diff.py --no-g1-g2
 ```
 
-## Blockers / next step
+`ir/validate.py out/opt/n2.ir.json` -> `IR-OK ... 24063 vars, 137676 ops,
+21340 drivers`.
 
-None. Next: implement fold/simplify/cse/alias/dce, then the per-pass table
-and the interpreter differential on the NPC IR.
+## F / M / C / wide before and after
+
+`out/stage0.ir.json` (137,836 ops) -> `out/opt/n2.ir.json`:
+
+| metric | start | after `patterns` | after `patterns,bits` |
+|---|---:|---:|---:|
+| F flat ops | 137,836 | 137,854 | **137,676** |
+| M materialized nodes | 15,510 | 15,569 | 15,569 |
+| edges | 253,169 | 253,928 | 253,750 |
+| multi-use values | 15,915 | 16,155 | 16,158 |
+| exact duplicate instances | 11,747 | 11,599 | 11,599 |
+| dead pure ops | 7 | 52 | 54 |
+| C cross-group edges | 67,650 | - | **66,903** |
+| groups (cap 35) | 4,698 | - | 4,687 |
+| wide ops (>64) | 478 | 476 | **278** |
+| very wide ops (>128) | 185 | 184 | **20** |
+| max width | 1,017 | 1,017 | 1,017 |
+
+Width histogram (census buckets):
+
+| bucket | start | after |
+|---|---:|---:|
+| <=1 | 71,526 | 71,399 |
+| 2-8 | 49,776 | 49,794 |
+| 9-32 | 6,744 | 6,794 |
+| 33-64 | 9,312 | 9,411 |
+| 65-128 | 293 | 258 |
+| >128 | 185 | 20 |
+
+Lane histogram (`ceil(width/64)`, what `GsimWide` would carry):
+
+| lanes | start | after |
+|---|---:|---:|
+| 1 | 137,358 | 137,398 |
+| 2 | 293 | 258 |
+| 3 | 170 | 6 |
+| 4 | 4 | 3 |
+| 16 | 11 | 11 |
+
+All 11 remaining 16-lane ops are the 1017-bit MDU instruction queue
+(`var`/`mux`/`concat`/`const`/`reg_next`); no other op is above 4 lanes.
+The 20 remaining >128-bit ops are the queue plus genuinely fully-used
+235/236-bit and 138-bit values.
+
+## Pass counters (NPC IR)
+
+`patterns`: onehot 28, eq_concat 245, eq_concat_false 330, eq_slice 840,
+mux_const_cond 7, mux_nest_same 2, mux_factored 2, concat_merge 214,
+concat_single 16, slice_concat 519, full_slice 272.
+
+`bits`: narrowed 197 (194 to <=64 bits, 3 to <=128), const args 160, sliced
+args 19, concat trimmed 3. The dominant case is the 160-instance
+`slice(shl(1, s), 0, 62)` cone: the 191-bit `shl` becomes 62 bits and the
+191-bit `1` constant becomes 62 bits.
+
+## Correctness evidence
+
+- `tests/expr/run_fixtures.py`: every `tests/fixtures/*.ir.json` is optimized
+  and traced through `gen.interp` before/after, comparing top outputs each
+  cycle, stdout/stderr side effects, register state and memory contents.
+  13/13 fixtures PASS.
+- `tests/expr/test_patterns.py`: 17 focused differential cases, one per
+  rewrite (one-hot incl. out-of-range bit, eq(concat) incl. impossible and
+  mixed-const pieces, eq(or-shl), eq(zext) fitting/too-big, eq(slice),
+  shift+slice for shl/shr/sar, mux same/const/nested/factored, adjacent-slice
+  concat merge, slice(concat) inside and spanning a piece, full slice).
+- `tests/expr/test_bits.py`: 10 focused differential cases at 65/71/129/1017
+  bits, including low-sliced add/mux/zext/concat, sign-region `sext`, and two
+  negative cases where a fully used wide value must keep its width.
+- `tests/expr/run_fixtures.py --npc out/stage0.ir.json --cycles 20` with
+  seeds 1/2/3: original vs optimized interpreter traces match on the NPC IR.
+- `tests/expr/run_fixtures.py --codegen`: all 13 optimized fixtures generate a
+  C++ model at cap 35 and match `gen.interp` (40 PASS lines).
+- `gen/run_synth.py --ir out/opt/n2.ir.json --cycles 3 --max-supernode 35`:
+  the generated C++ model on the optimized NPC IR matches the interpreter
+  (`groups=4687 avg=29.21 max=35 cut=0`).
+- `python3 tests/run_all.py`: `RESULT PASS failures=0 fixtures=13`.
+
+## Cost model (N3 interface)
+
+`gen/opt/cost.py`:
+
+```python
+materialize(op, uses, width_class, same_group=False) -> bool
+expr_cost(ir, oid) -> int
+```
+
+- `op` is an IR op dict (or object with `op`/`width`), `uses` is a fanout int
+  or an iterable of consumer ids, `width_class` is 0 (<=64), 1 (65..128) or 2
+  (>128) from `gen.opt.util.width_class` (a raw width >2 is also accepted),
+  `same_group` says every consumer is in the producer's supernode.
+- Policy: `materialize_cost = cost*uses` vs `extract_cost = cost + 3`.
+  No uses -> False. One use -> only a >128-bit expensive op may materialize
+  (never a single-use cheap op). Several uses in one group -> materialize only
+  when `(op_cost + width_class) * (uses-1) > 3`. Several groups -> True.
+- `expr_cost` is the memoized primitive count of the cone rooted at `oid`
+  (`const` 0, `var` 1, one per pure op plus its argument costs, wide ops cost
+  one extra per width class).
+
+## Notes for the lead
+
+- `gen/opt/pipeline.py` resolves optional pass modules relative to its own
+  module name (`gen.opt.pipeline`), so `--passes patterns,bits` cannot find
+  them. I did not edit `pipeline.py`; `gen/opt/__init__.py` registers
+  `gen.opt.pipeline.patterns` / `.bits` aliases instead. This is harmless once
+  pipeline.py is fixed to use `__package__`.
+- `out/stage0.ir.json` has 4 `drivers` entries whose op has no `dst` (3 `var`
+  ops and 1 `slice`). `util.rebuild` recomputes drivers from `dst` only and
+  would silently drop those 4 top-output drivers. `patterns._normalize_drivers`
+  materializes explicit `or(x, x)` aliases (or sets `dst` on the slice), so the
+  rebuilt IR stays valid. Any pass that rebuilds stage0 needs the same fix.
+- Remaining wide ops are mostly genuinely wide (2-lane 65..128-bit arithmetic,
+  concats, zexts and constants). Further reduction needs N1's simplification /
+  CSE to remove them first; the bit analysis cannot narrow them without
+  changing v1 semantics.
+
+## Next step
+
+Merge `origin/n1-reduce` again once N1's `simplify/cse/dce/alias` land, run
+`patterns,bits` after them in a fixpoint pipeline, and re-measure F/M/wide.
+`origin/n1-reduce` @ `62a6f61` (census only) is already merged here.

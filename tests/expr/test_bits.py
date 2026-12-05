@@ -178,6 +178,37 @@ def wide71_full_used():
     return ok, detail
 
 
+@case
+def wide_sext_low_slice():
+    b = IRBuilder()
+    x = b.input("x", 32)
+    xv = b.varop(x)
+    s = b.add("sext", 65, [xv], signed=True)
+    sl = b.add("slice", 8, [s], lsb=0)
+    out = b.output("out", 8)
+    b.drive(out, sl)
+    raw = b.ir()
+    ok, detail = check_differential(raw, _plan(raw))
+    d = optimize(raw)
+    if ok and _widths(d, "sext") and max(_widths(d, "sext")) > 64:
+        ok, detail = False, ("65-bit sext was not narrowed: %s"
+                             % _widths(d, "sext"))
+    return ok, detail
+
+
+@case
+def wide_sext_sign_region():
+    b = IRBuilder()
+    x = b.input("x", 32)
+    xv = b.varop(x)
+    s = b.add("sext", 65, [xv], signed=True)
+    sl = b.add("slice", 8, [s], lsb=40)
+    out = b.output("out", 8)
+    b.drive(out, sl)
+    raw = b.ir()
+    return check_differential(raw, _plan(raw))
+
+
 def main():
     failures = 0
     for fn in CASES:

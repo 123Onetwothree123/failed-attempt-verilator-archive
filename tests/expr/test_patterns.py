@@ -258,6 +258,36 @@ def full_slice():
     return check_differential(b.ir(), actions)
 
 
+@case
+def eq_concat_mixed_const():
+    b = IRBuilder()
+    a = b.input("a", 4)
+    c = b.input("c", 3)
+    av, cv = b.varop(a), b.varop(c)
+    k0 = b.const(2, 0b10)
+    cat = b.add("concat", 9, [av, k0, cv])
+    k = b.const(9, 0b1011_10_011)
+    eq = b.add("eq", 1, [cat, k])
+    out = b.output("out", 1)
+    b.drive(out, eq)
+    actions = exhaustive_actions([a, c], [range(16), range(8)])
+    return check_differential(b.ir(), actions)
+
+
+@case
+def slice_concat_spanning():
+    b = IRBuilder()
+    a = b.input("a", 4)
+    c = b.input("c", 3)
+    av, cv = b.varop(a), b.varop(c)
+    cat = b.add("concat", 7, [av, cv])
+    sl = b.add("slice", 4, [cat], lsb=2)
+    out = b.output("out", 4)
+    b.drive(out, sl)
+    actions = exhaustive_actions([a, c], [range(16), range(8)])
+    return check_differential(b.ir(), actions)
+
+
 def main():
     failures = 0
     for fn in CASES:
