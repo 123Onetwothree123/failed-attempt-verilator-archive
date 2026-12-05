@@ -46,12 +46,12 @@ _CXX_KEYWORDS = {
     "void", "volatile", "wchar_t", "while", "xor", "xor_eq",
 }
 
-_ACTIVE_WIDTH = 64
+_ACTIVE_WIDTH = 8
 _ENABLE_CHAINS = False
 _ENABLE_DIRTY_COMMIT = True
 _ENABLE_FUSION = True
 _FORCE_GLOBAL_LANES = False
-_ENABLE_CTZ = True
+_ENABLE_CTZ = False
 _LANES_OVERRIDE = None
 
 
@@ -177,8 +177,6 @@ class _Model:
         widths = [64] + [v.width for v in ir.vars] + [o.width for o in ir.ops]
         self.max_width = max(widths) if widths else 64
         self.lanes = max(2, (self.max_width + 63) // 64)
-        global _LANES_OVERRIDE
-        _LANES_OVERRIDE = self.lanes if _FORCE_GLOBAL_LANES else None
         self.classes = sorted({0, 1} | {clsv(w) for w in widths})
 
         self._collect_unsupported()
@@ -423,9 +421,6 @@ class _Model:
         self.materialize = {}
         for oid in self.data_op_ids:
             o = self.ir.op(oid)
-            if not _ENABLE_FUSION:
-                self.materialize[oid] = True
-                continue
             if self.field[oid] or o.op in sinks or o.op in ("var", "mem_read"):
                 self.materialize[oid] = True
             elif self.uses[oid] == 0:
@@ -1444,9 +1439,8 @@ def _generate_source(m):
                 ac = m.op_cls[o.args[0]]
                 expr = _cvt(_mask_expr(arg, ac, rv.width), ac, rc)
                 ri = m.reg_op_slot[oid]
-                if _ENABLE_DIRTY_COMMIT:
-                    add("  if (!dirty_pending_[%d]) { dirty_pending_[%d] = 1; "
-                        "dirty_regs_[n_dirty_++] = %d; }" % (ri, ri, ri))
+                add("  if (!dirty_pending_[%d]) { dirty_pending_[%d] = 1; "
+                    "dirty_regs_[n_dirty_++] = %d; }" % (ri, ri, ri))
                 add("  reg_next_buf%d_[%d] = %s;" % (c, idx, expr))
             elif name == "mem_read":
                 mv = ir.var(o.mem)
