@@ -1,0 +1,208 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "verilator-gcc": {
+    "tag": "r0-verilator-gcc-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 12.813748405998922,
+    "cpu_s": 12.800769,
+    "ratio": 1.0010139551771398,
+    "rss_kib": 139328,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": ".\n[bf] Brainf**k interpreter: * Passed.\n[fib] Fibonacci number: * Passed.\n[sieve] Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\n",
+    "attempt": 0
+   },
+   "verilator-clang": {
+    "tag": "r0-verilator-clang-a0",
+    "binary": "/home/abc/gsim-sv-proto-p5/out/p5/vfair/ysyx_npc_clang",
+    "wall_s": 10.038755934998335,
+    "cpu_s": 10.036694,
+    "ratio": 1.0002054396595468,
+    "rss_kib": 138820,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": ".\n[bf] Brainf**k interpreter: * Passed.\n[fib] Fibonacci number: * Passed.\n[sieve] Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\n",
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r0-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 2.871884954001871,
+    "cpu_s": 2.870472,
+    "ratio": 1.0004922375142036,
+    "rss_kib": 37492,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "acci number: * Passed.\n[sieve] Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\nHIT GOOD TRAP at pc = 0x80003aa6, cycles = 1510403\n",
+    "attempt": 0
+   },
+   "prototype": {
+    "tag": "r0-prototype-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 3.929263740996248,
+    "cpu_s": 3.928444,
+    "ratio": 1.0002086681129343,
+    "rss_kib": 135948,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "verilator-gcc": {
+    "tag": "r1-verilator-gcc-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 12.762933404999785,
+    "cpu_s": 12.755894,
+    "ratio": 1.0005518550875216,
+    "rss_kib": 139264,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": ".\n[bf] Brainf**k interpreter: * Passed.\n[fib] Fibonacci number: * Passed.\n[sieve] Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\n",
+    "attempt": 0
+   },
+   "verilator-clang": {
+    "tag": "r1-verilator-clang-a0",
+    "binary": "/home/abc/gsim-sv-proto-p5/out/p5/vfair/ysyx_npc_clang",
+    "wall_s": 10.034947216998262,
+    "cpu_s": 10.033725,
+    "ratio": 1.000121810892591,
+    "rss_kib": 139008,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": ".\n[bf] Brainf**k interpreter: * Passed.\n[fib] Fibonacci number: * Passed.\n[sieve] Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\n",
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r1-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 2.8498885490043904,
+    "cpu_s": 2.848969,
+    "ratio": 1.0003227655353184,
+    "rss_kib": 37496,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "acci number: * Passed.\n[sieve] Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\nHIT GOOD TRAP at pc = 0x80003aa6, cycles = 1510403\n",
+    "attempt": 0
+   },
+   "prototype": {
+    "tag": "r1-prototype-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 3.920781860004354,
+    "cpu_s": 3.919806,
+    "ratio": 1.0002489561994532,
+    "rss_kib": 135956,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "verilator-gcc": {
+    "tag": "r2-verilator-gcc-a0",
+    "binary": "/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc",
+    "wall_s": 12.774362468997424,
+    "cpu_s": 12.772222,
+    "ratio": 1.0001675878322054,
+    "rss_kib": 139264,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": ".\n[bf] Brainf**k interpreter: * Passed.\n[fib] Fibonacci number: * Passed.\n[sieve] Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\n",
+    "attempt": 0
+   },
+   "verilator-clang": {
+    "tag": "r2-verilator-clang-a0",
+    "binary": "/home/abc/gsim-sv-proto-p5/out/p5/vfair/ysyx_npc_clang",
+    "wall_s": 10.033704287001456,
+    "cpu_s": 10.024051,
+    "ratio": 1.0009630125586408,
+    "rss_kib": 139088,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": ".\n[bf] Brainf**k interpreter: * Passed.\n[fib] Fibonacci number: * Passed.\n[sieve] Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\n",
+    "attempt": 0
+   },
+   "gsim": {
+    "tag": "r2-gsim-a0",
+    "binary": "/home/abc/npc-gsim-bench/npc/build/0650165e4f68385655df3c6d7219a0decd1d10619f74aabcf9276c63cab9b51b/623860e501fffcb05485c6bc8ffe465aafcef5b0e85eea5dd67c04dd426a0b85/gsim",
+    "wall_s": 2.856031563002034,
+    "cpu_s": 2.855191,
+    "ratio": 1.000294398168821,
+    "rss_kib": 37472,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "acci number: * Passed.\n[sieve] Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\nHIT GOOD TRAP at pc = 0x80003aa6, cycles = 1510403\n",
+    "attempt": 0
+   },
+   "prototype": {
+    "tag": "r2-prototype-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 3.9224650749965804,
+    "cpu_s": 3.9214719999999996,
+    "ratio": 1.0002532403639706,
+    "rss_kib": 135960,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "7",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "golden_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+ "verilator-gcc": {
+  "median_s": 12.774362468997424,
+  "min_s": 12.762933404999785,
+  "max_s": 12.813748405998922,
+  "rss_kib": 139328,
+  "all_ok": true,
+  "isolated": true
+ },
+ "verilator-clang": {
+  "median_s": 10.034947216998262,
+  "min_s": 10.033704287001456,
+  "max_s": 10.038755934998335,
+  "rss_kib": 139088,
+  "all_ok": true,
+  "isolated": true
+ },
+ "gsim": {
+  "median_s": 2.856031563002034,
+  "min_s": 2.8498885490043904,
+  "max_s": 2.871884954001871,
+  "rss_kib": 37496,
+  "all_ok": true,
+  "isolated": true
+ },
+ "prototype": {
+  "median_s": 3.9224650749965804,
+  "min_s": 3.920781860004354,
+  "max_s": 3.929263740996248,
+  "rss_kib": 135960,
+  "all_ok": true,
+  "isolated": true
+ },
+ "verilator-gcc_over_prototype": 3.2567179630040584,
+ "verilator-clang_over_prototype": 2.558326721878336,
+ "gsim_over_prototype": 0.7281216042451376,
+ "status": "PASS"
+}

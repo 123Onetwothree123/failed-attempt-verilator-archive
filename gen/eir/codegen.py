@@ -353,8 +353,8 @@ class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
                  settle_words=_WORDS_PER_FUNC, activation="maskor",
-                 pass_profile=False, lazy_pre=False, dispatch="chain",
-                 commit_changed=False, threads=1, partition="auto",
+                 pass_profile=False, lazy_pre=True, dispatch="chain",
+                 commit_changed=True, threads=1, partition="auto",
                  absorb="defer"):
         self.eir = eir
         self.profile = profile
@@ -3005,8 +3005,8 @@ class _Emitter:
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
              settle_words=_WORDS_PER_FUNC, activation="maskor",
-             pass_profile=False, lazy_pre=False, dispatch="chain",
-             group_heat=None, commit_changed=False, threads=1,
+             pass_profile=False, lazy_pre=True, dispatch="chain",
+             group_heat=None, commit_changed=True, threads=1,
              partition="auto", absorb="defer"):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
@@ -3043,11 +3043,16 @@ def main(argv=None):
     p.add_argument("--activation", choices=("branch", "maskor", "hybrid"),
                    default="maskor")
     p.add_argument("--pass-profile", action="store_true")
-    p.add_argument("--lazy-pre", action="store_true")
+    p.add_argument("--lazy-pre", dest="lazy_pre", action="store_true",
+                   default=True)
+    p.add_argument("--no-lazy-pre", dest="lazy_pre", action="store_false")
     p.add_argument("--dispatch", choices=("chain", "switch", "goto"),
                    default="chain")
     p.add_argument("--group-heat", default=None)
-    p.add_argument("--commit-changed", action="store_true")
+    p.add_argument("--commit-changed", dest="commit_changed",
+                   action="store_true", default=True)
+    p.add_argument("--no-commit-changed", dest="commit_changed",
+                   action="store_false")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--partition", default="auto")
     p.add_argument("--mt-absorb", choices=("defer", "poll", "bitmap"),

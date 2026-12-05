@@ -1,0 +1,252 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "clang": {
+    "tag": "r0-clang-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 3.911007406000863,
+    "cpu_s": 3.909993,
+    "ratio": 1.0002594393393704,
+    "rss_kib": 136088,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "gcc": {
+    "tag": "r0-gcc-a0",
+    "binary": "out/p5/p7/npc-gcc",
+    "wall_s": 4.123712817003252,
+    "cpu_s": 4.122813,
+    "ratio": 1.0002182531691959,
+    "rss_kib": 136340,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "pgo-A": {
+    "tag": "r0-pgo-A-a0",
+    "binary": "out/p5/p7/npc-gcc-pgo",
+    "wall_s": 3.0013185699936002,
+    "cpu_s": 2.999448,
+    "ratio": 1.0006236380806068,
+    "rss_kib": 136416,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "pgo-B": {
+    "tag": "r0-pgo-B-a0",
+    "binary": "out/p5/pgoB/npc",
+    "wall_s": 3.0224442620019545,
+    "cpu_s": 3.021868,
+    "ratio": 1.00019069727796,
+    "rss_kib": 136516,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "pgo-C": {
+    "tag": "r0-pgo-C-a0",
+    "binary": "out/p5/pgoC/npc",
+    "wall_s": 3.058710542994959,
+    "cpu_s": 3.055068,
+    "ratio": 1.0011922952271304,
+    "rss_kib": 136460,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "clang": {
+    "tag": "r1-clang-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 3.885935097001493,
+    "cpu_s": 3.8814539999999997,
+    "ratio": 1.0011544892716733,
+    "rss_kib": 136044,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "gcc": {
+    "tag": "r1-gcc-a0",
+    "binary": "out/p5/p7/npc-gcc",
+    "wall_s": 4.110770807004883,
+    "cpu_s": 4.104417,
+    "ratio": 1.001548041294265,
+    "rss_kib": 136416,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "pgo-A": {
+    "tag": "r1-pgo-A-a0",
+    "binary": "out/p5/p7/npc-gcc-pgo",
+    "wall_s": 2.981196259999706,
+    "cpu_s": 2.976755,
+    "ratio": 1.0014919803610665,
+    "rss_kib": 136456,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "pgo-B": {
+    "tag": "r1-pgo-B-a0",
+    "binary": "out/p5/pgoB/npc",
+    "wall_s": 2.9595342850007,
+    "cpu_s": 2.956411,
+    "ratio": 1.0010564447908967,
+    "rss_kib": 136372,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "pgo-C": {
+    "tag": "r1-pgo-C-a0",
+    "binary": "out/p5/pgoC/npc",
+    "wall_s": 2.987720891003846,
+    "cpu_s": 2.986873,
+    "ratio": 1.000283872465902,
+    "rss_kib": 136420,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "clang": {
+    "tag": "r2-clang-a0",
+    "binary": "out/p5/p7/npc-clang",
+    "wall_s": 3.8703871429970604,
+    "cpu_s": 3.869355,
+    "ratio": 1.000266748074824,
+    "rss_kib": 136092,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "gcc": {
+    "tag": "r2-gcc-a0",
+    "binary": "out/p5/p7/npc-gcc",
+    "wall_s": 4.078951679002785,
+    "cpu_s": 4.07632,
+    "ratio": 1.000645601670817,
+    "rss_kib": 136460,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "pgo-A": {
+    "tag": "r2-pgo-A-a0",
+    "binary": "out/p5/p7/npc-gcc-pgo",
+    "wall_s": 2.9681783720006933,
+    "cpu_s": 2.965875,
+    "ratio": 1.0007766247736987,
+    "rss_kib": 136352,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "pgo-B": {
+    "tag": "r2-pgo-B-a0",
+    "binary": "out/p5/pgoB/npc",
+    "wall_s": 2.9955535989938653,
+    "cpu_s": 2.993213,
+    "ratio": 1.0007819687385646,
+    "rss_kib": 136516,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "pgo-C": {
+    "tag": "r2-pgo-C-a0",
+    "binary": "out/p5/pgoC/npc",
+    "wall_s": 3.0062476099992637,
+    "cpu_s": 3.0036709999999998,
+    "ratio": 1.000857820313631,
+    "rss_kib": 136460,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "7",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "golden_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+ "clang": {
+  "median_s": 3.885935097001493,
+  "min_s": 3.8703871429970604,
+  "max_s": 3.911007406000863,
+  "rss_kib": 136092,
+  "all_ok": true,
+  "isolated": true
+ },
+ "gcc": {
+  "median_s": 4.110770807004883,
+  "min_s": 4.078951679002785,
+  "max_s": 4.123712817003252,
+  "rss_kib": 136460,
+  "all_ok": true,
+  "isolated": true
+ },
+ "pgo-A": {
+  "median_s": 2.981196259999706,
+  "min_s": 2.9681783720006933,
+  "max_s": 3.0013185699936002,
+  "rss_kib": 136456,
+  "all_ok": true,
+  "isolated": true
+ },
+ "pgo-B": {
+  "median_s": 2.9955535989938653,
+  "min_s": 2.9595342850007,
+  "max_s": 3.0224442620019545,
+  "rss_kib": 136516,
+  "all_ok": true,
+  "isolated": true
+ },
+ "pgo-C": {
+  "median_s": 3.0062476099992637,
+  "min_s": 2.987720891003846,
+  "max_s": 3.058710542994959,
+  "rss_kib": 136460,
+  "all_ok": true,
+  "isolated": true
+ },
+ "status": "PASS"
+}
