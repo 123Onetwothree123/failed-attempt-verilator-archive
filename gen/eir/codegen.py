@@ -1,0 +1,1661 @@
+"""EIR -> C++ codegen: fused straight-line expressions in few large settle bodies.
+
+Reads a gsim-sv-eir file (docs/EIR.md) and optional groups, and emits a
+self-contained model.h/model.cpp implementing the GsimModel ABI used by
+bench/npc_main.cpp and the Stage 1 harness.  Nodes are materialized values;
+single-use same-group comb nodes are substituted into their consumer's
+expression.  All group bodies are emitted inline in a small number of settle
+range functions, not one function per group.
+"""
+
+import argparse
+import json
+import os
+
+_ACTIVE_WIDTH = 8
+_WORDS_PER_FUNC = 64
+_MAX_INLINE_OPS = 24
+
+_CXX_KEYWORDS = {
+    "alignas", "alignof", "and", "and_eq", "asm", "auto", "bitand", "bitor",
+    "bool", "break", "case", "catch", "char", "char16_t", "char32_t", "class",
+    "compl", "const", "constexpr", "const_cast", "continue", "decltype",
+    "default", "delete", "do", "double", "dynamic_cast", "else", "enum",
+    "explicit", "export", "extern", "false", "float", "for", "friend", "goto",
+    "if", "inline", "int", "long", "mutable", "namespace", "new", "noexcept",
+    "not", "not_eq", "nullptr", "operator", "or", "or_eq", "private",
+    "protected", "public", "register", "reinterpret_cast", "return", "short",
+    "signed", "sizeof", "static", "static_assert", "static_cast", "struct",
+    "switch", "template", "this", "thread_local", "throw", "true", "try",
+    "typedef", "typeid", "typename", "union", "unsigned", "using", "virtual",
+    "void", "volatile", "wchar_t", "while", "xor", "xor_eq",
+}
+
+
+def clsv(width):
+    if width <= 64:
+        return 0
+    if width <= 128:
+        return 1
+    return (width + 63) // 64
+
+
+def _type_of(c):
+    if c == 0:
+        return "uint64_t"
+    if c == 1:
+        return "gs_u128"
+    return "GsimWideT<%d>" % c
+
+
+def _arr_of(c):
+    if c == 0:
+        return "fv64_"
+    if c == 1:
+        return "fv128_"
+    return "fvW%d_" % c
+
+
+def _zero_of(c):
+    if c <= 1:
+        return "0"
+    return "GsimWideT<%d>{}" % c
+
+
+def sanitize(name, used):
+    out = []
+    for ch in name:
+        out.append(ch if (ch.isalnum() or ch == "_") else "_")
+    text = "".join(out)
+    if not text:
+        text = "v"
+    if text[0].isdigit():
+        text = "_" + text
+    if text in _CXX_KEYWORDS:
+        text = "v_" + text
+    base = text
+    i = 1
+    while text in used:
+        text = "%s_%d" % (base, i)
+        i += 1
+    used.add(text)
+    return text
+
+
+def cxx_string(text):
+    out = []
+    for ch in text:
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        elif ord(ch) < 32 or ord(ch) >= 127:
+            out.append("\\%03o" % ord(ch))
+        else:
+            out.append(ch)
+    return '"' + "".join(out) + '"'
+
+
+def _mask_lit(width):
+    return (1 << width) - 1
+
+
+def _wrap(expr, width):
+    if width >= 64:
+        return "((uint64_t)(%s))" % expr
+    return "((uint64_t)((%s) & 0x%XULL))" % (expr, _mask_lit(width))
+
+
+def _lit(value, width, cls):
+    v = int(value) & _mask_lit(width) if width > 0 else 0
+    if cls == 0:
+        return "((uint64_t)0x%XULL)" % v
+    if cls == 1:
+        return "(((gs_u128)0x%016XULL << 64) | (gs_u128)0x%016XULL)" % (
+            (v >> 64) & _mask_lit(64), v & _mask_lit(64))
+    words = []
+    for i in range(cls):
+        words.append("0x%016XULL" % ((v >> (64 * i)) & _mask_lit(64)))
+    return "GsimWideT<%d>{{%s}}" % (cls, ", ".join(words))
+
+
+def _const_value(text):
+    try:
+        return int(str(text), 10)
+    except ValueError:
+        return int(str(text), 0)
+
+
+def _load_json(path):
+    with open(path, "r") as f:
+        return json.load(f)
+
+
+class _Eir:
+    def __init__(self, obj):
+        self.obj = obj
+        self.design = obj.get("design", "top")
+        self.vars = [dict(v) for v in obj.get("vars", [])]
+        self.var_by_id = {v["id"]: v for v in self.vars}
+        self.nodes = [dict(n) for n in obj.get("nodes", [])]
+        self.sinks = [dict(s) for s in obj.get("sinks", [])]
+        self.outputs = list(obj.get("outputs", []))
+        self.stats = dict(obj.get("stats", {}))
+        for i, n in enumerate(self.nodes):
+            if "id" not in n:
+                n["id"] = i
+        for i, s in enumerate(self.sinks):
+            if "id" not in s:
+                s["id"] = i
+        self.node_by_id = {n["id"]: n for n in self.nodes}
+
+    def node(self, nid):
+        return self.node_by_id[nid]
+
+    def var(self, vid):
+        return self.var_by_id[vid]
+
+    def tree_width(self, t):
+        if "node" in t:
+            return self.node(t["node"])["width"]
+        return int(t["width"])
+
+    def tree_signed(self, t):
+        if "node" in t:
+            return bool(self.node(t["node"]).get("signed", False))
+        return bool(t.get("signed", False))
+
+    def walk(self, t, visit):
+        visit(t)
+        if "op" in t:
+            for a in t.get("args", []):
+                self.walk(a, visit)
+
+    def refs(self, t):
+        out = []
+
+        def visit(x):
+            if "node" in x:
+                out.append(x["node"])
+        self.walk(t, visit)
+        return out
+
+
+def _fallback_groups(eir, cap):
+    cap = max(1, int(cap))
+    order = []
+    for n in eir.nodes:
+        if n["kind"] != "input":
+            order.append(("node", n["id"]))
+    for i, s in enumerate(eir.sinks):
+        order.append(("sink", i))
+    groups = []
+    for start in range(0, len(order), cap):
+        chunk = order[start:start + cap]
+        groups.append({
+            "id": len(groups),
+            "nodes": [x[1] for x in chunk if x[0] == "node"],
+            "sinks": [x[1] for x in chunk if x[0] == "sink"],
+        })
+    return groups
+
+
+def _try_e3_groups(eir, cap):
+    try:
+        from . import group as group_mod
+    except Exception:
+        return None
+    for name in ("group_eir", "group", "partition"):
+        fn = getattr(group_mod, name, None)
+        if fn is None:
+            continue
+        for call in (
+                lambda: fn(eir.obj, cap=cap),
+                lambda: fn(eir.obj, cap),
+                lambda: fn(eir.nodes, eir.sinks, cap=cap)):
+            try:
+                res = call()
+            except TypeError:
+                continue
+            except Exception:
+                return None
+            return _groups_from_result(res)
+    return None
+
+
+def _groups_from_result(res):
+    if res is None:
+        return None
+    if isinstance(res, dict):
+        if isinstance(res.get("groups"), list):
+            return res["groups"]
+        if isinstance(res.get("node_group"), list):
+            return _groups_from_arrays(res["node_group"],
+                                       res.get("sink_group", []))
+        return None
+    groups = getattr(res, "groups", None)
+    if groups is not None:
+        return groups
+    ng = getattr(res, "node_group", None)
+    if ng is not None:
+        return _groups_from_arrays(ng, getattr(res, "sink_group", []))
+    return None
+
+
+def _groups_from_arrays(node_group, sink_group):
+    by_id = {}
+    for nid, gid in enumerate(node_group):
+        if gid is None or int(gid) < 0:
+            continue
+        gid = int(gid)
+        by_id.setdefault(gid, {"id": gid, "nodes": [], "sinks": []})
+        by_id[gid]["nodes"].append(nid)
+    for sid, gid in enumerate(sink_group):
+        if gid is None or int(gid) < 0:
+            continue
+        gid = int(gid)
+        by_id.setdefault(gid, {"id": gid, "nodes": [], "sinks": []})
+        by_id[gid]["sinks"].append(sid)
+    return [by_id[k] for k in sorted(by_id)]
+
+
+def _load_groups(path, eir, cap):
+    if path == "auto":
+        groups = _try_e3_groups(eir, cap)
+        if groups is None:
+            groups = _fallback_groups(eir, cap)
+    else:
+        obj = _load_json(path)
+        if isinstance(obj, dict) and isinstance(obj.get("groups"), list):
+            groups = obj["groups"]
+        elif isinstance(obj, dict) and isinstance(obj.get("node_group"), list):
+            groups = _groups_from_arrays(obj["node_group"],
+                                         obj.get("sink_group", []))
+        elif isinstance(obj, list):
+            groups = obj
+        else:
+            raise ValueError("unrecognised groups file: %s" % path)
+    clean = []
+    for gid, g in enumerate(groups):
+        nodes = sorted(int(x) for x in g.get("nodes", []))
+        sinks = [int(x) for x in g.get("sinks", [])]
+        clean.append({"id": gid, "nodes": nodes, "sinks": sinks})
+    return clean
+
+
+class _Model:
+    def __init__(self, eir, groups, profile=False, inline=True,
+                 dirty_regs=False, policy="cost"):
+        self.eir = eir
+        self.profile = profile
+        self.inline_enabled = inline
+        self.dirty_regs = dirty_regs
+        self.policy = policy
+        self.groups = groups
+        self.n_groups = len(groups)
+        self.n_words = max(1, (self.n_groups + _ACTIVE_WIDTH - 1) //
+                           _ACTIVE_WIDTH)
+        self.unsupported = []
+
+        self._index_vars()
+        self._index_groups()
+        self._index_consumers()
+        self._choose_inline()
+        self._index_fields()
+        self._index_regs()
+        self._index_mems()
+        self._index_sinks()
+        self._index_ports()
+        self._index_activation()
+        self._compute_stats()
+
+    def _index_vars(self):
+        eir = self.eir
+        widths = [64]
+        for v in eir.vars:
+            widths.append(int(v["width"]))
+        self.classes = sorted({0} | {clsv(w) for w in widths})
+        used = set()
+        self.input_name = {}
+        for v in eir.vars:
+            if v["kind"] == "input":
+                self.input_name[v["id"]] = sanitize(v["name"], used)
+        self.mem_name = {}
+        for v in eir.vars:
+            if v["kind"] == "mem":
+                self.mem_name[v["id"]] = sanitize(v["name"], used)
+        self.output_name = {}
+        for vid in eir.outputs:
+            v = eir.var(vid)
+            if v["kind"] != "input":
+                self.output_name[vid] = sanitize(v["name"], used)
+        self.input_cls = {v["id"]: clsv(int(v["width"]))
+                          for v in eir.vars if v["kind"] == "input"}
+
+        for n in eir.nodes:
+            if n["kind"] not in ("input", "reg", "comb", "mem_read"):
+                self.unsupported.append("node %d kind %r" % (n["id"],
+                                                             n["kind"]))
+        for s in eir.sinks:
+            if s["kind"] == "unsupported":
+                self.unsupported.append(s.get("reason") or "unsupported sink")
+
+    def _index_groups(self):
+        eir = self.eir
+        self.group_of_node = {n["id"]: -1 for n in eir.nodes}
+        self.group_of_sink = {i: -1 for i in range(len(eir.sinks))}
+        for g in self.groups:
+            for nid in g["nodes"]:
+                if nid not in self.group_of_node:
+                    raise ValueError("group references unknown node %d" % nid)
+                self.group_of_node[nid] = g["id"]
+            for sid in g["sinks"]:
+                if sid < 0 or sid >= len(eir.sinks):
+                    raise ValueError("group references unknown sink %d" % sid)
+                self.group_of_sink[sid] = g["id"]
+        for n in eir.nodes:
+            if n["kind"] == "input":
+                continue
+            if self.group_of_node[n["id"]] < 0:
+                raise ValueError("node %d (%s) is not in any group"
+                                 % (n["id"], n["kind"]))
+        for i in range(len(eir.sinks)):
+            if self.group_of_sink[i] < 0:
+                raise ValueError("sink %d is not in any group" % i)
+        self.group_nodes = [sorted(g["nodes"]) for g in self.groups]
+        self.group_sinks = [list(g["sinks"]) for g in self.groups]
+        for g in self.groups:
+            for nid in g["nodes"]:
+                n = eir.node(nid)
+                if n["kind"] == "input":
+                    raise ValueError("input node %d listed as group member" % nid)
+
+    def _consumer_add(self, prod, kind, cid):
+        self.consumers.setdefault(prod, []).append((kind, cid))
+        self.refcount[prod] = self.refcount.get(prod, 0) + 1
+
+    def _index_consumers(self):
+        eir = self.eir
+        self.consumers = {}
+        self.refcount = {}
+        for n in eir.nodes:
+            if n["kind"] == "input":
+                continue
+            if n.get("expr") is None:
+                continue
+            for ref in eir.refs(n["expr"]):
+                self._consumer_add(ref, "node", n["id"])
+        for sid, s in enumerate(eir.sinks):
+            for key in self._sink_trees(s):
+                for ref in eir.refs(key):
+                    self._consumer_add(ref, "sink", sid)
+
+    def _sink_trees(self, s):
+        kind = s["kind"]
+        if kind == "mem_write":
+            return [s.get("addr"), s.get("data"), s.get("enable")]
+        if kind in ("fwrite", "display"):
+            out = list(s.get("args", []))
+            if s.get("enable") is not None:
+                out.append(s["enable"])
+            return out
+        return []
+
+    def _consumer_group(self, kind, cid):
+        if kind == "node":
+            return self.group_of_node[cid]
+        return self.group_of_sink[cid]
+
+    def _choose_inline(self):
+        eir = self.eir
+        self.node_cls = {n["id"]: clsv(int(n["width"])) for n in eir.nodes}
+        self.field = {}
+        top_driver = set()
+        for vid in eir.outputs:
+            for n in eir.nodes:
+                if n.get("var") == vid and n["kind"] in ("comb", "mem_read"):
+                    top_driver.add(n["id"])
+        self.top_driver = top_driver
+
+        for n in eir.nodes:
+            nid = n["id"]
+            kind = n["kind"]
+            if kind == "input":
+                self.field[nid] = True
+                continue
+            if kind == "reg":
+                self.field[nid] = True
+                continue
+            gid = self.group_of_node[nid]
+            ext = False
+            for ckind, cid in self.consumers.get(nid, []):
+                if self._consumer_group(ckind, cid) != gid:
+                    ext = True
+                    break
+            self.field[nid] = ext or (nid in top_driver)
+
+        self.inlined = {}
+        self.expand_weight = {}
+        for n in eir.nodes:
+            nid = n["id"]
+            kind = n["kind"]
+            cand = (self.inline_enabled and kind == "comb"
+                    and not self.field[nid]
+                    and self.refcount.get(nid, 0) == 1
+                    and nid not in top_driver)
+            weight = self._expr_weight(n["expr"]) if n.get("expr") is not None \
+                else 0
+            self.expand_weight[nid] = weight
+            if cand and weight <= _MAX_INLINE_OPS:
+                self.inlined[nid] = True
+            else:
+                self.inlined[nid] = False
+
+    def _expr_weight(self, t):
+        if "node" in t:
+            nid = t["node"]
+            if self.inlined.get(nid):
+                return self.expand_weight.get(nid, 1)
+            return 1
+        if "const" in t:
+            return 0
+        total = 1
+        for a in t.get("args", []):
+            total += self._expr_weight(a)
+        return total
+
+    def _index_fields(self):
+        counts = {}
+        self.field_idx = {}
+        for n in self.eir.nodes:
+            nid = n["id"]
+            if n["kind"] in ("input", "reg"):
+                continue
+            if self.field.get(nid):
+                c = self.node_cls[nid]
+                idx = counts.get(c, 0)
+                counts[c] = idx + 1
+                self.field_idx[nid] = (c, idx)
+        self.n_fields = counts
+
+    def _index_regs(self):
+        eir = self.eir
+        self.reg_nodes = []
+        self.reg_slot = {}
+        counts = {}
+        for n in eir.nodes:
+            if n["kind"] != "reg":
+                continue
+            vid = n["var"]
+            c = clsv(int(eir.var(vid)["width"]))
+            idx = counts.get(c, 0)
+            counts[c] = idx + 1
+            self.reg_nodes.append(n["id"])
+            self.reg_slot[n["id"]] = (vid, c, idx)
+        self.n_regs = counts
+        self.reg_index = {nid: i for i, nid in enumerate(self.reg_nodes)}
+
+    def _index_mems(self):
+        eir = self.eir
+        self.mem_vars = [v for v in eir.vars if v["kind"] == "mem"]
+        self.mem_cls = {v["id"]: clsv(int(v["width"])) for v in self.mem_vars}
+
+    def _index_sinks(self):
+        eir = self.eir
+        self.mem_writes = []
+        self.side_sinks = []
+        for sid, s in enumerate(eir.sinks):
+            if s["kind"] == "mem_write":
+                self.mem_writes.append(sid)
+            elif s["kind"] in ("fwrite", "display"):
+                self.side_sinks.append(sid)
+            elif s["kind"] == "finish":
+                pass
+            elif s["kind"] == "unsupported":
+                pass
+            else:
+                self.unsupported.append("sink %d kind %r" % (sid, s["kind"]))
+        self.mem_write_index = {sid: i for i, sid in enumerate(self.mem_writes)}
+        self.side_index = {sid: i for i, sid in enumerate(self.side_sinks)}
+        self.mw_data_cls = {}
+        for sid in self.mem_writes:
+            s = eir.sinks[sid]
+            self.mw_data_cls[sid] = self.mem_cls[s["mem"]]
+
+    def _index_ports(self):
+        eir = self.eir
+        self.ports = []
+        for vid in eir.outputs:
+            v = eir.var(vid)
+            if v["kind"] == "input":
+                self.ports.append((v, "input"))
+            elif v["kind"] == "reg":
+                self.ports.append((v, "reg"))
+            elif v["kind"] in ("output", "wire"):
+                self.ports.append((v, "output"))
+        self.driver_node = {}
+        for n in eir.nodes:
+            if n.get("var") is not None and n["kind"] in ("comb", "mem_read"):
+                self.driver_node[n["var"]] = n["id"]
+        lanes = 1
+        for v, _k in self.ports:
+            lanes = max(lanes, (int(v["width"]) + 63) // 64)
+        self.max_lanes = lanes
+
+    def _index_activation(self):
+        eir = self.eir
+        self.input_readers = {}
+        self.reg_readers = {}
+        self.node_ext = {}
+        self.mem_read_groups = {}
+        for n in eir.nodes:
+            if n["kind"] != "input" and n.get("expr") is not None:
+                gid = self.group_of_node[n["id"]]
+                for ref in eir.refs(n["expr"]):
+                    rn = eir.node(ref)
+                    if rn["kind"] == "input":
+                        self.input_readers.setdefault(rn["var"], set()).add(gid)
+                    elif rn["kind"] == "reg":
+                        self.reg_readers.setdefault(ref, set()).add(gid)
+        for sid, s in enumerate(eir.sinks):
+            gid = self.group_of_sink[sid]
+            for t in self._sink_trees(s):
+                if t is None:
+                    continue
+                for ref in eir.refs(t):
+                    rn = eir.node(ref)
+                    if rn["kind"] == "input":
+                        self.input_readers.setdefault(rn["var"], set()).add(gid)
+                    elif rn["kind"] == "reg":
+                        self.reg_readers.setdefault(ref, set()).add(gid)
+        for n in eir.nodes:
+            nid = n["id"]
+            if not self.field.get(nid) or n["kind"] in ("input", "reg"):
+                continue
+            gid = self.group_of_node[nid]
+            others = set()
+            for ckind, cid in self.consumers.get(nid, []):
+                cg = self._consumer_group(ckind, cid)
+                if cg != gid:
+                    others.add(cg)
+            self.node_ext[nid] = sorted(others)
+        for n in eir.nodes:
+            if n["kind"] == "mem_read":
+                self.mem_read_groups.setdefault(n["mem"], set()).add(
+                    self.group_of_node[n["id"]])
+
+    def _compute_stats(self):
+        eir = self.eir
+        cross = 0
+        cross_state = 0
+        for n in eir.nodes:
+            if n["kind"] in ("input",):
+                continue
+            if n.get("expr") is None:
+                continue
+            pg = self.group_of_node[n["id"]]
+            for ref in eir.refs(n["expr"]):
+                rn = eir.node(ref)
+                if rn["kind"] in ("comb", "mem_read"):
+                    if self.group_of_node[ref] != pg:
+                        cross += 1
+                elif rn["kind"] in ("input", "reg"):
+                    rg = -1 if rn["kind"] == "input" else self.group_of_node[ref]
+                    if rg != pg:
+                        cross_state += 1
+        for sid, s in enumerate(eir.sinks):
+            sg = self.group_of_sink[sid]
+            for t in self._sink_trees(s):
+                if t is None:
+                    continue
+                for ref in eir.refs(t):
+                    rn = eir.node(ref)
+                    if rn["kind"] in ("comb", "mem_read"):
+                        if self.group_of_node[ref] != sg:
+                            cross += 1
+                    elif rn["kind"] in ("input", "reg"):
+                        rg = -1 if rn["kind"] == "input" else \
+                            self.group_of_node[ref]
+                        if rg != sg:
+                            cross_state += 1
+
+        n_inlined = sum(1 for n in eir.nodes if self.inlined.get(n["id"]))
+        n_fields = sum(self.n_fields.values())
+        self.stats = dict(eir.stats)
+        self.stats.update({
+            "groups": self.n_groups,
+            "active_words": self.n_words,
+            "active_word_bits": _ACTIVE_WIDTH,
+            "M": len(eir.nodes) + len(eir.sinks),
+            "M_comb": sum(1 for n in eir.nodes
+                          if n["kind"] in ("comb", "mem_read")),
+            "M_state": sum(1 for n in eir.nodes
+                           if n["kind"] in ("input", "reg")),
+            "R": len(self.reg_nodes),
+            "M_sink": len(eir.sinks),
+            "n_inlined": n_inlined,
+            "n_fields": n_fields,
+            "C": cross,
+            "C_state": cross_state,
+        })
+
+    def group_of(self, kind, ident):
+        if kind == "node":
+            return self.group_of_node[ident]
+        return self.group_of_sink[ident]
+
+    def _weight_of_tree(self, t):
+        return self._expr_weight(t)
+
+    def node_emit_weight(self, nid):
+        if self.inlined.get(nid):
+            return 0
+        n = self.eir.node(nid)
+        if n["kind"] == "input":
+            return 0
+        if n["kind"] == "reg":
+            return self._expr_weight(n["expr"])
+        return self._expr_weight(n["expr"])
+
+    def sink_emit_weight(self, sid):
+        total = 0
+        for t in self._sink_trees(self.eir.sinks[sid]):
+            if t is not None:
+                total += self._expr_weight(t)
+        return total
+
+    def group_ops(self, gid):
+        total = 0
+        for nid in self.group_nodes[gid]:
+            if self.inlined.get(nid):
+                continue
+            total += self.node_emit_weight(nid)
+        for sid in self.group_sinks[gid]:
+            total += self.sink_emit_weight(sid)
+        return total
+
+
+class _Emitter:
+    def __init__(self, model):
+        self.m = model
+        self.eir = model.eir
+        self.helpers = self._load_helpers()
+
+    def _load_helpers(self):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                            "rt", "helpers.inc")
+        with open(path, "r") as f:
+            return f.read().rstrip("\n")
+
+    def _cvt(self, expr, frm, to):
+        if frm == to:
+            return expr
+        if to == 0:
+            return "gs_to_u64(%s)" % expr
+        if to == 1:
+            return "gs_to_u128(%s)" % expr
+        if frm == 0:
+            return "gs_w_from64<%d>(%s)" % (to, expr)
+        if frm == 1:
+            return "gs_w_from128<%d>(%s)" % (to, expr)
+        return "gs_w_resize<%d>(%s)" % (to, expr)
+
+    def _mask(self, expr, cls, width):
+        if cls == 0:
+            return _wrap(expr, width)
+        if cls == 1:
+            return "gs_m128((%s), %d)" % (expr, width)
+        return "gs_w_mask((%s), %d)" % (expr, width)
+
+    def _finish(self, expr, dcls, ccls, width):
+        return self._cvt(self._mask(expr, dcls, width), dcls, ccls)
+
+    def _truth(self, expr, cls):
+        if cls >= 2:
+            return "gs_w_nonzero(%s)" % expr
+        return "((%s) != 0)" % expr
+
+    def _read_node(self, nid):
+        m = self.m
+        n = self.eir.node(nid)
+        if n["kind"] == "input":
+            vid = n["var"]
+            return "in_%s" % m.input_name[vid]
+        if n["kind"] == "reg":
+            _vid, c, idx = m.reg_slot[nid]
+            return "reg%d_[%d]" % (c, idx)
+        if m.inlined.get(nid):
+            return self._compute(n["expr"])
+        if m.field.get(nid):
+            c, idx = m.field_idx[nid]
+            return "%s[%d]" % (_arr_of(c), idx)
+        return "l%d" % nid
+
+    def _read_tree(self, t):
+        if "node" in t:
+            return self._read_node(t["node"])
+        if "const" in t:
+            cls = clsv(int(t["width"]))
+            return _lit(_const_value(t["const"]), int(t["width"]), cls)
+        return self._compute(t)
+
+    def _compute(self, t):
+        eir = self.eir
+        if "node" in t or "const" in t:
+            return self._read_tree(t)
+        width = int(t["width"])
+        name = t["op"]
+        signed = bool(t.get("signed", False))
+        args = t.get("args", [])
+        ccls = clsv(width)
+        argw = [eir.tree_width(a) for a in args]
+        argc = [clsv(w) for w in argw]
+        dcls = max([ccls] + argc) if argc else ccls
+
+        def arg(i):
+            return self._cvt(self._read_tree(args[i]), argc[i], dcls)
+
+        def finish(expr):
+            return self._finish(expr, dcls, ccls, width)
+
+        def truth(expr, cls):
+            return self._truth(expr, cls)
+
+        if name == "not":
+            if dcls == 0:
+                return _wrap("~(%s)" % arg(0), width)
+            if dcls == 1:
+                return finish("~(%s)" % arg(0))
+            return finish("gs_w_not(%s)" % arg(0))
+        if name == "neg":
+            if dcls == 0:
+                return _wrap("(0ULL - (%s))" % arg(0), width)
+            if dcls == 1:
+                return finish("((gs_u128)0 - (%s))" % arg(0))
+            return finish("gs_w_neg(%s)" % arg(0))
+        if name in ("and", "or", "xor", "add", "sub", "mul"):
+            opstr = {"and": "&", "or": "|", "xor": "^",
+                     "add": "+", "sub": "-", "mul": "*"}[name]
+            if dcls == 0:
+                return _wrap("((%s) %s (%s))" % (arg(0), opstr, arg(1)), width)
+            if dcls == 1:
+                return finish("((%s) %s (%s))" % (arg(0), opstr, arg(1)))
+            return finish("gs_w_%s(%s, %s)" % (name, arg(0), arg(1)))
+        if name in ("div", "mod"):
+            if dcls == 0:
+                if signed:
+                    fn = "gs_sdiv" if name == "div" else "gs_smod"
+                    return "%s((%s), (%s), %d)" % (fn, arg(0), arg(1), width)
+                opstr = "/" if name == "div" else "%"
+                return _wrap("(((%s) == 0) ? 0ULL : ((%s) %s (%s)))"
+                             % (arg(1), arg(0), opstr, arg(1)), width)
+            if dcls == 1:
+                if signed:
+                    fn = "gs_sdiv128" if name == "div" else "gs_smod128"
+                else:
+                    fn = "gs_udiv128" if name == "div" else "gs_umod128"
+                return finish("%s((%s), (%s), %d)" % (fn, arg(0), arg(1),
+                                                      width))
+            fn = ("gs_w_sdiv" if signed else "gs_w_udiv") if name == "div" \
+                else ("gs_w_smod" if signed else "gs_w_umod")
+            return finish("%s((%s), (%s), %d)" % (fn, arg(0), arg(1), width))
+        if name in ("shl", "shr"):
+            if dcls == 0:
+                opstr = "<<" if name == "shl" else ">>"
+                if argw[0] <= 0:
+                    return "0ULL"
+                return _wrap("(((%s) >= %d) ? 0ULL : ((%s) %s (%s)))"
+                             % (arg(1), argw[0], arg(0), opstr, arg(1)), width)
+            if dcls == 1:
+                fn = "gs_shl128" if name == "shl" else "gs_shr128"
+                return finish("(((%s) >= %d) ? (gs_u128)0 : %s((%s), (%s), %d))"
+                              % (arg(1), argw[0], fn, arg(0), arg(1), width))
+            fn = "gs_w_shl" if name == "shl" else "gs_w_shr"
+            return finish("((gs_w_shift_count(%s) >= (uint64_t)%d) ? "
+                          "gs_w_zero<%d>() : %s((%s), (%s), %d))"
+                          % (arg(1), argw[0], dcls, fn, arg(0), arg(1), width))
+        if name == "sar":
+            if dcls == 0:
+                return _wrap("gs_sar((%s), (%s), %d)"
+                             % (arg(0), arg(1), argw[0]), width)
+            if dcls == 1:
+                return finish("gs_sar128((%s), (%s), %d)"
+                              % (arg(0), arg(1), argw[0]))
+            return finish("gs_w_sar((%s), (%s), %d)"
+                          % (arg(0), arg(1), argw[0]))
+        if name in ("eq", "ne"):
+            if dcls >= 2:
+                cmp = "gs_w_cmp_u(%s, %s)" % (arg(0), arg(1))
+                return "((uint64_t)(%s %s 0))" % (
+                    cmp, "==" if name == "eq" else "!=")
+            opstr = "==" if name == "eq" else "!="
+            return "((uint64_t)(((%s) %s (%s)) ? 1ULL : 0ULL))" % (
+                arg(0), opstr, arg(1))
+        if name in ("lt", "le", "gt", "ge"):
+            opstr = {"lt": "<", "le": "<=", "gt": ">",
+                     "ge": ">="}[name]
+            if dcls >= 2:
+                if signed:
+                    cmp = "gs_w_cmp_s(%s, %s, %d, %d)" % (
+                        arg(0), arg(1), argw[0], argw[1])
+                else:
+                    cmp = "gs_w_cmp_u(%s, %s)" % (arg(0), arg(1))
+                return "((uint64_t)((%s) %s 0 ? 1ULL : 0ULL))" % (cmp, opstr)
+            if signed:
+                if dcls == 0:
+                    x = "gs_sext((%s), %d)" % (arg(0), argw[0])
+                    y = "gs_sext((%s), %d)" % (arg(1), argw[1])
+                else:
+                    x = "gs_sext128((%s), %d)" % (arg(0), argw[0])
+                    y = "gs_sext128((%s), %d)" % (arg(1), argw[1])
+                return ("((uint64_t)(((int64_t)(%s) %s (int64_t)(%s)) ? "
+                        "1ULL : 0ULL))" % (x, opstr, y))
+            return "((uint64_t)(((%s) %s (%s)) ? 1ULL : 0ULL))" % (
+                arg(0), opstr, arg(1))
+        if name in ("logand", "logor"):
+            if dcls >= 2:
+                nz0 = "gs_w_nonzero(%s)" % arg(0)
+                nz1 = "gs_w_nonzero(%s)" % arg(1)
+            else:
+                nz0 = "((%s) != 0)" % arg(0)
+                nz1 = "((%s) != 0)" % arg(1)
+            joiner = " && " if name == "logand" else " || "
+            return "((uint64_t)((%s%s%s) ? 1ULL : 0ULL))" % (nz0, joiner, nz1)
+        if name == "lognot":
+            if dcls >= 2:
+                return "((uint64_t)(gs_w_nonzero(%s) ? 0ULL : 1ULL))" % arg(0)
+            return "((uint64_t)(((%s) == 0) ? 1ULL : 0ULL))" % arg(0)
+        if name in ("redand", "redor", "redxor"):
+            aw = argw[0]
+            ac = argc[0]
+            x = self._read_tree(args[0])
+            if ac >= 2:
+                return "%s(%s, %d)" % ("gs_w_" + name, x, aw)
+            if ac == 1:
+                return "%s(%s, %d)" % ("gs_" + name + "128", x, aw)
+            if name == "redand":
+                return "((uint64_t)(((%s) == 0x%XULL) ? 1ULL : 0ULL))" % (
+                    x, _mask_lit(aw))
+            if name == "redor":
+                return "((uint64_t)(((%s) != 0) ? 1ULL : 0ULL))" % x
+            return "((uint64_t)(__builtin_popcountll(%s) & 1ULL))" % x
+        if name == "mux":
+            cond = self._read_tree(args[0])
+            cond_cls = argc[0]
+            dcls2 = max([ccls, argc[1], argc[2]])
+            then = self._cvt(self._read_tree(args[1]), argc[1], dcls2)
+            els = self._cvt(self._read_tree(args[2]), argc[2], dcls2)
+            return self._finish("((%s) ? (%s) : (%s))"
+                                % (truth(cond, cond_cls), then, els),
+                                dcls2, ccls, width)
+        if name == "concat":
+            vals = [self._read_tree(a) for a in args]
+            widths = [eir.tree_width(a) for a in args]
+            total = sum(widths)
+            offset = total
+            terms = []
+            for val, aw, ac in zip(vals, widths, argc):
+                offset -= aw
+                v = self._cvt(val, ac, ccls)
+                if ccls == 0:
+                    terms.append("(%s)" % v if offset == 0
+                                 else "((%s) << %d)" % (v, offset))
+                elif ccls == 1:
+                    terms.append("gs_shl128_const(%s, %d, %d)"
+                                 % (v, offset, total))
+                else:
+                    terms.append("gs_w_shl_const(%s, %d, %d)"
+                                 % (v, offset, total))
+            if len(terms) == 1:
+                expr = terms[0]
+            elif ccls >= 2:
+                expr = terms[0]
+                for term in terms[1:]:
+                    expr = "gs_w_or(%s, %s)" % (expr, term)
+            else:
+                expr = " | ".join(terms)
+            return self._finish(expr, ccls, ccls, width)
+        if name == "slice":
+            ac = argc[0]
+            x = self._read_tree(args[0])
+            lsb = int(t.get("lsb", 0))
+            if ac == 0:
+                expr = "(0ULL)" if lsb >= 64 else "((%s) >> %d)" % (x, lsb)
+            elif ac == 1:
+                expr = "gs_shr128_const(%s, %d, 128)" % (x, lsb)
+            else:
+                expr = "gs_w_shr_const(%s, %d, %d)" % (x, lsb, argw[0])
+            return self._cvt(self._mask(expr, ac, width), ac, ccls)
+        if name == "sext":
+            aw = argw[0]
+            x = self._cvt(self._read_tree(args[0]), argc[0], ccls)
+            if ccls == 0:
+                return _wrap("gs_sext((%s), %d)" % (x, aw), width)
+            if ccls == 1:
+                return self._mask("gs_sext128((%s), %d)" % (x, aw), 1, width)
+            return self._mask("gs_w_sext((%s), %d)" % (x, aw), ccls, width)
+        if name == "zext":
+            return self._mask(self._cvt(self._read_tree(args[0]), argc[0],
+                                        ccls), ccls, width)
+        if name == "replicate":
+            aw = argw[0]
+            x = self._read_tree(args[0])
+            ac = argc[0]
+            val = self._cvt(x, ac, ccls)
+            count = int(t.get("count", 1))
+            total = aw * count
+            terms = []
+            for k in range(count):
+                offset = (count - 1 - k) * aw
+                if ccls == 0:
+                    terms.append("(%s)" % val if offset == 0
+                                 else "((%s) << %d)" % (val, offset))
+                elif ccls == 1:
+                    terms.append("gs_shl128_const(%s, %d, %d)"
+                                 % (val, offset, total))
+                else:
+                    terms.append("gs_w_shl_const(%s, %d, %d)"
+                                 % (val, offset, total))
+            if len(terms) == 1:
+                expr = terms[0]
+            elif ccls >= 2:
+                expr = terms[0]
+                for term in terms[1:]:
+                    expr = "gs_w_or(%s, %s)" % (expr, term)
+            else:
+                expr = " | ".join(terms)
+            return self._finish(expr, ccls, ccls, width)
+        raise ValueError("unknown tree op %r" % name)
+
+    def _activate_lines(self, gid, targets):
+        cw = gid // _ACTIVE_WIDTH
+        same = 0
+        words = {}
+        for tg in targets:
+            tw = tg // _ACTIVE_WIDTH
+            if tw == cw:
+                same |= 1 << (tg % _ACTIVE_WIDTH)
+            else:
+                words[tw] = words.get(tw, 0) | (1 << (tg % _ACTIVE_WIDTH))
+        out = []
+        if same:
+            out.append("f |= 0x%02X;" % same)
+        for tw in sorted(words):
+            out.append("active_[%d] |= 0x%02X;" % (tw, words[tw]))
+        return out
+
+    def _set_active_lines(self, targets):
+        words = {}
+        for tg in targets:
+            tw = tg // _ACTIVE_WIDTH
+            words[tw] = words.get(tw, 0) | (1 << (tg % _ACTIVE_WIDTH))
+        return ["active_[%d] |= 0x%02X;" % (tw, words[tw])
+                for tw in sorted(words)]
+
+    def _mem_read_expr(self, n):
+        m = self.m
+        eir = self.eir
+        mv = eir.var(n["mem"])
+        mc = m.mem_cls[n["mem"]]
+        depth = int(mv.get("array", {}).get("depth", 0)) if mv.get("array") \
+            else 0
+        addr = self._cvt(self._read_tree(n["expr"]), clsv(eir.tree_width(
+            n["expr"])), 0)
+        name = "mem_%s" % m.mem_name[n["mem"]]
+        zero = _zero_of(mc)
+        return addr, "((_a < %d) ? %s[_a] : %s)" % (depth, name, zero), mc, depth
+
+    def _emit_node_assign(self, nid, lines):
+        m = self.m
+        n = self.eir.node(nid)
+        if n["kind"] == "input":
+            return
+        if n["kind"] == "reg":
+            vid, c, idx = m.reg_slot[nid]
+            v = self.eir.var(vid)
+            ac = clsv(self.eir.tree_width(n["expr"]))
+            val = self._cvt(self._mask(self._read_tree(n["expr"]),
+                                       ac, int(v["width"])), ac, c)
+            if m.dirty_regs:
+                lines.append("reg_next_buf%d_[%d] = %s;" % (c, idx, val))
+                ri = m.reg_index[nid]
+                lines.append("if (!dirty_pending_[%d]) { dirty_pending_[%d] = "
+                             "1; dirty_regs_[n_dirty_++] = %d; }"
+                             % (ri, ri, ri))
+            else:
+                lines.append("reg_next_buf%d_[%d] = %s;" % (c, idx, val))
+            return
+        if n["kind"] == "mem_read":
+            mv = self.eir.var(n["mem"])
+            mc = m.mem_cls[n["mem"]]
+            depth = int(mv.get("array", {}).get("depth", 0)) if mv.get("array") \
+                else 0
+            ac = clsv(self.eir.tree_width(n["expr"]))
+            addr = self._cvt(self._read_tree(n["expr"]), ac, 0)
+            val = self._cvt(self._mask(
+                "((_a < %d) ? mem_%s[_a] : %s)"
+                % (depth, m.mem_name[n["mem"]], _zero_of(mc)),
+                mc, int(n["width"])), mc, m.node_cls[nid])
+            if m.field.get(nid):
+                c, fi = m.field_idx[nid]
+                lines.append("{ uint64_t _a = %s;" % addr)
+                lines.append("  %s _n = %s;" % (_type_of(c), val))
+                lines.append("  if (_n != %s[%d]) { %s[%d] = _n;"
+                             % (_arr_of(c), fi, _arr_of(c), fi))
+                for s in self._activate_lines(m.group_of_node[nid],
+                                              m.node_ext.get(nid, [])):
+                    lines.append("    " + s)
+                lines.append("  } }")
+            else:
+                lines.append("{ uint64_t _a = %s;" % addr)
+                lines.append("  l%d = %s;" % (nid, val))
+                lines.append("}")
+            return
+        if n["kind"] != "comb":
+            return
+        ccls = m.node_cls[nid]
+        expr = self._compute(n["expr"])
+        if m.field.get(nid):
+            c, fi = m.field_idx[nid]
+            lines.append("{ %s _n = %s;" % (_type_of(c), expr))
+            lines.append("  if (_n != %s[%d]) { %s[%d] = _n;"
+                         % (_arr_of(c), fi, _arr_of(c), fi))
+            for s in self._activate_lines(m.group_of_node[nid],
+                                          m.node_ext.get(nid, [])):
+                lines.append("    " + s)
+            lines.append("  } }")
+        else:
+            lines.append("l%d = %s;" % (nid, expr))
+
+    def _emit_sink(self, sid, lines):
+        m = self.m
+        s = self.eir.sinks[sid]
+        kind = s["kind"]
+        if kind == "mem_write":
+            wi = m.mem_write_index[sid]
+            mc = m.mw_data_cls[sid]
+            mv = self.eir.var(s["mem"])
+            width = int(mv["width"])
+            en_cls = clsv(self.eir.tree_width(s["enable"]))
+            en = self._read_tree(s["enable"])
+            lines.append("mw_en_[%d] = %s ? 1 : 0;" %
+                         (wi, self._truth(en, en_cls)))
+            lines.append("if (mw_en_[%d]) {" % wi)
+            addr = self._cvt(self._read_tree(s["addr"]),
+                             clsv(self.eir.tree_width(s["addr"])), 0)
+            lines.append("  mw_addr_[%d] = gs_to_u64(%s);" % (wi, addr))
+            dc = clsv(self.eir.tree_width(s["data"]))
+            data = self._cvt(self._mask(self._read_tree(s["data"]), dc, width),
+                             dc, mc)
+            lines.append("  mw_data%d_[%d] = %s;" % (mc, wi, data))
+            lines.append("}")
+        elif kind in ("fwrite", "display"):
+            si = m.side_index[sid]
+            enable = s.get("enable")
+            indent = ""
+            if kind == "fwrite" and enable is not None:
+                ec = clsv(self.eir.tree_width(enable))
+                lines.append("side_en_[%d] = %s ? 1 : 0;"
+                             % (si, self._truth(self._read_tree(enable), ec)))
+                lines.append("if (side_en_[%d]) {" % si)
+                indent = "  "
+            else:
+                lines.append("side_en_[%d] = 1;" % si)
+            args = list(s.get("args", []))
+            if not args:
+                lines.append("%sside_buf_[%d] = gs_fmt(%s, nullptr, nullptr, "
+                             "nullptr, 0);" % (indent, si,
+                                               cxx_string(s.get("format", ""))))
+            else:
+                vals = ", ".join("gs_to_u64(%s)" % self._read_tree(a)
+                                 for a in args)
+                widths = ", ".join(str(self.eir.tree_width(a)) for a in args)
+                signs = ", ".join("true" if self.eir.tree_signed(a) else "false"
+                                  for a in args)
+                k = len(args)
+                lines.append("%s{ uint64_t _fv[%d] = {%s}; int _fw[%d] = {%s}; "
+                             "bool _fs[%d] = {%s};"
+                             % (indent, k, vals, k, widths, k, signs))
+                lines.append("%s  side_buf_[%d] = gs_fmt(%s, _fv, _fw, _fs, "
+                             "%d); }" % (indent, si,
+                                         cxx_string(s.get("format", "")), k))
+            if kind == "fwrite" and enable is not None:
+                lines.append("}")
+        elif kind == "finish":
+            lines.append("finished_ = true;")
+        elif kind == "unsupported":
+            pass
+        else:
+            raise ValueError("unknown sink kind %r" % kind)
+
+    def _activation(self, targets):
+        return self._set_active_lines(targets)
+
+    def _header(self):
+        m = self.m
+        lines = []
+        add = lines.append
+        add("#pragma once")
+        add("#include <cstdint>")
+        add("#include <cstdio>")
+        add("#include <cstring>")
+        add("#include <cstdlib>")
+        add("#include <string>")
+        add("#include <vector>")
+        add("#include <array>")
+        add("")
+        add("using gs_u128 = unsigned __int128;")
+        add("using gs_s128 = __int128;")
+        add("static constexpr int GSIM_LANES = %d;" % m.max_lanes)
+        add("template <int L> struct GsimWideT { uint64_t l[L]; };")
+        add("")
+        add("/// GSIM-style 2-state execution model. See docs/EIR.md.")
+        add("class GsimModel {")
+        add(" public:")
+        add("  GsimModel();")
+        add("  void step();")
+        add("  uint64_t cycle() const;")
+        add("  bool finished() const;")
+        for v, kind in m.ports:
+            cname = self._port_cname(v)
+            if kind == "input":
+                if int(v["width"]) <= 64:
+                    add("  void set_%s(uint64_t v);" % cname)
+                else:
+                    add("  void set_%s(const std::array<uint64_t, "
+                        "GSIM_LANES>& v);" % cname)
+            if kind in ("input", "output", "reg"):
+                add("  %s get_%s() const;" % (self._port_type(v), cname))
+        if m.profile:
+            add("  uint64_t profile_groups_checked() const;")
+            add("  uint64_t profile_groups_active() const;")
+            add("  uint64_t profile_ops_evaluated() const;")
+        add("")
+        add(" private:")
+        add("  void settle();")
+        add("  void commit();")
+        for k in range(self._n_chunks()):
+            add("  void settle_c%d();" % k)
+        add("")
+        for c in m.classes:
+            add("  std::array<%s, %d> %s;"
+                % (_type_of(c), m.n_fields.get(c, 0), _arr_of(c)))
+        for c in m.classes:
+            add("  std::array<%s, %d> reg%d_;"
+                % (_type_of(c), m.n_regs.get(c, 0), c))
+            add("  std::array<%s, %d> reg_next_buf%d_;"
+                % (_type_of(c), m.n_regs.get(c, 0), c))
+        add("  std::array<uint8_t, %d> active_;" % m.n_words)
+        for v in m.eir.vars:
+            if v["kind"] == "input":
+                add("  %s in_%s;" % (_type_of(m.input_cls[v["id"]]),
+                                     m.input_name[v["id"]]))
+        add("  std::array<uint64_t, %d> mw_en_;" % len(m.mem_writes))
+        add("  std::array<uint64_t, %d> mw_addr_;" % len(m.mem_writes))
+        for c in sorted(set(m.mw_data_cls.values())) if m.mw_data_cls else []:
+            add("  std::array<%s, %d> mw_data%d_;"
+                % (_type_of(c), len(m.mem_writes), c))
+        add("  std::array<std::string, %d> side_buf_;" % len(m.side_sinks))
+        add("  std::array<uint8_t, %d> side_en_;" % len(m.side_sinks))
+        if m.dirty_regs:
+            add("  std::array<uint32_t, %d> dirty_regs_;" % len(m.reg_nodes))
+            add("  uint32_t n_dirty_;")
+            add("  std::array<uint8_t, %d> dirty_pending_;"
+                % len(m.reg_nodes))
+        for v in m.mem_vars:
+            add("  std::vector<%s> mem_%s;"
+                % (_type_of(m.mem_cls[v["id"]]), m.mem_name[v["id"]]))
+        add("  uint64_t cycle_;")
+        add("  bool finished_;")
+        if m.profile:
+            add("  uint64_t profile_groups_checked_;")
+            add("  uint64_t profile_groups_active_;")
+            add("  uint64_t profile_ops_evaluated_;")
+        add("};")
+        add("")
+        add("/// Number of top-level ports (inputs then outputs).")
+        add("int gsim_port_count();")
+        add("/// Name of port i.")
+        add("const char* gsim_port_name(int i);")
+        add("/// True when port i is a top-level input.")
+        add("bool gsim_port_is_input(int i);")
+        add("/// Number of 64-bit words in port i's value.")
+        add("int gsim_port_lane_count(int i);")
+        add("/// 64-bit word lane of port i; lanes are little-endian.")
+        add("uint64_t gsim_port_get_lane(const GsimModel& m, int i, int lane);")
+        add("/// Set top-level input port i from little-endian 64-bit lanes.")
+        add("void gsim_port_set_lanes(GsimModel& m, int i, const uint64_t* "
+            "lanes, int n);")
+        add("/// Current low 64-bit word of port i.")
+        add("uint64_t gsim_port_get(const GsimModel& m, int i);")
+        add("/// Set the low 64-bit word of top-level input port i.")
+        add("void gsim_port_set(GsimModel& m, int i, uint64_t v);")
+        return "\n".join(lines) + "\n"
+
+    def _port_cname(self, v):
+        if v["kind"] == "input":
+            return self.m.input_name[v["id"]]
+        return self.m.output_name[v["id"]]
+
+    def _port_type(self, v):
+        if int(v["width"]) <= 64:
+            return "uint64_t"
+        return "std::array<uint64_t, GSIM_LANES>"
+
+    def _n_chunks(self):
+        return (self.m.n_words + _WORDS_PER_FUNC - 1) // _WORDS_PER_FUNC
+
+    def _source(self):
+        m = self.m
+        lines = []
+        add = lines.append
+        add('#include "model.h"')
+        add("#include <cstdint>")
+        add("#include <cstdio>")
+        add("#include <cstring>")
+        add("#include <cstdlib>")
+        add("#include <string>")
+        add("#include <vector>")
+        add("#include <array>")
+        add("")
+        add(self.helpers)
+        add("")
+
+        for k in range(self._n_chunks()):
+            start = k * _WORDS_PER_FUNC
+            end = min(m.n_words, start + _WORDS_PER_FUNC)
+            add("void GsimModel::settle_c%d() {" % k)
+            for w in range(start, end):
+                n_valid = min(_ACTIVE_WIDTH, m.n_groups - w * _ACTIVE_WIDTH)
+                if n_valid <= 0:
+                    continue
+                if m.profile:
+                    add("  if (active_[%d]) { profile_groups_checked_ += %d;"
+                        % (w, n_valid))
+                else:
+                    add("  if (active_[%d]) {" % w)
+                add("    uint8_t f = active_[%d];" % w)
+                add("    active_[%d] = 0;" % w)
+                for b in range(n_valid):
+                    gid = w * _ACTIVE_WIDTH + b
+                    body = []
+                    for nid in m.group_nodes[gid]:
+                        if m.inlined.get(nid):
+                            continue
+                        if m.field.get(nid):
+                            continue
+                        n = m.eir.node(nid)
+                        if n["kind"] in ("comb", "mem_read"):
+                            body.append("%s l%d;"
+                                        % (_type_of(m.node_cls[nid]), nid))
+                    for nid in m.group_nodes[gid]:
+                        if m.inlined.get(nid):
+                            continue
+                        self._emit_node_assign(nid, body)
+                    for sid in m.group_sinks[gid]:
+                        self._emit_sink(sid, body)
+                    if not body:
+                        continue
+                    if m.profile:
+                        add("    if (f & 0x%02X) { profile_groups_active_++; "
+                            "profile_ops_evaluated_ += %d;"
+                            % (1 << b, m.group_ops(gid)))
+                    else:
+                        add("    if (f & 0x%02X) {" % (1 << b))
+                    for ln in body:
+                        add("      " + ln)
+                    add("    }")
+                add("  }")
+            add("}")
+            add("")
+
+        add("void GsimModel::settle() {")
+        for k in range(self._n_chunks()):
+            add("  settle_c%d();" % k)
+        add("}")
+        add("")
+
+        add("void GsimModel::commit() {")
+        if m.dirty_regs:
+            add("  for (uint32_t _di = 0; _di < n_dirty_; ++_di) {")
+            add("    switch (dirty_regs_[_di]) {")
+            for ri, nid in enumerate(m.reg_nodes):
+                vid, c, idx = m.reg_slot[nid]
+                add("      case %d: {" % ri)
+                add("        dirty_pending_[%d] = 0;" % ri)
+                add("        %s _nv = reg_next_buf%d_[%d];"
+                    % (_type_of(c), c, idx))
+                add("        if (_nv != reg%d_[%d]) {" % (c, idx))
+                add("          reg%d_[%d] = _nv;" % (c, idx))
+                for s in self._activation(m.reg_readers.get(nid, [])):
+                    add("          " + s)
+                add("        }")
+                add("      } break;")
+            add("    }")
+            add("  }")
+            add("  n_dirty_ = 0;")
+        else:
+            for nid in m.reg_nodes:
+                vid, c, idx = m.reg_slot[nid]
+                add("  { %s _nv = reg_next_buf%d_[%d];"
+                    % (_type_of(c), c, idx))
+                add("    if (_nv != reg%d_[%d]) { reg%d_[%d] = _nv;"
+                    % (c, idx, c, idx))
+                for s in self._activation(m.reg_readers.get(nid, [])):
+                    add("      " + s)
+                add("    } }")
+        for v in m.mem_vars:
+            add("  bool _mw_%d = false;" % v["id"])
+        for sid in m.mem_writes:
+            wi = m.mem_write_index[sid]
+            s = m.eir.sinks[sid]
+            mv = self.eir.var(s["mem"])
+            depth = int(mv.get("array", {}).get("depth", 0)) if mv.get("array") \
+                else 0
+            mc = m.mem_cls[s["mem"]]
+            add("  if (mw_en_[%d]) { uint64_t _a = mw_addr_[%d];" % (wi, wi))
+            add("    if (_a < %d) mem_%s[_a] = mw_data%d_[%d];"
+                % (depth, m.mem_name[s["mem"]], mc, wi))
+            add("    _mw_%d = true; }" % s["mem"])
+        for v in m.mem_vars:
+            add("  if (_mw_%d) {" % v["id"])
+            for s in self._activation(m.mem_read_groups.get(v["id"], [])):
+                add("    " + s)
+            add("  }")
+        for sid in m.side_sinks:
+            si = m.side_index[sid]
+            s = m.eir.sinks[sid]
+            add("  if (side_en_[%d]) {" % si)
+            if s["kind"] == "display":
+                add("    fputs(side_buf_[%d].c_str(), stdout); "
+                    "fputc('\\n', stdout); fflush(stdout);" % si)
+            else:
+                fd = int(s.get("fd", 1))
+                add("    { FILE* _fp = (%d == 2) ? stderr : stdout; "
+                    "fputs(side_buf_[%d].c_str(), _fp); fflush(_fp); }"
+                    % (fd, si))
+            add("  }")
+        add("}")
+        add("")
+
+        add("void GsimModel::step() {")
+        add("  settle();")
+        add("  commit();")
+        add("  settle();")
+        add("  cycle_++;")
+        add("}")
+        add("")
+
+        add("GsimModel::GsimModel() {")
+        for reason in m.unsupported:
+            add("  fprintf(stderr, \"%%s\\n\", %s);"
+                % cxx_string("unsupported: " + str(reason)))
+        if m.unsupported:
+            add("  std::abort();")
+        add("  cycle_ = 0;")
+        add("  finished_ = false;")
+        for c in m.classes:
+            add("  %s.fill(%s);" % (_arr_of(c), _zero_of(c)))
+        for c in m.classes:
+            add("  reg%d_.fill(%s);" % (c, _zero_of(c)))
+            add("  reg_next_buf%d_.fill(%s);" % (c, _zero_of(c)))
+        for w in range(m.n_words):
+            n_valid = min(_ACTIVE_WIDTH, m.n_groups - w * _ACTIVE_WIDTH)
+            mask = (1 << max(0, n_valid)) - 1
+            add("  active_[%d] = 0x%02X;" % (w, mask))
+        if m.dirty_regs:
+            add("  n_dirty_ = 0;")
+            add("  dirty_pending_.fill(0);")
+        add("  mw_en_.fill(0);")
+        add("  mw_addr_.fill(0);")
+        for c in sorted(set(m.mw_data_cls.values())) if m.mw_data_cls else []:
+            add("  mw_data%d_.fill(%s);" % (c, _zero_of(c)))
+        add("  side_en_.fill(0);")
+        for v in m.eir.vars:
+            if v["kind"] == "input":
+                add("  in_%s = %s;" % (m.input_name[v["id"]],
+                                      _zero_of(m.input_cls[v["id"]])))
+        for nid in m.reg_nodes:
+            vid, c, idx = m.reg_slot[nid]
+            v = self.eir.var(vid)
+            add("  reg%d_[%d] = %s;" % (c, idx, _lit(
+                int(str(v.get("init", "0")), 10), int(v["width"]), c)))
+        for v in m.mem_vars:
+            depth = int(v.get("array", {}).get("depth", 0)) if v.get("array") \
+                else 0
+            add("  mem_%s.assign(%d, %s);"
+                % (m.mem_name[v["id"]], depth, _zero_of(m.mem_cls[v["id"]])))
+        if m.profile:
+            add("  profile_groups_checked_ = 0;")
+            add("  profile_groups_active_ = 0;")
+            add("  profile_ops_evaluated_ = 0;")
+        add("}")
+        add("")
+
+        add("uint64_t GsimModel::cycle() const { return cycle_; }")
+        add("bool GsimModel::finished() const { return finished_; }")
+        add("")
+
+        def emit_port_value(expr, cls):
+            add("  std::array<uint64_t, GSIM_LANES> r{};")
+            if cls == 1:
+                add("  gs_u128 _x = %s;" % expr)
+                add("  r[0] = (uint64_t)_x; r[1] = (uint64_t)(_x >> 64);")
+            elif cls >= 2:
+                add("  %s _x = %s;" % (_type_of(cls), expr))
+                add("  for (int i = 0; i < %d; ++i) r[i] = _x.l[i];" % cls)
+            add("  return r;")
+
+        for v, kind in m.ports:
+            if kind != "input":
+                continue
+            cname = self._port_cname(v)
+            ic = m.input_name[v["id"]]
+            vc = m.input_cls[v["id"]]
+            width = int(v["width"])
+            if width <= 64:
+                add("void GsimModel::set_%s(uint64_t val) {" % cname)
+                if width < 64:
+                    add("  val &= 0x%XULL;" % _mask_lit(width))
+                add("  if (val != in_%s) {" % ic)
+                add("    in_%s = val;" % ic)
+                for s in self._activation(m.input_readers.get(v["id"], [])):
+                    add("    " + s)
+                add("  }")
+                add("}")
+                add("uint64_t GsimModel::get_%s() const { return in_%s; }"
+                    % (cname, ic))
+            else:
+                add("void GsimModel::set_%s(const std::array<uint64_t, "
+                    "GSIM_LANES>& v) {" % cname)
+                if vc == 1:
+                    add("  gs_u128 val = (((gs_u128)v[1]) << 64) | v[0];")
+                else:
+                    add("  %s val = %s;" % (_type_of(vc), _zero_of(vc)))
+                    add("  for (int i = 0; i < %d; ++i) val.l[i] = v[i];" % vc)
+                add("  val = %s;" % self._mask("val", vc, width))
+                add("  if (val != in_%s) {" % ic)
+                add("    in_%s = val;" % ic)
+                for s in self._activation(m.input_readers.get(v["id"], [])):
+                    add("    " + s)
+                add("  }")
+                add("}")
+                add("std::array<uint64_t, GSIM_LANES> GsimModel::get_%s() "
+                    "const {" % cname)
+                emit_port_value("in_%s" % ic, vc)
+                add("}")
+
+        for v, kind in m.ports:
+            if kind != "output":
+                continue
+            cname = self._port_cname(v)
+            add("%s GsimModel::get_%s() const {" % (self._port_type(v), cname))
+            width = int(v["width"])
+            nid = m.driver_node.get(v["id"])
+            if nid is None:
+                if width <= 64:
+                    add("  return 0;")
+                else:
+                    add("  std::array<uint64_t, GSIM_LANES> r{};")
+                    add("  return r;")
+            else:
+                n = self.eir.node(nid)
+                c = m.node_cls[nid]
+                if n["kind"] == "input":
+                    expr = "in_%s" % m.input_name[n["var"]]
+                elif n["kind"] == "reg":
+                    _vid, c, idx = m.reg_slot[nid]
+                    expr = "reg%d_[%d]" % (c, idx)
+                else:
+                    fc, fi = m.field_idx[nid]
+                    c = fc
+                    expr = "%s[%d]" % (_arr_of(fc), fi)
+                if width <= 64:
+                    add("  return %s;" % self._cvt(expr, c, 0))
+                else:
+                    emit_port_value(expr, c)
+            add("}")
+
+        for v, kind in m.ports:
+            if kind != "reg":
+                continue
+            cname = self._port_cname(v)
+            c = clsv(int(v["width"]))
+            nid = None
+            for rn in m.reg_nodes:
+                if self.eir.node(rn)["var"] == v["id"]:
+                    nid = rn
+                    break
+            if nid is None:
+                add("%s GsimModel::get_%s() const { return %s; }"
+                    % (self._port_type(v), cname, _zero_of(c)))
+                continue
+            _vid, c, idx = m.reg_slot[nid]
+            expr = "reg%d_[%d]" % (c, idx)
+            add("%s GsimModel::get_%s() const {" % (self._port_type(v), cname))
+            if int(v["width"]) <= 64:
+                add("  return %s;" % expr)
+            else:
+                emit_port_value(expr, c)
+            add("}")
+
+        if m.profile:
+            add("uint64_t GsimModel::profile_groups_checked() const { return "
+                "profile_groups_checked_; }")
+            add("uint64_t GsimModel::profile_groups_active() const { return "
+                "profile_groups_active_; }")
+            add("uint64_t GsimModel::profile_ops_evaluated() const { return "
+                "profile_ops_evaluated_; }")
+        add("")
+
+        add("int gsim_port_count() { return %d; }" % len(m.ports))
+        add("const char* gsim_port_name(int i) {")
+        add("  static const char* const names[%d] = {%s};"
+            % (len(m.ports), ", ".join(cxx_string(v["name"])
+                                       for v, _k in m.ports)))
+        add("  return (i >= 0 && i < %d) ? names[i] : \"\";" % len(m.ports))
+        add("}")
+        add("bool gsim_port_is_input(int i) {")
+        add("  static const bool inputs[%d] = {%s};"
+            % (len(m.ports), ", ".join("true" if k == "input" else "false"
+                                       for _v, k in m.ports)))
+        add("  return (i >= 0 && i < %d) ? inputs[i] : false;" % len(m.ports))
+        add("}")
+        add("int gsim_port_lane_count(int i) {")
+        add("  static const int counts[%d] = {%s};"
+            % (len(m.ports), ", ".join(str(max(1, (int(v["width"]) + 63) // 64))
+                                       for v, _k in m.ports)))
+        add("  return (i >= 0 && i < %d) ? counts[i] : 0;" % len(m.ports))
+        add("}")
+        add("uint64_t gsim_port_get_lane(const GsimModel& m, int i, int lane) {")
+        add("  (void)m; (void)lane;")
+        add("  switch (i) {")
+        for i, (v, _k) in enumerate(m.ports):
+            cname = self._port_cname(v)
+            if int(v["width"]) <= 64:
+                add("    case %d: return (lane == 0) ? m.get_%s() : 0;"
+                    % (i, cname))
+            else:
+                add("    case %d: { auto a = m.get_%s(); "
+                    "return (lane >= 0 && lane < GSIM_LANES) ? a[lane] : 0; }"
+                    % (i, cname))
+        add("    default: return 0;")
+        add("  }")
+        add("}")
+        add("void gsim_port_set_lanes(GsimModel& m, int i, const uint64_t* lanes, "
+            "int n) {")
+        add("  (void)m; (void)lanes; (void)n;")
+        add("  switch (i) {")
+        for i, (v, k) in enumerate(m.ports):
+            if k != "input":
+                add("    case %d: break;" % i)
+                continue
+            cname = self._port_cname(v)
+            if int(v["width"]) <= 64:
+                add("    case %d: m.set_%s(n > 0 ? lanes[0] : 0); break;"
+                    % (i, cname))
+            else:
+                add("    case %d: { std::array<uint64_t, GSIM_LANES> a{}; "
+                    "for (int k = 0; k < n && k < GSIM_LANES; ++k) "
+                    "a[k] = lanes[k]; m.set_%s(a); break; }" % (i, cname))
+        add("    default: break;")
+        add("  }")
+        add("}")
+        add("uint64_t gsim_port_get(const GsimModel& m, int i) {")
+        add("  return gsim_port_get_lane(m, i, 0);")
+        add("}")
+        add("void gsim_port_set(GsimModel& m, int i, uint64_t v) {")
+        add("  gsim_port_set_lanes(m, i, &v, 1);")
+        add("}")
+        return "\n".join(lines) + "\n"
+
+    def generate(self, out_dir):
+        os.makedirs(out_dir, exist_ok=True)
+        with open(os.path.join(out_dir, "model.h"), "w") as f:
+            f.write(self._header())
+        with open(os.path.join(out_dir, "model.cpp"), "w") as f:
+            f.write(self._source())
+        with open(os.path.join(out_dir, "stats.json"), "w") as f:
+            json.dump(self.m.stats, f, sort_keys=True, indent=2)
+        return self.m
+
+
+def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
+             inline=True, dirty_regs=False, policy="cost"):
+    obj = _load_json(eir_path)
+    eir = _Eir(obj)
+    groups = _load_groups(groups_path, eir, cap)
+    model = _Model(eir, groups, profile=profile, inline=inline,
+                   dirty_regs=dirty_regs, policy=policy)
+    emitter = _Emitter(model)
+    emitter.generate(out_dir)
+    return model
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser()
+    p.add_argument("--eir", required=True)
+    p.add_argument("--groups", default="auto")
+    p.add_argument("--cap", type=int, default=35)
+    p.add_argument("--out", required=True)
+    p.add_argument("--profile", action="store_true")
+    p.add_argument("--policy", default="cost")
+    p.add_argument("--no-inline", action="store_true")
+    p.add_argument("--dirty-regs", action="store_true")
+    args = p.parse_args(argv)
+    model = generate(args.eir, args.out, groups_path=args.groups,
+                     cap=args.cap, profile=args.profile,
+                     inline=not args.no_inline, dirty_regs=args.dirty_regs,
+                     policy=args.policy)
+    print(json.dumps(model.stats, sort_keys=True, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
