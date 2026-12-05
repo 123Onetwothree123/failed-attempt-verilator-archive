@@ -44,9 +44,10 @@ taskset -c 2 out/eir/npc_final IMAGE --uart-out out/eir/uart_final.bin
   against an independent EIR reference (three-phase step, all nodes every
   settle). It now prints wide ports lane-accurately and captures
   stdout/stderr side effects.
-- 14/14 fixtures PASS with the final defaults (chunk 4, CSE off): hand-written
-  `min.eir.json` plus all E1 fixtures (`alu, bits, dormant, mem, reg_reset,
-  side_effect, signed, simple, wide_65/71/128/129/1017`), cap 4, 30 cycles.
+- 14/14 fixtures PASS with the final defaults (chunk 4, CSE off), both with
+  and without `--dirty-regs`: hand-written `min.eir.json` plus all E1 fixtures
+  (`alu, bits, dormant, mem, reg_reset, side_effect, signed, simple,
+  wide_65/71/128/129/1017`), cap 4, 30 cycles.
 - Runs with cap 1/2/3/4/8, `--no-inline`, CSE on/off and dirty on/off also
   pass the hand-written fixture.
 
@@ -64,9 +65,9 @@ taskset -c 2 out/eir/npc_final IMAGE --uart-out out/eir/uart_final.bin
 
 ## Notes
 
-- `--groups auto` uses E3's grouper when importable, else a deterministic
-  contiguous fallback. E3's official artifact is passed explicitly for the
-  candidate.
+- `--groups auto` uses E3's `partition` when importable, else a deterministic
+  contiguous fallback. The candidate passes E3's g320 artifact explicitly
+  because `auto` uses E3's default cap-ops (not the tuned 320).
 - Commit-all remains the default reference path. Dirty commit is opt-in and
   was validated on the full NPC (exact UART/checksum/halt/cycles).
 - `--cse-max-ops` defaults to 8 in the CLI for experiments; the candidate
