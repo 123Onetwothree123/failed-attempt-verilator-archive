@@ -1,0 +1,2 @@
+HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168
+GSIM_BITMISS cycles=1514230 edge_misses=416250739 edge_miss_ops=119334479305 skip_entries=185590 skip_ops=45298504

@@ -292,9 +292,10 @@ def _load_groups(path, eir, cap):
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
-                 settle_words=_WORDS_PER_FUNC):
+                 settle_words=_WORDS_PER_FUNC, bitmiss=False):
         self.eir = eir
         self.profile = profile
+        self.bitmiss = bitmiss
         self.inline_enabled = inline
         self.dirty_regs = dirty_regs
         self.policy = policy
@@ -318,6 +319,8 @@ class _Model:
         self._index_ports()
         self._index_activation()
         self._index_reg_act()
+        if self.bitmiss:
+            self._index_bitmiss()
         self._compute_stats()
 
     def _index_vars(self):
@@ -652,6 +655,144 @@ class _Model:
                 words[tw] = words.get(tw, 0) | (1 << (tg % _ACTIVE_WIDTH))
             enc = [(tw << 8) | mask for tw, mask in sorted(words.items())]
             self.reg_act[nid] = enc
+
+    def _used_bits(self, t, mask, out):
+        if not isinstance(t, dict):
+            return
+        if "node" in t:
+            nid = t["node"]
+            w = int(self.eir.node(nid)["width"])
+            out[nid] = out.get(nid, 0) | (mask & ((1 << w) - 1))
+            return
+        if "const" in t:
+            return
+        op = t.get("op")
+        args = t.get("args", ())
+        widths = [self.eir.tree_width(a) for a in args]
+        full = (1 << int(t["width"])) - 1
+        mask &= full
+        if op == "slice":
+            lsb = int(t.get("lsb", 0))
+            self._used_bits(args[0], (mask << lsb) & ((1 << widths[0]) - 1),
+                            out)
+            return
+        if op in ("zext", "sext"):
+            self._used_bits(args[0], mask & ((1 << widths[0]) - 1), out)
+            return
+        if op == "concat":
+            total = sum(widths)
+            off = total
+            for a, aw in zip(args, widths):
+                off -= aw
+                self._used_bits(a, (mask >> off) & ((1 << aw) - 1), out)
+            return
+        if op == "replicate":
+            aw = widths[0]
+            count = int(t.get("count", 1))
+            m = 0
+            for k in range(count):
+                m |= (mask >> (k * aw)) & ((1 << aw) - 1)
+            self._used_bits(args[0], m, out)
+            return
+        if op == "mux":
+            self._used_bits(args[0], 1, out)
+            for a, aw in zip(args[1:], widths[1:]):
+                self._used_bits(a, (1 << aw) - 1, out)
+            return
+        for a, aw in zip(args, widths):
+            self._used_bits(a, (1 << aw) - 1, out)
+
+    def _bm_group_label(self, gid):
+        for nid in self.group_nodes[gid]:
+            n = self.eir.node(nid)
+            if n.get("var") is not None:
+                return self.eir.var(n["var"])["name"]
+        for sid in self.group_sinks[gid]:
+            return "%s_%d" % (self.eir.sinks[sid]["kind"], sid)
+        return "group_%d" % gid
+
+    def _bm_field_name(self, nid):
+        n = self.eir.node(nid)
+        if n.get("var") is not None:
+            return self.eir.var(n["var"])["name"]
+        if n.get("loc"):
+            return n["loc"]
+        return "%s_%d" % (n["kind"], nid)
+
+    def _index_bitmiss(self):
+        eir = self.eir
+        reads = []
+        for gid in range(self.n_groups):
+            local = {}
+            for nid in self.group_nodes[gid]:
+                n = eir.node(nid)
+                if n["kind"] == "input" or n.get("expr") is None:
+                    continue
+                self._used_bits(n["expr"],
+                                (1 << int(eir.tree_width(n["expr"]))) - 1,
+                                local)
+            for sid in self.group_sinks[gid]:
+                for t in self._sink_trees(eir.sinks[sid]):
+                    if t is not None:
+                        self._used_bits(
+                            t, (1 << int(eir.tree_width(t))) - 1, local)
+            reads.append(local)
+
+        groups_of = {}
+        for gid, local in enumerate(reads):
+            for nid, m in local.items():
+                if m:
+                    groups_of.setdefault(nid, []).append((gid, m))
+
+        def instrumentable(nid):
+            n = eir.node(nid)
+            if n["kind"] in ("input", "reg"):
+                return True
+            return bool(self.field.get(nid))
+
+        self.bm_fields = sorted(nid for nid in groups_of
+                                if instrumentable(nid))
+        self.bm_field_index = {nid: i
+                               for i, nid in enumerate(self.bm_fields)}
+        self.bm_field_lanes = []
+        self.bm_edge_start = []
+        self.bm_edge_gid = []
+        self.bm_edge_mask = []
+        self.bm_edge_mstart = []
+        n_edges = 0
+        n_masks = 0
+        for nid in self.bm_fields:
+            c = self.node_cls[nid]
+            lanes = 1 if c == 0 else 2 if c == 1 else c
+            self.bm_field_lanes.append(lanes)
+            self.bm_edge_start.append(n_edges)
+            self.bm_edge_mstart.append(n_masks)
+            for gid, m in sorted(groups_of[nid]):
+                self.bm_edge_gid.append(gid)
+                for lane in range(lanes):
+                    self.bm_edge_mask.append(
+                        (m >> (64 * lane)) & ((1 << 64) - 1))
+                n_masks += lanes
+                n_edges += 1
+        self.bm_edge_start.append(n_edges)
+
+        state_groups = set()
+        for gid, local in enumerate(reads):
+            for nid, m in local.items():
+                if m and eir.node(nid)["kind"] in ("input", "reg"):
+                    state_groups.add(gid)
+                    break
+        self.bm_init = [0] * self.n_words
+        for gid in state_groups:
+            self.bm_init[gid // _ACTIVE_WIDTH] |= 1 << (gid % _ACTIVE_WIDTH)
+
+        self.bm_group_ops = [self.group_ops(g) for g in range(self.n_groups)]
+        self.bm_group_label = [self._bm_group_label(g)
+                               for g in range(self.n_groups)]
+        self.bm_field_name = [self._bm_field_name(nid)
+                              for nid in self.bm_fields]
+        self.input_node_by_var = {n["var"]: n["id"] for n in eir.nodes
+                                  if n["kind"] == "input"}
 
     def _compute_stats(self):
         eir = self.eir
@@ -1185,6 +1326,36 @@ class _Emitter:
         return ["active_[%d] |= 0x%02X;" % (tw, words[tw])
                 for tw in sorted(words)]
 
+    def _bm_change_lines(self, nid, new, old, cls, base,
+                         func="bm_change"):
+        fi = self.m.bm_field_index[nid]
+        out = []
+        if cls == 0:
+            out.append(base + "{ uint64_t _chg[1] = "
+                       "{ (uint64_t)((%s) ^ (%s)) };" % (new, old))
+            out.append(base + "  %s(%d, _chg); }" % (func, fi))
+        elif cls == 1:
+            out.append(base + "{ gs_u128 _x = (gs_u128)(%s) ^ (gs_u128)(%s);"
+                       % (new, old))
+            out.append(base + "  uint64_t _chg[2] = "
+                       "{ (uint64_t)_x, (uint64_t)(_x >> 64) };")
+            out.append(base + "  %s(%d, _chg); }" % (func, fi))
+        else:
+            out.append(base + "{ uint64_t _chg[%d];" % cls)
+            out.append(base + "  for (int _i = 0; _i < %d; ++_i) "
+                       "_chg[_i] = (%s).l[_i] ^ (%s).l[_i];" % (cls, new, old))
+            out.append(base + "  %s(%d, _chg); }" % (func, fi))
+        return out
+
+    def _bm_clear_lines(self, targets):
+        words = {}
+        for tg in targets:
+            words[tg // _ACTIVE_WIDTH] = (
+                words.get(tg // _ACTIVE_WIDTH, 0)
+                | (1 << (tg % _ACTIVE_WIDTH)))
+        return ["bm_would_skip_[%d] = (uint8_t)(bm_would_skip_[%d] & ~0x%02X);"
+                % (w, w, m) for w, m in sorted(words.items())]
+
     def _mem_read_expr(self, n):
         m = self.m
         eir = self.eir
@@ -1238,12 +1409,22 @@ class _Emitter:
                 c, fi = m.field_idx[nid]
                 lines.append("{ uint64_t _a = %s;" % addr)
                 lines.append("  %s _n = %s;" % (_type_of(c), val))
-                lines.append("  if (_n != %s[%d]) { %s[%d] = _n;"
-                             % (_arr_of(c), fi, _arr_of(c), fi))
-                for s in self._activate_lines(m.group_of_node[nid],
-                                              m.node_ext.get(nid, [])):
-                    lines.append("    " + s)
-                lines.append("  } }")
+                if m.bitmiss and nid in m.bm_field_index:
+                    lines.append("  if (_n != %s[%d]) {" % (_arr_of(c), fi))
+                    lines.extend(self._bm_change_lines(
+                        nid, "_n", "%s[%d]" % (_arr_of(c), fi), c, "    "))
+                    lines.append("    %s[%d] = _n;" % (_arr_of(c), fi))
+                    for s in self._activate_lines(m.group_of_node[nid],
+                                                  m.node_ext.get(nid, [])):
+                        lines.append("    " + s)
+                    lines.append("  } }")
+                else:
+                    lines.append("  if (_n != %s[%d]) { %s[%d] = _n;"
+                                 % (_arr_of(c), fi, _arr_of(c), fi))
+                    for s in self._activate_lines(m.group_of_node[nid],
+                                                  m.node_ext.get(nid, [])):
+                        lines.append("    " + s)
+                    lines.append("  } }")
             else:
                 lines.append("{ uint64_t _a = %s;" % addr)
                 lines.append("  l%d = %s;" % (nid, val))
@@ -1257,12 +1438,22 @@ class _Emitter:
         if m.field.get(nid):
             c, fi = m.field_idx[nid]
             lines.append("{ %s _n = %s;" % (_type_of(c), expr))
-            lines.append("  if (_n != %s[%d]) { %s[%d] = _n;"
-                         % (_arr_of(c), fi, _arr_of(c), fi))
-            for s in self._activate_lines(m.group_of_node[nid],
-                                          m.node_ext.get(nid, [])):
-                lines.append("    " + s)
-            lines.append("  } }")
+            if m.bitmiss and nid in m.bm_field_index:
+                lines.append("  if (_n != %s[%d]) {" % (_arr_of(c), fi))
+                lines.extend(self._bm_change_lines(
+                    nid, "_n", "%s[%d]" % (_arr_of(c), fi), c, "    "))
+                lines.append("    %s[%d] = _n;" % (_arr_of(c), fi))
+                for s in self._activate_lines(m.group_of_node[nid],
+                                              m.node_ext.get(nid, [])):
+                    lines.append("    " + s)
+                lines.append("  } }")
+            else:
+                lines.append("  if (_n != %s[%d]) { %s[%d] = _n;"
+                             % (_arr_of(c), fi, _arr_of(c), fi))
+                for s in self._activate_lines(m.group_of_node[nid],
+                                              m.node_ext.get(nid, [])):
+                    lines.append("    " + s)
+                lines.append("  } }")
         else:
             lines.append("l%d = %s;" % (nid, expr))
 
@@ -1364,6 +1555,8 @@ class _Emitter:
         add("class GsimModel {")
         add(" public:")
         add("  GsimModel();")
+        if m.bitmiss:
+            add("  ~GsimModel();")
         add("  void step();")
         add("  uint64_t cycle() const;")
         add("  bool finished() const;")
@@ -1385,6 +1578,14 @@ class _Emitter:
         add(" private:")
         add("  void settle();")
         add("  void commit();")
+        if m.bitmiss:
+            add("  void bm_change(uint32_t fi, const uint64_t* chg);")
+            add("  void bm_change_pending(uint32_t fi, const uint64_t* chg);")
+            add("  void bm_change_to(uint32_t fi, const uint64_t* chg, "
+                "uint8_t* dst);")
+            add("  void bm_begin_cycle();")
+            add("  void bm_end_cycle();")
+            add("  void bitmiss_dump() const;")
         for k in range(self._n_chunks()):
             add("  void settle_c%d();" % k)
         add("")
@@ -1423,6 +1624,22 @@ class _Emitter:
             add("  uint64_t profile_groups_checked_;")
             add("  uint64_t profile_groups_active_;")
             add("  uint64_t profile_ops_evaluated_;")
+        if m.bitmiss:
+            f_size = max(1, len(m.bm_fields))
+            add("  uint64_t bm_cycles_;")
+            add("  uint64_t bm_edge_misses_;")
+            add("  uint64_t bm_edge_miss_ops_;")
+            add("  uint64_t bm_skip_entries_;")
+            add("  uint64_t bm_skip_ops_;")
+            add("  std::array<uint64_t, %d> bm_field_miss_;" % f_size)
+            add("  std::array<uint64_t, %d> bm_field_miss_ops_;" % f_size)
+            add("  std::array<uint64_t, %d> bm_group_skip_entries_;"
+                % m.n_groups)
+            add("  std::array<uint64_t, %d> bm_group_skip_ops_;"
+                % m.n_groups)
+            add("  std::array<uint8_t, %d> bm_would_skip_;" % m.n_words)
+            add("  std::array<uint8_t, %d> bm_pending_;" % m.n_words)
+            add("  std::array<uint8_t, %d> bm_entered_;" % m.n_words)
         add("};")
         add("")
         add("/// Number of top-level ports (inputs then outputs).")
@@ -1473,6 +1690,146 @@ class _Emitter:
         add(self.helpers)
         add("")
 
+        if m.bitmiss:
+            f_count = len(m.bm_fields)
+            e_count = len(m.bm_edge_gid)
+            mask_count = len(m.bm_edge_mask)
+            f_size = max(1, f_count)
+            add("static const uint32_t bm_g_ops_[%d] = {%s};"
+                % (m.n_groups,
+                   ", ".join(str(x) for x in m.bm_group_ops)))
+            add("static const uint8_t bm_f_lanes_[%d] = {%s};"
+                % (f_size,
+                   ", ".join(str(x) for x in m.bm_field_lanes)
+                   if f_count else "0"))
+            add("static const uint32_t bm_f_nid_[%d] = {%s};"
+                % (f_size,
+                   ", ".join(str(x) for x in m.bm_fields)
+                   if f_count else "0"))
+            add("static const uint32_t bm_f_width_[%d] = {%s};"
+                % (f_size,
+                   ", ".join(str(int(m.eir.node(x)["width"]))
+                             for x in m.bm_fields)
+                   if f_count else "0"))
+            add("static const char* const bm_f_name_[%d] = {%s};"
+                % (f_size,
+                   ", ".join(cxx_string(x) for x in m.bm_field_name)
+                   if f_count else '"0"'))
+            add("static const uint32_t bm_e_start_[%d] = {%s};"
+                % (f_count + 1,
+                   ", ".join(str(x) for x in m.bm_edge_start)))
+            add("static const uint32_t bm_e_mstart_[%d] = {%s};"
+                % (f_size,
+                   ", ".join(str(x) for x in m.bm_edge_mstart)
+                   if f_count else "0"))
+            add("static const uint32_t bm_e_gid_[%d] = {%s};"
+                % (max(1, e_count),
+                   ", ".join(str(x) for x in m.bm_edge_gid)
+                   if e_count else "0"))
+            add("static const uint64_t bm_e_mask_[%d] = {%s};"
+                % (max(1, mask_count),
+                   ", ".join("0x%XULL" % x for x in m.bm_edge_mask)
+                   if mask_count else "0"))
+            add("static const uint8_t bm_init_[%d] = {%s};"
+                % (m.n_words,
+                   ", ".join("0x%02X" % x for x in m.bm_init)))
+            add("static const char* const bm_g_label_[%d] = {%s};"
+                % (m.n_groups,
+                   ", ".join(cxx_string(x) for x in m.bm_group_label)))
+            add("")
+            add("void GsimModel::bm_change_to(uint32_t fi, "
+                "const uint64_t* chg, uint8_t* dst) {")
+            add("  uint32_t _lanes = bm_f_lanes_[fi];")
+            add("  const uint64_t* _m = &bm_e_mask_[bm_e_mstart_[fi]];")
+            add("  for (uint32_t _e = bm_e_start_[fi]; "
+                "_e < bm_e_start_[fi + 1]; ++_e) {")
+            add("    uint64_t _hit = 0;")
+            add("    for (uint32_t _l = 0; _l < _lanes; ++_l) "
+                "_hit |= chg[_l] & _m[_l];")
+            add("    _m += _lanes;")
+            add("    uint32_t _g = bm_e_gid_[_e];")
+            add("    if (_hit) {")
+            add("      dst[_g >> 3] = (uint8_t)(dst[_g >> 3] & "
+                "~(1u << (_g & 7)));")
+            add("    } else {")
+            add("      uint64_t _ops = bm_g_ops_[_g];")
+            add("      bm_field_miss_[fi]++; bm_field_miss_ops_[fi] += _ops;")
+            add("      bm_edge_misses_++; bm_edge_miss_ops_ += _ops;")
+            add("    }")
+            add("  }")
+            add("}")
+            add("void GsimModel::bm_change(uint32_t fi, "
+                "const uint64_t* chg) {")
+            add("  bm_change_to(fi, chg, bm_would_skip_.data());")
+            add("}")
+            add("void GsimModel::bm_change_pending(uint32_t fi, "
+                "const uint64_t* chg) {")
+            add("  bm_change_to(fi, chg, bm_pending_.data());")
+            add("}")
+            add("void GsimModel::bm_begin_cycle() {")
+            add("  for (int _w = 0; _w < %d; ++_w) {" % m.n_words)
+            add("    bm_would_skip_[_w] = "
+                "(uint8_t)(bm_init_[_w] & ~bm_pending_[_w]);")
+            add("    bm_pending_[_w] = 0;")
+            add("    bm_entered_[_w] = 0;")
+            add("  }")
+            add("}")
+            add("void GsimModel::bm_end_cycle() {")
+            add("  for (int _w = 0; _w < %d; ++_w) {" % m.n_words)
+            add("    uint32_t _s = bm_would_skip_[_w] & bm_entered_[_w];")
+            add("    while (_s) {")
+            add("      uint32_t _b = (uint32_t)__builtin_ctz(_s);")
+            add("      _s &= _s - 1;")
+            add("      uint32_t _g = (uint32_t)_w * 8 + _b;")
+            add("      uint64_t _ops = bm_g_ops_[_g];")
+            add("      bm_group_skip_entries_[_g]++; "
+                "bm_group_skip_ops_[_g] += _ops;")
+            add("      bm_skip_entries_++; bm_skip_ops_ += _ops;")
+            add("    }")
+            add("    bm_entered_[_w] = 0;")
+            add("  }")
+            add("  bm_cycles_++;")
+            add("}")
+            add("")
+            add("GsimModel::~GsimModel() { bitmiss_dump(); }")
+            add("void GsimModel::bitmiss_dump() const {")
+            add('  std::fprintf(stderr, '
+                '"GSIM_BITMISS cycles=%llu edge_misses=%llu '
+                'edge_miss_ops=%llu skip_entries=%llu skip_ops=%llu\\n",')
+            add("      (unsigned long long)bm_cycles_,")
+            add("      (unsigned long long)bm_edge_misses_,")
+            add("      (unsigned long long)bm_edge_miss_ops_,")
+            add("      (unsigned long long)bm_skip_entries_,")
+            add("      (unsigned long long)bm_skip_ops_);")
+            add('  const char* _p = std::getenv("GSIM_BITMISS_DUMP");')
+            add("  if (_p == nullptr || _p[0] == '\\0') return;")
+            add('  FILE* _f = std::fopen(_p, "w");')
+            add("  if (_f == nullptr) return;")
+            add('  std::fprintf(_f, '
+                '"cycles=%llu edge_misses=%llu edge_miss_ops=%llu '
+                'skip_entries=%llu skip_ops=%llu\\n",')
+            add("      (unsigned long long)bm_cycles_,")
+            add("      (unsigned long long)bm_edge_misses_,")
+            add("      (unsigned long long)bm_edge_miss_ops_,")
+            add("      (unsigned long long)bm_skip_entries_,")
+            add("      (unsigned long long)bm_skip_ops_);")
+            add("  for (uint32_t _g = 0; _g < %d; ++_g)" % m.n_groups)
+            add('    std::fprintf(_f, "GROUP gid=%u ops=%u entries=%llu '
+                'skip_ops=%llu label=%s\\n", _g, (unsigned)bm_g_ops_[_g],')
+            add("        (unsigned long long)bm_group_skip_entries_[_g],")
+            add("        (unsigned long long)bm_group_skip_ops_[_g],")
+            add("        bm_g_label_[_g]);")
+            add("  for (uint32_t _i = 0; _i < %d; ++_i)" % f_count)
+            add('    std::fprintf(_f, "FIELD nid=%u width=%u misses=%llu '
+                'miss_ops=%llu name=%s\\n",')
+            add("        bm_f_nid_[_i], (unsigned)bm_f_width_[_i],")
+            add("        (unsigned long long)bm_field_miss_[_i],")
+            add("        (unsigned long long)bm_field_miss_ops_[_i],")
+            add("        bm_f_name_[_i]);")
+            add("  std::fclose(_f);")
+            add("}")
+            add("")
+
         for k in range(self._n_chunks()):
             start = k * m.settle_words
             end = min(m.n_words, start + m.settle_words)
@@ -1517,13 +1874,18 @@ class _Emitter:
                         if ops < 0:
                             ops = 0
                         self.cse_saved += ctx.saved if ctx is not None else 0
+                        tail = (" bm_entered_[%d] |= 0x%02X;" % (w, 1 << b)
+                                if m.bitmiss else "")
                         add("    if (f & 0x%02X) { profile_groups_active_++; "
-                            "profile_ops_evaluated_ += %d;"
-                            % (1 << b, ops))
+                            "profile_ops_evaluated_ += %d;%s"
+                            % (1 << b, ops, tail))
                     else:
                         if ctx is not None:
                             self.cse_saved += ctx.saved
                         add("    if (f & 0x%02X) {" % (1 << b))
+                        if m.bitmiss:
+                            add("      bm_entered_[%d] |= 0x%02X;"
+                                % (w, 1 << b))
                     for ln in body:
                         add("      " + ln)
                     add("    }")
@@ -1557,13 +1919,40 @@ class _Emitter:
                 add("  static const uint32_t raenc%d_[%d] = {%s};"
                     % (c, max(1, len(vals)),
                        ", ".join(str(x) for x in vals) if vals else "0"))
+                if m.bitmiss:
+                    fidx = [0] * m.n_regs[c]
+                    for nid in m.reg_nodes:
+                        _vid, rc, idx = m.reg_slot[nid]
+                        if rc == c and nid in m.bm_field_index:
+                            fidx[idx] = m.bm_field_index[nid] + 1
+                    add("  static const uint32_t bm_rf%d_[%d] = {%s};"
+                        % (c, m.n_regs[c],
+                           ", ".join(str(x) for x in fidx)))
             for c in sorted(m.n_regs):
                 add("  for (uint32_t _i = 0; _i < nd%d_; ++_i) {" % c)
                 add("    uint32_t _r = dr%d_[_i]; dp%d_[_r] = 0;" % (c, c))
                 add("    %s _nv = reg_next_buf%d_[_r];"
                     % (_type_of(c), c))
-                add("    if (_nv != reg%d_[_r]) { reg%d_[_r] = _nv;"
-                    % (c, c))
+                if m.bitmiss:
+                    add("    if (_nv != reg%d_[_r]) {" % c)
+                    add("      if (uint32_t _bf = bm_rf%d_[_r]) {" % c)
+                    if c == 0:
+                        add("        uint64_t _chg[1] = "
+                            "{ (uint64_t)(_nv ^ reg%d_[_r]) };" % c)
+                    elif c == 1:
+                        add("        gs_u128 _x = _nv ^ reg%d_[_r];" % c)
+                        add("        uint64_t _chg[2] = "
+                            "{ (uint64_t)_x, (uint64_t)(_x >> 64) };")
+                    else:
+                        add("        uint64_t _chg[%d];" % c)
+                        add("        for (int _i = 0; _i < %d; ++_i) "
+                            "_chg[_i] = _nv.l[_i] ^ reg%d_[_r].l[_i];"
+                            % (c, c))
+                    add("        bm_change(_bf - 1, _chg); }")
+                    add("      reg%d_[_r] = _nv;" % c)
+                else:
+                    add("    if (_nv != reg%d_[_r]) { reg%d_[_r] = _nv;"
+                        % (c, c))
                 add("      for (uint32_t _a = raoff%d_[_r]; "
                     "_a < raoff%d_[_r + 1]; ++_a) {"
                     % (c, c))
@@ -1577,8 +1966,16 @@ class _Emitter:
                 vid, c, idx = m.reg_slot[nid]
                 add("  { %s _nv = reg_next_buf%d_[%d];"
                     % (_type_of(c), c, idx))
-                add("    if (_nv != reg%d_[%d]) { reg%d_[%d] = _nv;"
-                    % (c, idx, c, idx))
+                if m.bitmiss and nid in m.bm_field_index:
+                    add("    if (_nv != reg%d_[%d]) {" % (c, idx))
+                    for ln in self._bm_change_lines(
+                            nid, "_nv", "reg%d_[%d]" % (c, idx), c,
+                            "      "):
+                        add(ln)
+                    add("      reg%d_[%d] = _nv;" % (c, idx))
+                else:
+                    add("    if (_nv != reg%d_[%d]) { reg%d_[%d] = _nv;"
+                        % (c, idx, c, idx))
                 for s in self._activation(m.reg_readers.get(nid, [])):
                     add("      " + s)
                 add("    } }")
@@ -1599,6 +1996,10 @@ class _Emitter:
             add("  if (_mw_%d) {" % v["id"])
             for s in self._activation(m.mem_read_groups.get(v["id"], [])):
                 add("    " + s)
+            if m.bitmiss:
+                for ln in self._bm_clear_lines(
+                        m.mem_read_groups.get(v["id"], [])):
+                    add("    " + ln)
             add("  }")
         for sid in m.side_sinks:
             si = m.side_index[sid]
@@ -1617,9 +2018,13 @@ class _Emitter:
         add("")
 
         add("void GsimModel::step() {")
+        if m.bitmiss:
+            add("  bm_begin_cycle();")
         add("  settle();")
         add("  commit();")
         add("  settle();")
+        if m.bitmiss:
+            add("  bm_end_cycle();")
         add("  cycle_++;")
         add("}")
         add("")
@@ -1668,6 +2073,19 @@ class _Emitter:
             add("  profile_groups_checked_ = 0;")
             add("  profile_groups_active_ = 0;")
             add("  profile_ops_evaluated_ = 0;")
+        if m.bitmiss:
+            add("  bm_cycles_ = 0;")
+            add("  bm_edge_misses_ = 0;")
+            add("  bm_edge_miss_ops_ = 0;")
+            add("  bm_skip_entries_ = 0;")
+            add("  bm_skip_ops_ = 0;")
+            add("  bm_field_miss_.fill(0);")
+            add("  bm_field_miss_ops_.fill(0);")
+            add("  bm_group_skip_entries_.fill(0);")
+            add("  bm_group_skip_ops_.fill(0);")
+            add("  bm_would_skip_.fill(0);")
+            add("  bm_pending_.fill(0);")
+            add("  bm_entered_.fill(0);")
         add("}")
         add("")
 
@@ -1697,6 +2115,13 @@ class _Emitter:
                 if width < 64:
                     add("  val &= 0x%XULL;" % _mask_lit(width))
                 add("  if (val != in_%s) {" % ic)
+                if m.bitmiss:
+                    nid = m.input_node_by_var.get(v["id"])
+                    if nid in m.bm_field_index:
+                        for ln in self._bm_change_lines(
+                                nid, "val", "in_%s" % ic, vc, "    ",
+                                func="bm_change_pending"):
+                            add(ln)
                 add("    in_%s = val;" % ic)
                 for s in self._activation(m.input_readers.get(v["id"], [])):
                     add("    " + s)
@@ -1714,6 +2139,13 @@ class _Emitter:
                     add("  for (int i = 0; i < %d; ++i) val.l[i] = v[i];" % vc)
                 add("  val = %s;" % self._mask("val", vc, width))
                 add("  if (val != in_%s) {" % ic)
+                if m.bitmiss:
+                    nid = m.input_node_by_var.get(v["id"])
+                    if nid in m.bm_field_index:
+                        for ln in self._bm_change_lines(
+                                nid, "val", "in_%s" % ic, vc, "    ",
+                                func="bm_change_pending"):
+                            add(ln)
                 add("    in_%s = val;" % ic)
                 for s in self._activation(m.input_readers.get(v["id"], [])):
                     add("    " + s)
@@ -1866,13 +2298,14 @@ class _Emitter:
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
-             settle_words=_WORDS_PER_FUNC):
+             settle_words=_WORDS_PER_FUNC, bitmiss=False):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
     model = _Model(eir, groups, profile=profile, inline=inline,
                    dirty_regs=dirty_regs, policy=policy,
-                   cse_max_ops=cse_max_ops, settle_words=settle_words)
+                   cse_max_ops=cse_max_ops, settle_words=settle_words,
+                   bitmiss=bitmiss)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -1885,6 +2318,7 @@ def main(argv=None):
     p.add_argument("--cap", type=int, default=35)
     p.add_argument("--out", required=True)
     p.add_argument("--profile", action="store_true")
+    p.add_argument("--profile-bitmiss", action="store_true")
     p.add_argument("--policy", default="cost")
     p.add_argument("--no-inline", action="store_true")
     p.add_argument("--dirty-regs", action="store_true")
@@ -1895,7 +2329,8 @@ def main(argv=None):
                      cap=args.cap, profile=args.profile,
                      inline=not args.no_inline, dirty_regs=args.dirty_regs,
                      policy=args.policy, cse_max_ops=args.cse_max_ops,
-                     settle_words=args.settle_chunk)
+                     settle_words=args.settle_chunk,
+                     bitmiss=args.profile_bitmiss)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 

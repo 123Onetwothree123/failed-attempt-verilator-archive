@@ -1,0 +1,297 @@
+{
+ "cycles": 1514230,
+ "a_ops_per_cycle": 20513.8,
+ "edge_misses": 416250739,
+ "edge_miss_ops": 119334479305,
+ "edge_miss_ops_per_cycle": 78808.68778521096,
+ "edge_miss_pct_a": 384.1740086439907,
+ "group_skip_entries": 185590,
+ "group_skip_ops": 45298504,
+ "group_skip_entries_per_cycle": 0.12256394339037002,
+ "group_skip_ops_per_cycle": 29.915207068939328,
+ "group_skip_pct_a": 0.1458296710942845,
+ "top_groups": [
+  {
+   "gid": 464,
+   "ops": 255,
+   "entries": 119495,
+   "skip_ops": 30471225,
+   "label": "cpu.LSU.IncomingWritePayload_2"
+  },
+  {
+   "gid": 497,
+   "ops": 213,
+   "entries": 46426,
+   "skip_ops": 9888738,
+   "label": "cpu.PLIC.wRegs_data"
+  },
+  {
+   "gid": 56,
+   "ops": 318,
+   "entries": 7405,
+   "skip_ops": 2354790,
+   "label": "cpu.LSU.DCache.casez_tmp_11"
+  },
+  {
+   "gid": 424,
+   "ops": 205,
+   "entries": 5960,
+   "skip_ops": 1221800,
+   "label": "cpu.BitsReg_1_ALUCtrl"
+  },
+  {
+   "gid": 55,
+   "ops": 300,
+   "entries": 2361,
+   "skip_ops": 708300,
+   "label": "cpu.LSU.DCache.storeCacheable"
+  },
+  {
+   "gid": 426,
+   "ops": 270,
+   "entries": 854,
+   "skip_ops": 230580,
+   "label": "cpu.idu.FPDecoderModule.opMode"
+  },
+  {
+   "gid": 98,
+   "ops": 298,
+   "entries": 430,
+   "skip_ops": 128140,
+   "label": "cpu.GPR.io_ReadDATA1"
+  },
+  {
+   "gid": 517,
+   "ops": 94,
+   "entries": 1205,
+   "skip_ops": 113270,
+   "label": "ram.UART.rxQueue_6"
+  },
+  {
+   "gid": 429,
+   "ops": 117,
+   "entries": 368,
+   "skip_ops": 43056,
+   "label": "cpu.BitsReg_1_BranchA"
+  },
+  {
+   "gid": 57,
+   "ops": 249,
+   "entries": 170,
+   "skip_ops": 42330,
+   "label": "cpu.LSU.DCache._GEN_9"
+  },
+  {
+   "gid": 19,
+   "ops": 310,
+   "entries": 116,
+   "skip_ops": 35960,
+   "label": "cpu.xbar.StreamW_1"
+  },
+  {
+   "gid": 430,
+   "ops": 53,
+   "entries": 675,
+   "skip_ops": 35775,
+   "label": "cpu.BitsReg_1_Rs1Data"
+  },
+  {
+   "gid": 418,
+   "ops": 300,
+   "entries": 2,
+   "skip_ops": 600,
+   "label": "cpu.exu.MDUUnit.mulUnit.core._nextProduct_compressor_1323_IO_Out_0"
+  },
+  {
+   "gid": 500,
+   "ops": 288,
+   "entries": 2,
+   "skip_ops": 576,
+   "label": "cpu.arbiter._GEN_39"
+  },
+  {
+   "gid": 421,
+   "ops": 286,
+   "entries": 2,
+   "skip_ops": 572,
+   "label": "debug_arch_pc"
+  },
+  {
+   "gid": 505,
+   "ops": 286,
+   "entries": 2,
+   "skip_ops": 572,
+   "label": "cpu.exu.CSRUnit.pmuOpt.events_10"
+  },
+  {
+   "gid": 495,
+   "ops": 170,
+   "entries": 2,
+   "skip_ops": 340,
+   "label": "cpu.PLIC.bRegs_response"
+  },
+  {
+   "gid": 59,
+   "ops": 318,
+   "entries": 1,
+   "skip_ops": 318,
+   "label": "cpu.LSU.DCache._GEN_435"
+  },
+  {
+   "gid": 9,
+   "ops": 317,
+   "entries": 1,
+   "skip_ops": 317,
+   "label": "cpu.exu.CSRUnit._csrAddressDecoder_io_valid"
+  },
+  {
+   "gid": 14,
+   "ops": 316,
+   "entries": 1,
+   "skip_ops": 316,
+   "label": "cpu.xbar.rBufferAvailable"
+  }
+ ],
+ "top_fields": [
+  {
+   "nid": 2361,
+   "width": 64,
+   "misses": 9559427,
+   "miss_ops": 2462092102,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_5"
+  },
+  {
+   "nid": 2359,
+   "width": 64,
+   "misses": 9559247,
+   "miss_ops": 2442016946,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_3"
+  },
+  {
+   "nid": 2341,
+   "width": 64,
+   "misses": 9039612,
+   "miss_ops": 2746904256,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_31"
+  },
+  {
+   "nid": 2360,
+   "width": 64,
+   "misses": 9005129,
+   "miss_ops": 2309493244,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_4"
+  },
+  {
+   "nid": 2403,
+   "width": 64,
+   "misses": 8272590,
+   "miss_ops": 2356520460,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_14"
+  },
+  {
+   "nid": 2416,
+   "width": 64,
+   "misses": 8041582,
+   "miss_ops": 2297940520,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_16"
+  },
+  {
+   "nid": 2332,
+   "width": 64,
+   "misses": 7925467,
+   "miss_ops": 2033224110,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_1"
+  },
+  {
+   "nid": 2402,
+   "width": 64,
+   "misses": 7863431,
+   "miss_ops": 2254060632,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_13"
+  },
+  {
+   "nid": 2373,
+   "width": 64,
+   "misses": 7319481,
+   "miss_ops": 2007371138,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_6"
+  },
+  {
+   "nid": 2333,
+   "width": 64,
+   "misses": 7220507,
+   "miss_ops": 1856431054,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_2"
+  },
+  {
+   "nid": 2374,
+   "width": 64,
+   "misses": 6985897,
+   "miss_ops": 1911100696,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_7"
+  },
+  {
+   "nid": 2401,
+   "width": 64,
+   "misses": 6846924,
+   "miss_ops": 1973957444,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_12"
+  },
+  {
+   "nid": 2417,
+   "width": 64,
+   "misses": 6797920,
+   "miss_ops": 1930668516,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_17"
+  },
+  {
+   "nid": 2388,
+   "width": 64,
+   "misses": 6738058,
+   "miss_ops": 1905797538,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_10"
+  },
+  {
+   "nid": 2344,
+   "width": 64,
+   "misses": 6723545,
+   "miss_ops": 2055333935,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_33"
+  },
+  {
+   "nid": 2343,
+   "width": 64,
+   "misses": 6721553,
+   "miss_ops": 2054507030,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_32"
+  },
+  {
+   "nid": 2336,
+   "width": 64,
+   "misses": 6677066,
+   "miss_ops": 1964114916,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_27"
+  },
+  {
+   "nid": 2340,
+   "width": 64,
+   "misses": 6671124,
+   "miss_ops": 2019337980,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_30"
+  },
+  {
+   "nid": 2415,
+   "width": 64,
+   "misses": 6654712,
+   "miss_ops": 1925925670,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_15"
+  },
+  {
+   "nid": 2337,
+   "width": 64,
+   "misses": 6643934,
+   "miss_ops": 1963937668,
+   "name": "cpu.exu.MDUUnit.mulUnit.core.initialRowsAndCorrections_1_28"
+  }
+ ]
+}

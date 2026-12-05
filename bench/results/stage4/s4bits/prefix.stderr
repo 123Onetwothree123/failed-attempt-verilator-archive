@@ -1,0 +1,2 @@
+GSIM_PROTO timeout cycles=200000
+GSIM_BITMISS cycles=203827 edge_misses=42147475 edge_miss_ops=12031358906 skip_entries=25657 skip_ops=6104704
