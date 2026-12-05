@@ -152,13 +152,47 @@ were not reached.
 
 
 
-## Stop verdict
+## Stop verdict (final)
 
-T=2 poll is **0.36x**, T=2 bitmap **0.335x**, and the best of any T=2 owner map
-is the nearly-unsplit skew map at **0.777x**, all far below the 1.05x stop
-threshold. Per the milestone rule M2 stops: no T=4, no T=8, no PGO, no parallel
-commit, no TSan. The T=4 barrier budget reference is 215 ns (M1, `3,4,5,8`),
-unused here.
+Best T=2 is the nearly-unsplit skew map (794 groups in slice 0, one in slice 1,
+26 cross fields): **5.024 s median** (5.024 / 5.041 / 4.996), **0.777x** against
+T=1 clang 3.9015 s. K=64 atomic poll is 10.871 s (0.359x); K=64 bitmap defer is
+11.640 s (0.335x). Every T=2 point is slower than T=1, so the T=1 model is the
+release.
+
+Decomposition: barrier is 477 ns/call at 3.17 calls/cycle, about 1.5 s over the
+full image (40% of the prefix wall); cross-slice field cache-line traffic adds
+the rest. Removing the inbox RMWs with the 795-bit bitmap makes the wall worse
+(11.64 s), and making every cross field plain saves only 9.6% (9.825 s vs
+10.871 s). The model is communication/synchronization-bound; the available
+parallel granularity in this EIR group partition is too coarse to amortize the
+cross-core cost. T=4 and T=8 were not built (stop rule); G1 is covered only for
+T=1 and T=2.
+
+If this line is ever resumed, the only plausible direction is a different
+execution model: Verilator-style coarser mtasks, replicating hot groups per
+thread, or a redesigned grouping/code generator. It is not a small change to
+the current EIR pass structure and was not attempted.
+
+## Final artifacts
+
+| item | path |
+|---|---|
+| T=1 model (P7, `da14bec0...`) | `out/mt/model_t1_final/` |
+| T=1 clang/gcc binaries | `out/mt/npc_t1_clang`, `out/mt/npc_t1_gcc` |
+| T=2 skew owner map | `bench/mt/owner_map_t2_skew.json` |
+| T=2 skew model / clang binary | `out/mt/model_t2_skew/`, `out/mt/npc_t2_skew_clang` |
+| T=2 K=64 poll model / binary | `out/mt/model_t2_k64_poll/`, `out/mt/npc_t2_k64_poll_clang` |
+| T=2 K=64 bitmap model / binary | `out/mt/model_t2_k64_bitmap/`, `out/mt/npc_t2_k64_bitmap_clang` |
+| T=2 Pareto tail50 / contiguous | `out/mt/model_t2_tail50/`, `out/mt/model_t2_cont/` |
+| barrier / plain diagnostics | `out/mt/npc_t2_barrier_stat`, `out/mt/npc_t2_plain_clang` |
+| build script | `bench/mt/build_mt.py` |
+
+`out/` is gitignored; the owner maps, generator, build script and STATUS are
+tracked. Rebuild any point with `build_mt.py --threads N --partition FILE`
+(the script runs under `build.lock`, uses `-latomic`, and checks the T=1 sha).
+
+Final branch `m2-mt`, HEAD is the commit containing this STATUS.
 
 ## Reproduction
 
@@ -169,26 +203,36 @@ python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
   --activation=maskor --lazy-pre --commit-changed --out /tmp/p7_t1
 sha256sum /tmp/p7_t1/model.cpp   # da14bec0...
 
-# T=2 poll
+# T=2 best point: skew owner map
 python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
   --groups out/eir/npc.groups.g192.json --cap 192 --dirty-regs \
   --activation=maskor --lazy-pre --commit-changed --threads 2 \
-  --mt-absorb poll --partition auto --out /tmp/p7_t2_poll
-clang++ -O3 -std=c++17 -pthread -latomic -I /tmp/p7_t2_poll \
-  /tmp/p7_t2_poll/model.cpp bench/npc_main.cpp -o /tmp/p7_t2_poll_clang
+  --mt-absorb poll --partition bench/mt/owner_map_t2_skew.json \
+  --out out/mt/model_t2_skew
+clang++ -O3 -std=c++17 -pthread -latomic -I out/mt/model_t2_skew \
+  out/mt/model_t2_skew/model.cpp bench/npc_main.cpp \
+  -o out/mt/npc_t2_skew_clang
 flock /home/abc/gsim-probe/bench.lock -c \
   "taskset -c 3,4 /home/abc/.local/bin/time -f '%e %U' \
-   /tmp/p7_t2_poll_clang \
+   out/mt/npc_t2_skew_clang \
    /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin \
    --uart-out /tmp/t2.uart"
 sha256sum /tmp/t2.uart   # 0a299bbf...
+
+# T=2 K=64 poll / bitmap
+python3 -m gen.eir.codegen ... --threads 2 --mt-absorb poll \
+  --partition auto --out out/mt/model_t2_k64_poll
+python3 -m gen.eir.codegen ... --threads 2 --mt-absorb bitmap \
+  --partition auto --out out/mt/model_t2_k64_bitmap
 
 # All T and both compilers (T=1 sha is checked)
 python3 bench/mt/build_mt.py --threads 1 2 4 8
 ```
 
-Binaries: `/tmp/p7_npc_t2_poll_clang`, `/tmp/p7_npc_t2_def_clang`;
-models `/tmp/p7_t2_poll`, `/tmp/p7_t2_def`, `/tmp/p7_t1`.
+Tracked owner maps: `bench/mt/owner_map_t2_skew.json`,
+`owner_map_t2_tail50.json`, `owner_map_t2_cont.json`; K=64 is in
+`bench/mt/partitions.json`. Diagnostics binaries and all model dirs are under
+`out/mt/` (gitignored, reproducible from the commands above).
 
 ## Handoff
 
