@@ -1,0 +1,160 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "baseline": {
+    "tag": "r0-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 4.612913392003975,
+    "cpu_s": 4.610532,
+    "ratio": 1.0005165113275376,
+    "rss_kib": 136072,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r0-candidate-a0",
+    "binary": "out/p6/D5/clang-o3/npc",
+    "wall_s": 4.662428488001751,
+    "cpu_s": 4.661984,
+    "ratio": 1.000095343098936,
+    "rss_kib": 136116,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "baseline": {
+    "tag": "r1-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 4.6369689510029275,
+    "cpu_s": 4.636362,
+    "ratio": 1.0001309110468353,
+    "rss_kib": 136100,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r1-candidate-a0",
+    "binary": "out/p6/D5/clang-o3/npc",
+    "wall_s": 4.648838690998673,
+    "cpu_s": 4.648131,
+    "ratio": 1.0001522528084241,
+    "rss_kib": 136108,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "baseline": {
+    "tag": "r2-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 4.567001135997998,
+    "cpu_s": 4.5663849999999995,
+    "ratio": 1.000134928613772,
+    "rss_kib": 136108,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r2-candidate-a0",
+    "binary": "out/p6/D5/clang-o3/npc",
+    "wall_s": 4.597209293999185,
+    "cpu_s": 4.596705,
+    "ratio": 1.0001097077143704,
+    "rss_kib": 136108,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 3,
+   "baseline": {
+    "tag": "r3-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 4.572277033999853,
+    "cpu_s": 4.571706,
+    "ratio": 1.0001249061072286,
+    "rss_kib": 136108,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r3-candidate-a0",
+    "binary": "out/p6/D5/clang-o3/npc",
+    "wall_s": 4.646226946999377,
+    "cpu_s": 4.643833,
+    "ratio": 1.0005155110012305,
+    "rss_kib": 136108,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 4,
+   "baseline": {
+    "tag": "r4-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 4.57487907900213,
+    "cpu_s": 4.574338,
+    "ratio": 1.0001182857502289,
+    "rss_kib": 136108,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r4-candidate-a0",
+    "binary": "out/p6/D5/clang-o3/npc",
+    "wall_s": 4.659637090997421,
+    "cpu_s": 4.658774,
+    "ratio": 1.0001852614008366,
+    "rss_kib": 136108,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "10",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "baseline": {
+  "median_s": 4.57487907900213,
+  "min_s": 4.567001135997998,
+  "max_s": 4.6369689510029275,
+  "rss_kib": 136108,
+  "all_ok": true,
+  "isolated": true
+ },
+ "candidate": {
+  "median_s": 4.648838690998673,
+  "min_s": 4.597209293999185,
+  "max_s": 4.662428488001751,
+  "rss_kib": 136116,
+  "all_ok": true,
+  "isolated": true
+ },
+ "speedup_median": 0.9893799773819163,
+ "gain_pct": -1.6166462701933246,
+ "status": "PASS"
+}
