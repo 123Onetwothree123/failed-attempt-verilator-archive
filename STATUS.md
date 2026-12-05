@@ -1,76 +1,58 @@
-# M1 status
+# P6 status: compiler wins, codegen/layout/storage negative
 
-Branch: `m1-design`. Worktree: `/home/abc/gsim-sv-proto-m1`.
-Base `47c82eb`; merged `origin/master` `7970ffd` (Stage 4b maskor + g192).
-Branch HEAD is the last commit (see `git log --oneline -1`), pushed to
-`origin/m1-design`. Current design and measurements: `MT-DESIGN.md` section 0;
-sections 1-13 are the historical g320 study.
+Date: 2026-12-06. Branch `p6`, worktree `/home/abc/gsim-sv-proto-p6`.
+Base `7970ffd` (Stage 4b: maskor default, g192 default). Full details and
+reproduction commands: `P6-REPORT.md`.
 
-## Delivered
+## Result
 
-| item | path | state |
-|---|---|---|
-| current design (maskor + g192) | `MT-DESIGN.md` section 0 | complete |
-| T=4 owner map (K=64, 795 entries) | `bench/results/mt/owner_map_t4_k64.{json,txt}`, `bench/mt/partitions.json` | **published** |
-| partition replay + wall model | `bench/mt/sim_partition.py` | g192, block-cyclic K=8..64, commit c1/c4 |
-| profile instrumentation | `gen/eir/codegen.py --profile-mt` | maskor `_t` path verified |
-| maskor vs branch semantics | `bench/mt/compare_traces.py` | PASS, identical count traces |
-| trace parser / DAG / fields | `bench/mt/{trace_active,dag,partition_fields}.py` | g192 outputs `*_g192*` |
-| Verilator MT baseline | `bench/mt/verilator_mt.sh` | T=4 7.01 s (corrected), golden |
-| barrier | `bench/mt/barrier_bench.cpp` | T=4 215.2 ns measured |
-| raw traces / models | `out/mt/*g192*` | ~1.5 GB, gitignored |
-| summaries / CSVs / logs | `bench/results/mt/` | committed |
+Plain **clang 23 `-O3`** is the only kept lever: **4.583 s**, **2.787x
+Verilator**, **0.625x GSIM**, +9.49% over GCC `-O3` on the primary image and
++9.44% on `microbench_variant_test4x`. `.text` 1,040,743 B (-28.6%), compile
+CPU 13.9 s (-3.6x), RSS 136,108 KiB.
 
-## Core numbers (g192 + maskor)
+Separately, **GCC PGO** (200k-cycle workload-specific training) reaches
+**4.460 s / 2.885x Verilator / 0.649x GSIM**, +12.7% over GCC plain and
++3.60% over clang plain (+3.65% on the variant image).
 
-| quantity | value | source |
+All P6-B..F codegen, layout and storage items are NO-GO:
+
+| item | measured | status |
 |---|---:|---|
-| T=1 baseline | **5.019 s** same-day (Stage 4b gate 5.024) | `t1_g192.run.csv` |
-| groups / activity words | 795 / 100 | `dag_g192.json` |
-| levels / max width / components | 91 / 26 / 2 (794+1) | same |
-| value edges / max fanout / fanin | 4,356 / 161 (g198) / 36 (g656) | same |
-| profile ops/cycle / active groups | 21,494 / 136.2 | `trace_summary_g192_full.json` |
-| cross-group activations/cycle | 271.3 | same |
-| settle passes | 1 pass 100%, 0 leftover, 0 reverse | same |
-| cross-group (field, consumer) pairs | 14,593 | `dag_g192.json` |
-| maskor vs branch count trace | identical | `compare_traces.py` |
-| barrier T=4 dedicated | 215.2 ns (spin+yield) | `barrier_t4_summary.csv` |
-| Verilator T=4 | 7.01 s (1.80x vs 12.60) | `verilator/t4.run.csv` |
-| **block-cyclic K=64 T=4** | **raw 3.44 s, 1.46x; pre 2.95 s, 1.70x** | `partition_sim.json` |
-| commit4 pre-elided T=4 | 2.53 s, 1.98x | same |
-| K=64 T=2 / T=8 (pre) | 3.08 s (1.63x) / 3.33 s (1.51x) | same |
-| cross fields K=64 T=4 | 3,835 (3,808 <=64, 25 class-1, 2 wide) | `partition_fields_g192.json` |
+| BOLT | tools not installed | skipped |
+| field-width compaction | -3.60% (g320), -21.49% (g192) | revert |
+| huge pages (`MADV_HUGEPAGE`) on mem vectors | -0.97% / -1.19% | revert |
+| state THP on heap arena | +1.29% vs heap, -0.26% vs stack | revert |
+| state THP on stack object | -1.62% | revert |
+| chunk prefetch | -0.30% | revert |
+| hot sections (`hot` on settle) | -0.18% | revert |
+| group order, hot first | -0.95% | revert |
+| group order, cold first | -0.90% | revert |
+| explicit SIMD / no-vector ablation | <=0.46% headroom | no change |
+| clang PGO | +0.24% | revert |
+| clang `-march=native` | +1.00% (3r), +0.84% (5r) | below gate, host-specific |
+| `-fno-pie/-fno-stack-protector/-fno-plt` | -0.39% to +0.83% | revert |
+| `-fno-exceptions -fno-rtti [-fno-unwind-tables]` | +0.01% / +0.09% | revert |
 
-## Verdict
+## Correctness
 
-The g192 scan selects **block-cyclic K=64, run r -> slice r%4** (64 runs of
-12-13 groups, slice counts 199/199/199/198, owner SHA
-`ddfdb34a...`). With the measured 215 ns T=4 barrier and a serial commit,
-T=4 is 3.44 s raw (1.46x vs 5.024 s) or 2.95 s with the empty pre settle
-elided (1.70x); a 4-thread commit gives 2.53 s pre-elided (1.98x). G2
-(3.4 s) is met with the pre-elision or parallel commit; the raw serial point
-misses by 1.3%. G3 is met against Verilator T=4 7.01 s.
+Every measured binary: full-image UART sha `0a299bbf...`, `HIT GOOD TRAP`,
+1,510,403 cycles, 415,168 instructions; 200k prefix sha `1d40202d...`.
+No isolated trial had `wall/user >= 1.15` in the reported rounds.
 
-**M2 should use the owner array** (`bench/mt/partitions.json` or
-`owner_map_t4_k64.json`), not a K number: M2's `--partition blockcyclic`
-interprets its argument as run length, while M1's K is the number of runs.
+## Gate
 
-## Caveats
+- Per-item >=1%: clang and GCC PGO pass; everything else fails.
+- Plain cumulative >=3%: **PASS, +9.49%** (clang `-O3`).
+- Best plain portable: `clang++ -O3 -std=c++17`.
+- Best PGO: `g++ -O3 -std=c++17` + 200k-cycle GCC profile.
+- Time box: within 3 days.
 
-- `OP_NS=0.1322`, `PRE_NS=111`, `COMMIT_NS=366` are calibrated to the 5.024 s
-  target; the same-day core-3 T=1 run is **5.019 s** (wall/user 1.013), so the
-  fit is exact within 0.1%.
-- The wall model does not charge cross-slice cache-line traffic. K=64 has
-  3,835 cross fields (vs 1,950 contiguous) and 174.8 cross activations/phase;
-  a 5 ns/edge marginal cost adds ~1.3 s over the image and would erase the G2
-  margin. Prototype one real edge before M2 commits.
-- T=8 needs eight dedicated cores and is extrapolated; T=4 is the best thread
-  count. T=2/T=8 also select K=64 but are slower.
-- The g320 sections in `MT-DESIGN.md` are historical; do not use their
-  numbers for M2.
+## Artifacts
 
-## Commands
-
-See `MT-DESIGN.md` section 13 and section 0. Builds under
-`flock /home/abc/gsim-probe/build.lock`, timing under
-`flock /home/abc/gsim-probe/bench.lock`; analysis on core 9.
+- `P6-PROGRAM.md`, `P6-REPORT.md`, this file.
+- `bench/p6_build.py` (plain/PGO build wrapper, build lock, metrics).
+- `bench/p6_ab.py` (whole-trial bench lock, core pin, golden check, RSS).
+- `bench/p6-negative-options.patch` (default-off codegen experiments used
+  for P6-C/D/E/F; final tree is unchanged from `7970ffd` codegen).
+- Raw rounds: `bench/results/p6/` (`ab.json` per comparison).
