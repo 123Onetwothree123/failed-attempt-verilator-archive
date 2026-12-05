@@ -655,6 +655,48 @@ def _up_to_date(binary: Path, inputs: list[Path]) -> bool:
     return all(path.is_file() and path.stat().st_mtime <= stamp for path in inputs)
 
 
+def _stamp_path(model_dir: Path) -> Path:
+    return model_dir / ".stage1_build.json"
+
+
+def _write_stamp(model_dir: Path, ir_sha256: str, cap: int, profile: bool) -> None:
+    _stamp_path(model_dir).write_text(
+        json.dumps(
+            {
+                "schema": SCHEMA,
+                "ir_sha256": ir_sha256,
+                "cap": cap,
+                "profile": profile,
+            },
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+
+
+def _stamp_matches(
+    model_dir: Path, ir_sha256: str, cap: int, profile: bool
+) -> bool:
+    if not (model_dir / "model.cpp").is_file():
+        return False
+    if not (model_dir / "model.h").is_file():
+        return False
+    path = _stamp_path(model_dir)
+    if not path.is_file():
+        return False
+    try:
+        stamp = load_json(path)
+    except (OSError, ValueError):
+        return False
+    return (
+        stamp.get("schema") == SCHEMA
+        and stamp.get("ir_sha256") == ir_sha256
+        and stamp.get("cap") == cap
+        and stamp.get("profile") is profile
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     if argv is None:
         argv = sys.argv[1:]
@@ -769,11 +811,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         doc["ir"].update(ir_metrics(workspace, ir_path, args.cap))
 
-        if not (
-            args.reuse_model
-            and (model_dir / "model.cpp").is_file()
-            and (model_dir / "model.h").is_file()
-        ):
+        ir_sha = doc["ir"]["sha256"]
+        model_reused = args.reuse_model and _stamp_matches(
+            model_dir, ir_sha, args.cap, False
+        )
+        if not model_reused:
             doc["steps"]["codegen"] = _codegen(
                 workspace,
                 ir_path,
@@ -784,17 +826,16 @@ def main(argv: list[str] | None = None) -> int:
                 out_dir / "logs" / "codegen.log",
                 args.timeout,
             )
-        if not (
-            args.reuse_model
-            and _up_to_date(
-                binary,
-                [
-                    model_dir / "model.cpp",
-                    model_dir / "model.h",
-                    workspace / "bench" / "npc_main.cpp",
-                ],
-            )
-        ):
+            _write_stamp(model_dir, ir_sha, args.cap, False)
+        binary_reused = model_reused and _up_to_date(
+            binary,
+            [
+                model_dir / "model.cpp",
+                model_dir / "model.h",
+                workspace / "bench" / "npc_main.cpp",
+            ],
+        )
+        if not binary_reused:
             doc["steps"]["compile"] = _compile(
                 workspace,
                 model_dir,
@@ -936,17 +977,10 @@ def main(argv: list[str] | None = None) -> int:
                 for index, run in enumerate(candidate.get("runs") or []):
                     checks.extend(check_record(f"ab.{name}.run{index + 1}", run))
 
-        if not (
-            args.reuse_model
-            and _up_to_date(
-                profile_binary,
-                [
-                    profile_model_dir / "model.cpp",
-                    profile_model_dir / "model.h",
-                    workspace / "bench" / "npc_main.cpp",
-                ],
-            )
-        ):
+        profile_model_reused = args.reuse_model and _stamp_matches(
+            profile_model_dir, ir_sha, args.cap, True
+        )
+        if not profile_model_reused:
             doc["steps"]["profile_codegen"] = _codegen(
                 workspace,
                 ir_path,
@@ -957,6 +991,16 @@ def main(argv: list[str] | None = None) -> int:
                 out_dir / "logs" / "profile_codegen.log",
                 args.timeout,
             )
+            _write_stamp(profile_model_dir, ir_sha, args.cap, True)
+        profile_binary_reused = profile_model_reused and _up_to_date(
+            profile_binary,
+            [
+                profile_model_dir / "model.cpp",
+                profile_model_dir / "model.h",
+                workspace / "bench" / "npc_main.cpp",
+            ],
+        )
+        if not profile_binary_reused:
             doc["steps"]["profile_compile"] = _compile(
                 workspace,
                 profile_model_dir,

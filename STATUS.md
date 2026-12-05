@@ -97,7 +97,8 @@ python3 /home/abc/gsim-sv-proto-n4/bench/stage1.py \
 ```
 
 Reuse an existing build in the same `--out` directory (`--reuse-model` skips
-codegen/compile when model and binary are up to date):
+codegen/compile when model and binary are up to date; the reuse stamp records
+the IR sha256, cap and profile mode, so a different IR or cap rebuilds):
 
 ```
 python3 bench/stage1.py --ir out/opt/npc.ir.json --out out/stage1/n1 \
