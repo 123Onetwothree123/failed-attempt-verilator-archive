@@ -61,3 +61,168 @@ drwxr-xr-x 2 abc abc 4096 Dec  5 14:39 fixtures
 Mem:              23           7          14           5           6          15
 Swap:              6           0           5
 > general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g2 && git ls-files && echo "---" && cat .git
+PROGRAM.md
+docs/IR.md
+ir/tmp/json.log
+ir/tmp/jsonflat.log
+ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json
+ir/tmp/obj/Vriscv32e_npc_SimTop.tree.meta.json
+ir/tmp/objflat/Vriscv32e_npc_SimTop.tree.json
+ir/tmp/objflat/Vriscv32e_npc_SimTop.tree.meta.json
+tests/fixtures/simple.ir.json
+---
+gitdir: /home/abc/gsim-sv-proto/.git/worktrees/gsim-sv-proto-g2
+> general · deepseek-v4-pro
+[0m$ [0mcat /home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp 2>/dev/null | head -120
+<tool-repair>
+There is no "bash" tool, so this ran as "shell". Call "shell" next time.
+</tool-repair>
+[0m$ [0mls /home/abc/gsim-sv-proto-g1/out/ 2>/dev/null; echo "---g1 tree---"; ls /home/abc/gsim-sv-proto-g1 2>/dev/null; echo "---g1 ir---"; find /home/abc/gsim-sv-proto-g1 -name '*.ir.json' 2>/dev/null
+<tool-repair>
+There is no "bash" tool, so this ran as "shell". Call "shell" next time.
+</tool-repair>
+> general · deepseek-v4-pro
+[0m$ [0msed -n '120,320p' /home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp
+pending.push_back(buffer[index]);
+    }
+  }
+}
+
+}  // namespace
+
+int main(int argc, char **argv) {
+  if (argc < 2) {
+    std::fprintf(stderr,
+                 "用法: %s <image.bin> [max-cycles]\n"
+                 "      max-cycles 省略时一直运行到 halt/poweroff\n",
+                 argv[0]);
+    return 2;
+  }
+  std::uint64_t maxCycles = DefaultMaxCycles;
+  if (argc >= 3) {
+    maxCycles = std::strtoull(argv[2], nullptr, 0);
+  }
+  const std::vector<std::uint8_t> image = ReadImage(argv[1]);
+  if (const auto error{npc::image::ValidateImage(image.size(), ImageLayout())};
+      !error.empty()) {
+    std::fprintf(stderr, "镜像加载失败：%s\n", error.c_str());
+    return 2;
+  }
+
+  Sriscv32e_npc_SimTop *dut = new Sriscv32e_npc_SimTop();
+  dut->set_clock(0);
+  dut->set_reset(1);
+  dut->set_ram_init_valid(0);
+  dut->set_ram_init_index(0);
+  dut->set_ram_init_data(0);
+  dut->set_uart_rx_valid(0);
+  dut->set_uart_rx_data(0);
+  // GSIM 的 UART 字符由本 harness 从 uart_tx_valid 打印到 stdout；
+  // 关闭 RTL 内 printf(stderr)，否则同一字符会输出两份。
+  dut->set_uart_print_enable(0);
+  dut->set_debug_gpr_raddr(GprA0Index);
+
+  if (const auto error{LoadImage(*dut, image)}; !error.empty()) {
+    std::fprintf(stderr, "镜像加载失败：%s\n", error.c_str());
+    delete dut;
+    return 2;
+  }
+  Step(*dut, npc::sim::ResetCycles);
+  dut->set_reset(0);
+
+  // 可选 PC 采样：NPC_PC_SAMPLE=<周期数> 时定期把当前架构 PC 打到
+  // stderr，便于在超长启动过程中判断 CPU 是否仍在推进或陷入中断活锁。
+  const char *pcSampleEnv = std::getenv("NPC_PC_SAMPLE");
+  const std::uint64_t pcSampleInterval =
+      pcSampleEnv ? std::strtoull(pcSampleEnv, nullptr, 0) : 0;
+  std::deque<std::uint8_t> uartPending;
+  std::uint64_t cycles = 0;
+  bool halted = false;
+  std::uint32_t haltCode = 1;
+  std::uint32_t haltPc = 0;
+  std::uint32_t haltPcHigh = 0;
+
+  while (cycles < maxCycles) {
+    PumpStdin(uartPending);
+    const bool uartValid =
+        !uartPending.empty() && dut->get_uart_rx_ready() != 0;
+    dut->set_uart_rx_valid(uartValid ? 1 : 0);
+    dut->set_uart_rx_data(uartValid ? uartPending.front() : 0);
+    dut->step();
+    ++cycles;
+    if (uartValid) {
+      uartPending.pop_front();
+    }
+    if (dut->get_uart_tx_valid() != 0) {
+      std::putchar(dut->get_uart_tx_data());
+      std::fflush(stdout);
+    }
+    if (pcSampleInterval != 0 && (cycles % pcSampleInterval) == 0) {
+      const std::uint64_t pc =
+          (static_cast<std::uint64_t>(dut->get_debug_arch_pc_hi()) << 32) |
+          dut->get_debug_arch_pc();
+      std::fprintf(stderr, "[pc-sample] cycle=%llu pc=0x%016llx\n",
+                   static_cast<unsigned long long>(cycles),
+                   static_cast<unsigned long long>(pc));
+    }
+    // trap_valid是custom halt提交后一拍的脉冲；a0此时已经是最终值
+    if (dut->get_trap_valid() != 0) {
+      haltPc = dut->get_trap_pc();
+      haltPcHigh = dut->get_trap_pc_hi();
+      haltCode = dut->get_debug_gpr_rdata();
+      halted = true;
+      break;
+    }
+  }
+
+  if (!halted) {
+    std::fprintf(stderr, "仿真超时：%llu 周期内未收到 halt\n",
+                 static_cast<unsigned long long>(maxCycles));
+    delete dut;
+    return 1;
+  }
+
+  if (haltCode == 0) {
+    if (haltPcHigh != 0) {
+      std::printf("HIT GOOD TRAP at pc = 0x%08x%08x, cycles = %llu\n",
+                  haltPcHigh, haltPc,
+                  static_cast<unsigned long long>(cycles));
+    } else {
+      std::printf("HIT GOOD TRAP at pc = 0x%08x, cycles = %llu\n", haltPc,
+                  static_cast<unsigned long long>(cycles));
+    }
+    delete dut;
+    return 0;
+  }
+
+  if (haltPcHigh != 0) {
+    std::printf("HIT BAD TRAP at pc = 0x%08x%08x, code = %u, cycles = %llu\n",
+                haltPcHigh, haltPc, haltCode,
+                static_cast<unsigned long long>(cycles));
+  } else {
+    std::printf("HIT BAD TRAP at pc = 0x%08x, code = %u, cycles = %llu\n",
+                haltPc, haltCode, static_cast<unsigned long long>(cycles));
+  }
+  std::fflush(stdout);
+  std::fprintf(stderr, "last trap cause = 0x%08x, tval = 0x%08x\n",
+               dut->get_debug_trap_cause(), dut->get_debug_trap_tval());
+  delete dut;
+  return 1;
+}
+[0m$ [0mecho "=== G1 ir dir ==="; find /home/abc/gsim-sv-proto-g1/ir -type f | head -50; echo "=== G1 docs ==="; ls -la /home/abc/gsim-sv-proto-g1/docs; echo "=== G1 tests ==="; find /home/abc/gsim-sv-proto-g1/tests -type f | head -50
+=== G1 ir dir ===
+/home/abc/gsim-sv-proto-g1/ir/tmp/obj/Vriscv32e_npc_SimTop.tree.meta.json
+/home/abc/gsim-sv-proto-g1/ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json
+/home/abc/gsim-sv-proto-g1/ir/tmp/objflat/Vriscv32e_npc_SimTop.tree.meta.json
+/home/abc/gsim-sv-proto-g1/ir/tmp/objflat/Vriscv32e_npc_SimTop.tree.json
+/home/abc/gsim-sv-proto-g1/ir/tmp/json.log
+/home/abc/gsim-sv-proto-g1/ir/tmp/jsonflat.log
+=== G1 docs ===
+total 16
+drwxr-xr-x 2 abc abc 4096 Dec  5 14:39 .
+drwxr-xr-x 5 abc abc 4096 Dec  5 14:39 ..
+-rw-r--r-- 1 abc abc 7870 Dec  5 14:39 IR.md
+=== G1 tests ===
+/home/abc/gsim-sv-proto-g1/tests/fixtures/simple.ir.json
+> general · deepseek-v4-pro

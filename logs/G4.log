@@ -18,3 +18,823 @@ drwxrwxrwx 85 abc abc 12288 Dec  5 14:39 ..
 drwxr-xr-x  2 abc abc  4096 Dec  5 14:39 docs
 drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 ir
 drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 tests
+> general · deepseek-v4.1-flash
+Let me read the remaining mandatory references and inspect the repo contents.
+[0m→ [0mRead /tmp/opencode/gsim.txt [90m[limit=120][0m
+[0m$ [0mcd /home/abc/gsim-sv-proto-g4 && find . -type f -not -path './.git/*' | sort && echo "---FIXTURE---" && cat tests/fixtures/simple.ir.json 2>/dev/null | head -100 && echo "---PROTO TESTS---" && ls -R /home/abc/gsim-sv-proto/tests 2>/dev/null | head -50
+./.git
+./PROGRAM.md
+./docs/IR.md
+./ir/tmp/json.log
+./ir/tmp/jsonflat.log
+./ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json
+./ir/tmp/obj/Vriscv32e_npc_SimTop.tree.meta.json
+./ir/tmp/objflat/Vriscv32e_npc_SimTop.tree.json
+./ir/tmp/objflat/Vriscv32e_npc_SimTop.tree.meta.json
+./tests/fixtures/simple.ir.json
+---FIXTURE---
+{
+  "format": "gsim-sv-ir",
+  "version": 1,
+  "design": "top",
+  "clock": "clock",
+  "reset": "reset",
+  "reset_active_high": true,
+  "vars": [
+    {"id": 0, "name": "clock", "width": 1, "signed": false, "kind": "input", "top": true, "direction": "input"},
+    {"id": 1, "name": "reset", "width": 1, "signed": false, "kind": "input", "top": true, "direction": "input"},
+    {"id": 2, "name": "a", "width": 8, "signed": false, "kind": "input", "top": true, "direction": "input"},
+    {"id": 3, "name": "b", "width": 8, "signed": false, "kind": "input", "top": true, "direction": "input"},
+    {"id": 4, "name": "y", "width": 8, "signed": false, "kind": "output", "top": true, "direction": "output"},
+    {"id": 5, "name": "q", "width": 8, "signed": false, "kind": "reg", "top": true, "direction": "output", "init": "0", "reset": {"signal": 1, "value": "0", "active_high": true}},
+    {"id": 6, "name": "s", "width": 8, "signed": false, "kind": "wire", "top": false}
+  ],
+  "ops": [
+    {"id": 0, "op": "var", "width": 8, "signed": false, "args": [], "var": 2, "loc": "simple.sv:2"},
+    {"id": 1, "op": "var", "width": 8, "signed": false, "args": [], "var": 3, "loc": "simple.sv:2"},
+    {"id": 2, "op": "var", "width": 1, "signed": false, "args": [], "var": 1, "loc": "simple.sv:6"},
+    {"id": 3, "op": "slice", "width": 1, "signed": false, "args": [0], "lsb": 0, "loc": "simple.sv:4"},
+    {"id": 4, "op": "add", "width": 8, "signed": false, "args": [0, 1], "dst": 6, "loc": "simple.sv:3"},
+    {"id": 5, "op": "xor", "width": 8, "signed": false, "args": [0, 1], "loc": "simple.sv:4"},
+    {"id": 6, "op": "mux", "width": 8, "signed": false, "args": [3, 4, 5], "dst": 4, "loc": "simple.sv:4"},
+    {"id": 7, "op": "const", "width": 8, "signed": false, "args": [], "value": "0", "loc": "simple.sv:6"},
+    {"id": 8, "op": "mux", "width": 8, "signed": false, "args": [2, 7, 6], "loc": "simple.sv:6"},
+    {"id": 9, "op": "reg_next", "width": 8, "signed": false, "args": [8], "reg": 5, "loc": "simple.sv:6"}
+  ],
+  "drivers": [
+    {"var": 4, "op": 6},
+    {"var": 6, "op": 4}
+  ],
+  "outputs": [0, 1, 2, 3, 4, 5],
+  "stats": {
+    "n_vars": 7,
+    "n_ops": 10,
+    "n_regs": 1,
+    "n_mems": 0,
+    "max_width": 8,
+    "unsupported": []
+  }
+}
+---PROTO TESTS---
+/home/abc/gsim-sv-proto/tests:
+fixtures
+
+/home/abc/gsim-sv-proto/tests/fixtures:
+simple.ir.json
+[0m$ [0mls -la /home/abc/xiangshan-gsim-bench/gsim/src/ && echo "---NPC CSRC---" && ls -la /home/abc/ysyx-workbench/npc/csrc/gsim/ 2>/dev/null && echo "---VERILATOR---" && ls /home/abc/verilator/bin/ | head && echo "---FREE---" && free -g && echo "---DISK---" && df -h /home /tmp
+total 584
+drwxr-xr-x  2 abc abc  4096 Dec  4 17:02 .
+drwxr-xr-x 14 abc abc  4096 Dec  4 17:11 ..
+-rw-r--r--  1 abc abc 67895 Dec  4 17:02 AST2Graph.cpp
+-rw-r--r--  1 abc abc 12489 Dec  4 17:02 ENode.cpp
+-rw-r--r--  1 abc abc  3368 Dec  4 17:02 ExpTree.cpp
+-rw-r--r--  1 abc abc  8979 Dec  4 17:02 GraphDumper.cpp
+-rw-r--r--  1 abc abc  7205 Dec  4 17:02 MFFCPartition.cpp
+-rw-r--r--  1 abc abc 10663 Dec  4 17:02 Node.cpp
+-rw-r--r--  1 abc abc 17906 Dec  4 17:02 StmtTree.cpp
+-rw-r--r--  1 abc abc  4106 Dec  4 17:02 aliasAnalysis.cpp
+-rw-r--r--  1 abc abc  9032 Dec  4 17:02 clockOptimize.cpp
+-rw-r--r--  1 abc abc  5680 Dec  4 17:02 commonExpr.cpp
+-rw-r--r--  1 abc abc 47807 Dec  4 17:02 constantNode.cpp
+-rw-r--r--  1 abc abc 60709 Dec  4 17:02 cppEmitter.cpp
+-rw-r--r--  1 abc abc  4086 Dec  4 17:02 deadNodes.cpp
+-rw-r--r--  1 abc abc  2882 Dec  4 17:02 exprOpt.cpp
+-rw-r--r--  1 abc abc  5300 Dec  4 17:02 firParser.cpp
+-rw-r--r--  1 abc abc  2230 Dec  4 17:02 graph.cpp
+-rw-r--r--  1 abc abc 11770 Dec  4 17:02 graphPartition.cpp
+-rw-r--r--  1 abc abc  9758 Dec  4 17:02 inferWidth.cpp
+-rw-r--r--  1 abc abc 81057 Dec  4 17:02 instsGenerator.cpp
+-rw-r--r--  1 abc abc  2531 Dec  4 17:02 loopDetector.cpp
+-rw-r--r--  1 abc abc 15854 Dec  4 17:02 main.cpp
+-rw-r--r--  1 abc abc 14529 Dec  4 17:02 mergeNodes.cpp
+-rw-r--r--  1 abc abc  5281 Dec  4 17:02 mergeRegister.cpp
+-rw-r--r--  1 abc abc  7262 Dec  4 17:02 opFuncs.cpp
+-rw-r--r--  1 abc abc   813 Dec  4 17:02 os.cpp
+-rw-r--r--  1 abc abc  4784 Dec  4 17:02 patternDetect.cpp
+-rw-r--r--  1 abc abc  5956 Dec  4 17:02 perfAnalysis.cpp
+-rw-r--r--  1 abc abc  4142 Dec  4 17:02 replication.cpp
+-rw-r--r--  1 abc abc  2095 Dec  4 17:02 resetAnalysis.cpp
+-rw-r--r--  1 abc abc 20100 Dec  4 17:02 splitArray.cpp
+-rw-r--r--  1 abc abc 34632 Dec  4 17:02 splitNodes.cpp
+-rw-r--r--  1 abc abc  1109 Dec  4 17:02 superNode.cpp
+-rw-r--r--  1 abc abc  1336 Dec  4 17:02 topoSort.cpp
+-rw-r--r--  1 abc abc  8601 Dec  4 17:02 traversal.cpp
+-rw-r--r--  1 abc abc  6830 Dec  4 17:02 usedBits.cpp
+-rw-r--r--  1 abc abc  4195 Dec  4 17:02 util.cpp
+---NPC CSRC---
+total 16
+drwxr-xr-x  2 abc abc 4096 Nov 27 17:34 .
+drwxr-xr-x 18 abc abc 4096 Dec  4 17:52 ..
+-rw-r--r--  1 abc abc 8103 Dec  3 15:10 main.cpp
+---VERILATOR---
+verilator
+verilator_bin
+verilator_bin_dbg
+verilator_ccache_report
+verilator_coverage
+verilator_coverage_bin
+verilator_coverage_bin_dbg
+verilator_difftree
+verilator_gantt
+verilator_includer
+---FREE---
+               total        used        free      shared  buff/cache   available
+Mem:              23           7          13           5           7          15
+Swap:              6           0           5
+---DISK---
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sdd       1007G  158G  799G  17% /
+tmpfs            12G  5.1G  6.7G  44% /tmp
+> general · deepseek-v4.1-flash
+[0m→ [0mRead /home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp 
+[0m✱ [0mGrep "mergeResetAll" [90min /home/abc/xiangshan-gsim-bench/gsim/src/mergeNodes.cpp · 1 match[0m
+[0m✱ [0mGrep "genStep|genResetDef|old" [90min /home/abc/xiangshan-gsim-bench/gsim/src/cppEmitter.cpp · 31 matches[0m
+[0m$ [0mcd /tmp/opencode && grep -n "III-B\|reset\|non-blocking\|nonblocking\|NBA\|IV\.\|commit\|settle\|old value\|old-value" gsim.txt | head -80
+64:                                                            2  save old value       
+115:       reset handling to the slow path, which reduces the number                    
+117:       of checking reset signals by orders of magnitude.                            
+279:       each register with reset port, the reset signal must be checked policy. Specifically, GSIM applies data flow analysis to each
+282:       However,thenumberofresetsignalsisusuallysmall,andthey a path P P ...P , where P does not depend on S (the
+286:       GSIM first speculatively assumes reset does not happen, and onthepathaccordingtoS andS.Inthisway,wecanremove
+290:       resetsignalsfromthefastpathduringevaluation,whichhelps Figure 4, node A will no longer trigger the activation of G.
+291:       to reduce E. After that, the reset signals are checked at the Note that although splitting nodes may increase N, we can
+293:       of checking reset signals by orders of magnitude, from the the generated nodes.
+294:       number of registers with reset port to the number of reset                   
+302:       eval1():         check_reset():                                              
+304:        reg1 = reset ? 0 : new_val if (reset)                                       
+310:       Listing 5: Before reset opti- Listing 6: After reset opti- IV. EVALUATION    
+338:       unnecessary. According to our statistics, among nodes with commithash(truncated) commitdate
+446:                                                                reset handling optimization
+[0m$ [0mfind /home/abc/ysyx-workbench/npc -name "DUT*" -o -name "dut*" | head -20; echo "---"; find /home/abc/ysyx-workbench/npc -name "*.cpp" -path "*gsim*" -o -name "*DUT*" | head -20
+/home/abc/ysyx-workbench/npc/csrc/DUT.ixx
+/home/abc/ysyx-workbench/npc/csrc/DUT.cpp
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/obj_dir_ysyx_26030103_npc/DUT.o
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/obj_dir_ysyx_26030103_npc/DUT.ixx.o
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/obj_dir_ysyx_26030103_npc/DUT.ixx.d
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/obj_dir_ysyx_26030103_npc/DUT.d
+---
+/home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp
+/home/abc/ysyx-workbench/npc/csrc/DUT.ixx
+/home/abc/ysyx-workbench/npc/csrc/DUT.cpp
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/obj_dir_ysyx_26030103_npc/DUT.o
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/obj_dir_ysyx_26030103_npc/DUT.ixx.o
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/obj_dir_ysyx_26030103_npc/DUT.ixx.d
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/obj_dir_ysyx_26030103_npc/gcm.cache/npc.DUT.gcm
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/obj_dir_ysyx_26030103_npc/DUT.d
+> general · deepseek-v4.1-flash
+[0m→ [0mRead /home/abc/xiangshan-gsim-bench/gsim/src/mergeNodes.cpp [90m[offset=200, limit=120][0m
+[0m→ [0mRead /home/abc/xiangshan-gsim-bench/gsim/src/cppEmitter.cpp [90m[offset=500, limit=420][0m
+[0m→ [0mRead /home/abc/ysyx-workbench/npc/csrc/DUT.cpp 
+> general · deepseek-v4.1-flash
+[0m$ [0mgrep -n "NBA\|non-blocking\|nonblocking\|commit\|sequential\|Delayed" /home/abc/verilator/docs/internals.rst | head -60; echo "---V3Delayed head---"; sed -n '1,60p' /home/abc/verilator/src/V3Delayed.cpp
+223:Verilator implements the Active and NBA regions of the SystemVerilog
+269:  'sequential') logic. This includes, among other things ``always`` and
+433:Partitioning logic for correct NBA updates
+436:``V3Order`` can order logic corresponding to non-blocking assignments
+437:(NBAs) to yield correct simulation results, as long as all the sensitivity
+439:the current time step are known up front. I.e., the ordering of NBA updates
+458:specifically, the logic related to the pre-assignments of NBA updates
+462:Also note that all logic representing the committing of an NBA (i.e.,
+464:evaluation of the 'act' region logic will not commit any NBA updates. As a
+468:The correspondence between the SystemVerilog Active and NBA scheduling
+471:contains all other Active and NBA region logic. For example, if the only
+525:      // but do not commit any NBAs that executed in 'act' region logic.
+548:        if (++nbaIterCount > m_convergeLimit) didNotConverge("NBA");
+554:        // Evaluate all other Active region logic, and commit NBAs
+754:- ``_timing_ready()``, which commits all coroutines whose triggers were not
+773:All coroutines are committed and resumed in the 'act' region. With timing
+782:     _timing_commit();
+1088:changes. If any are clocks, it calls the appropriate sequential functions
+1089:(from ``always @ posedge`` statements). Interspersed with sequential
+1283:first line of the git commit message. Maintainers periodically run
+1284:``nodist/log_changes`` which analyzes the commit messages to suggest edits
+1287:The format of a commit message should be typically of the forms below. The
+1746:for test failures on new commits. It also runs a daily cron job to validate
+1838:the ``COVERAGE_BASE`` Make variable (including uncommitted changes). For
+2891:   - ``git commit -am "Version bump"``
+2902:   - ``git commit -am "devel release"``
+---V3Delayed head---
+// -*- mode: C++; c-file-style: "cc-mode" -*-
+//*************************************************************************
+// DESCRIPTION: Verilator: Lower non-blocking assignments (NBAs)
+//
+// Code available from: https://verilator.org
+//
+//*************************************************************************
+//
+// This program is free software; you can redistribute it and/or modify it
+// under the terms of either the GNU Lesser General Public License Version 3
+// or the Perl Artistic License Version 2.0.
+// SPDX-FileCopyrightText: 2003-2026 Wilson Snyder
+// SPDX-License-Identifier: LGPL-3.0-only OR Artistic-2.0
+//
+//*************************************************************************
+// V3Delayed's Transformations:
+//
+// Convert AstAssignDly ('<=') and non-blocking AstFireEvent ('->>') into
+// temporaries and specially scheduled blocks.
+// For the Pre/Post scheduling semantics, see V3OrderGraph.
+//
+// It is assumed and required in this pass that each NBA updates at
+// most one variable. Earlier passes should have ensured this.
+//
+// There are several "Schemes" we can choose from for implementing a
+// non-blocking update.
+//
+// The various Schemes have different costs and guarantees. Efficient
+// schemes only guarantee correct behaviour e.g. if the location of
+// the NBA is statically known relative to other NBAs and blocking writes.
+//
+// Each variable that is the target of an NBA needs to choose a scheme, which
+// is used for all NBAs targeting that variable. This necessitates a global
+// analysis of all code, recording NBAs, before the scheme can be chosen.
+//
+// Code is classified into 4 classes, based on the process that may execute it:
+// - Combinational logic: processes sensitive to the values they read, such as
+//   always_comb, 'always @*' and continuous assignments. Ordered by V3Order.
+// - Clocked logic: processes triggered by the events explicitly listed in
+//   their sensitivity list, such as clock edges. Ordered by V3Order.
+// - Unordered code: suspendable processes and the branches of forks. They are
+//   resumed (executed) outside of code ordered by V3Order. Hence 'unordered'.
+// - Init code: static, initial and final blocks that do not suspend. They
+//   run outside the eval loop.
+// Furthermore, any process may contain calls to non-inlined functions. This
+// means an NBA in such a function may be executed by different classes of logic.
+//
+// NBAs in combinational logic cannot be supported. These have either been
+// converted to blocking assignments earlier in V3Active with a COMBDLY warning,
+// or will be rejected in this pass with a COMBDLYCALL error if performed by a
+// non-inlined function which is called from combinational logic.
+//
+// For the choice of the correct scheme, it is also necessary to know if the
+// target of an NBA also has other blocking writes also targeting it.
+//
+// The algorithm proceeds in 3 steps, each implemented by a class.
+// 1. DelayedRecord gathers all non-blocking assignments (NBAs) in the whole
+//    design, without changing the tree. It notes the usage context of
+//    variables updated by these NBAs, and builds the call graph of the
+//    processes and non-inlined functions, with the writes in each.
+[0m$ [0mcd /tmp/opencode && sed -n '250,330p' gsim.txt && echo "===EVAL===" && grep -n "EVALUATION\|TABLE\|speedup\|cycles" gsim.txt | sed -n '1,40p'
+version of Kernighan’s Algorithm. Specifically, the enhanced                 
+       algorithminitiallygroupsnodeswithstrongcorrelationsbased To address the trade-off above, GSIM models the cost of
+       on certain rules, protecting them from being divided into each decision and chooses the best one. Specifically, GSIM
+       different supernodes in the subsequent steps. These rules are estimates the evaluation overhead of f(A), cost(f(A)), and the
+       derived from the following observations: ❶ A node with an overhead of introducing a new node, cost , in terms of the
+                                                                  node              
+       out-degree of 1 is typically activated along with its successor. numberofoperatorsinvolved,andthereferencecountoff(A),
+       ❷ A node with an in-degree of 1 is usually activated when its #f(A). If cost(f(A))×#f(A)>cost(f(A))+cost , f(A)
+                                                                        node        
+       predecessor is activated. ❸ Siblings with the same predeces- is extracted as an extra node to reduce E. Otherwise, f(A) is
+       sorsarealwaysactivatedsimultaneously.Subsequently,GSIM inlined to reduce N.  
+
+===== PAGE 4 =====
+                                                                                    
+                                                                                    
+                                                                                    
+                                                                                    
+        Activation overhead optimization. To optimize A succ , width=2 width=2 D1_0=A F=E1_0
+       ESSENT replaces the condition checking (Line 4 and 5 in A F=bits(E, 1, 0) A D1_0 E1_0 F
+       Listing2)withlogicaloperationstorelievethepressureofthe D=cat(C, B, A) F E1_0=not(D1_0)
+                                            B   D    E         B D5_2=cat(C, B) G=E5_2
+       host branch predictor [3]. However, we find that it may cause                
+       performance degradation when there are too many successors E=not(D) G D5_2 E5_2 G
+                                            C                                       
+       to activate, since this technique introduces extra operations G=bits(E, 5, 2) C E5_2=not(D5_2)
+       for each successor to activate. To handle this trade-off, GSIM Fig. 4: Example of splitting nodes at the bit level.
+       modelsthecostofeachdecisionandchoosestheoptimalone,                          
+       which is similar to the approach mentioned above.                            
+        Reset handling optimization. During the evaluation of Toaddressthisissue,GSIMadoptsabit-levelnodesplitting
+       each register with reset port, the reset signal must be checked policy. Specifically, GSIM applies data flow analysis to each
+       every cycle to determine the value to be written (Listing 5). bit. For a node P , if there exists a bit set S in P and
+                                                      0                   0         
+       However,thenumberofresetsignalsisusuallysmall,andthey a path P P ...P , where P does not depend on S (the
+                                                0 1  n      n                       
+       are hardly valid during simulation. Based on this observation, complementary bit set of S in P ), GSIM can split all nodes
+                                                              0                     
+       GSIM first speculatively assumes reset does not happen, and onthepathaccordingtoS andS.Inthisway,wecanremove
+       updates the register with the value evaluated based on its the unnecessary activation of node P when only bits in S
+                                                                n                   
+       predecessors (Listing 6). This can remove the checking of change, thereby reducing af. As shown in the right part of
+       resetsignalsfromthefastpathduringevaluation,whichhelps Figure 4, node A will no longer trigger the activation of G.
+       to reduce E. After that, the reset signals are checked at the Note that although splitting nodes may increase N, we can
+       end of every cycle. In this way, GSIM can reduce the number apply node level optimization techniques mentioned above to
+       of checking reset signals by orders of magnitude, from the the generated nodes.
+       number of registers with reset port to the number of reset                   
+                                           D. Implementation Details                
+       signals in the design.                                                       
+                                            GSIM accepts circuits in Firrtl [15], an intermediate repre-
+                                           sentationforhardwarethatvariousHDLcanbeconvertedinto.
+                        eval1():                                                    
+                         reg1 = new_val    GSIM includes a Firrtl parser that converts the input design
+                          ...              intoanabstractsyntaxtree(AST)andfurthertransformsitinto
+       eval1():         check_reset():                                              
+                                           agraph.Mostoptimizationsareperformedonthisgraph.After
+        reg1 = reset ? 0 : new_val if (reset)                                       
+        ...                reg1 = 0        optimization, GSIM emits C++ simulation code. Additionally,
+       cycle():            reg2 = init_val2                                         
+                                           GSIMallowsuserstoadjustthemaximumsizeofasupernode
+        if (active[1]) ... ...                                                      
+        ...                activate_all_succ() from the command line.               
+       Listing 5: Before reset opti- Listing 6: After reset opti- IV. EVALUATION    
+       mization.        mization.                                                   
+                                           A. Evaluation Setup                      
+        Expression simplification. GSIM employs various tech-                       
+                                            WecompareGSIMwiththefollowingsimulators.❶Verila-
+       niques to optimize expressions during evaluation, such as tor[5]isthemostwidelyusedopen-sourceVerilogsimulator.
+       constantpropagationandrecognitionofcomplexpatterns.For Weuse versionv5.026with -O3 flagto generateC++files.It
+       example, it is common to generate a one-hot signal and check also supports multi-threaded simulation. ❷ Arcilator [10] is
+       each bit of it in RTL design. This may result in two nodes: an MLIR [16] simulator developed as part of the CIRCT [17]
+       one to evaluate B = 1 << A, and the other to evaluate C = project. ❸ ESSENT is a single-threaded Firrtl [15] simulator,
+       bits(B, k, k), where k is a constant. GSIM detects this with -O3 flag to generate C++ files.
+       pattern and optimizes it to C = (A == k). WeevaluatethesimulatorsonprocessorsinTableI.TableII
+                                           shows their versions. All processors are mainly developed in
+       C. Bit Level Optimization                                                    
+                                           Chisel [18]. For a few Verilog modules, we replace them with
+        Anactivationisunnecessaryifthevalueofthenoderemains                         
+                                           Chisel implementations. As shown in Figure 5, each design is
+       the same after evaluation. We find that in many long signals,                
+                                           first converted into Chirrtl IR, and then translated into Firrtl,
+       onlycertainbitschangeeachcycle.Ifasuccessoronlyusesthe                       
+                                           Verilog, and MLIR files using the FIRRTL [15] compiler or
+===EVAL===
+18:                                           TABLEI:Verilator(singlethread)simulationspeedofbooting
+34:       Verilator, GSIM can achieve speedup of 7.34x for booting Linux               
+100:       whichnodesshouldbegroupedintoasupernode.Asupernode Inabasicimplementationoffull-cyclesimulation,tobuilda
+102:       aim of reducing the activation overhead, but it may increase nodes (one for reading and one for writing) to break cycles in
+127:       on XiangShan, GSIM achieves a 7.34x speedup compared to successors, af is the activity factor, A is the overhead
+310:       Listing 5: Before reset opti- Listing 6: After reset opti- IV. EVALUATION    
+336:       F and G. However, the value of G remains unchanged, since TABLE II: The version of the processors.
+374:       Forperformance,GSIMachievesspeedupof7.34xforbooting                          
+404:       Fig.6:Overallperformance.Thespeedupisnormalizedtothe                         
+421:                                           speedupisnormalizedtothesinglethreadversionofVerilator.
+484:                                           TABLE IV: Comparison of resources across various designs.
+508:       TABLE III: Comparison of different partitioning algorithms GSIM 389.1 25.4M 22.3M
+539:                                           to Verilator, GSIM achieves a 7.34x speedup when booting
+541:                                           Linux on XiangShan, and a 19.94x speedup when running
+[0m$ [0mfor d in /home/abc/gsim-sv-proto-g1 /home/abc/gsim-sv-proto-g2 /home/abc/gsim-sv-proto-g3; do echo "=== $d ==="; ls -la "$d" 2>/dev/null | head -20; git -C "$d" log --oneline -3 2>/dev/null; done
+=== /home/abc/gsim-sv-proto-g1 ===
+total 40
+drwxr-xr-x  5 abc abc  4096 Dec  5 14:39 .
+drwxrwxrwx 85 abc abc 12288 Dec  5 14:39 ..
+-rw-r--r--  1 abc abc    64 Dec  5 14:39 .git
+-rw-r--r--  1 abc abc  6420 Dec  5 14:39 PROGRAM.md
+drwxr-xr-x  2 abc abc  4096 Dec  5 14:39 docs
+drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 ir
+drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 tests
+788757f Stage 0 spike: program, IR schema, simple fixture
+=== /home/abc/gsim-sv-proto-g2 ===
+total 40
+drwxr-xr-x  5 abc abc  4096 Dec  5 14:39 .
+drwxrwxrwx 85 abc abc 12288 Dec  5 14:39 ..
+-rw-r--r--  1 abc abc    64 Dec  5 14:39 .git
+-rw-r--r--  1 abc abc  6420 Dec  5 14:39 PROGRAM.md
+drwxr-xr-x  2 abc abc  4096 Dec  5 14:39 docs
+drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 ir
+drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 tests
+788757f Stage 0 spike: program, IR schema, simple fixture
+=== /home/abc/gsim-sv-proto-g3 ===
+total 40
+drwxr-xr-x  5 abc abc  4096 Dec  5 14:39 .
+drwxrwxrwx 85 abc abc 12288 Dec  5 14:39 ..
+-rw-r--r--  1 abc abc    64 Dec  5 14:39 .git
+-rw-r--r--  1 abc abc  6420 Dec  5 14:39 PROGRAM.md
+drwxr-xr-x  2 abc abc  4096 Dec  5 14:39 docs
+drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 ir
+drwxr-xr-x  3 abc abc  4096 Dec  5 14:39 tests
+788757f Stage 0 spike: program, IR schema, simple fixture
+[0m$ [0m/home/abc/verilator/bin/verilator --version 2>&1; which g++ python3 jq make verilator 2>&1; g++ --version | head -1; python3 --version
+perl: warning: Setting locale failed.
+perl: warning: Please check that your locale settings:
+	LANGUAGE = (unset),
+	LC_ALL = (unset),
+	LC_CTYPE = (unset),
+	LC_NUMERIC = (unset),
+	LC_COLLATE = (unset),
+	LC_TIME = (unset),
+	LC_MESSAGES = (unset),
+	LC_MONETARY = (unset),
+	LC_ADDRESS = (unset),
+	LC_IDENTIFICATION = (unset),
+	LC_MEASUREMENT = (unset),
+	LC_PAPER = (unset),
+	LC_TELEPHONE = (unset),
+	LC_NAME = (unset),
+	LANG = "en_US.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+Verilator 5.055 devel rev v5.054-133-g521be6993 (mod)
+which: no jq in (/home/abc/.qoder-cn/entry:/home/abc/.kimi-code/bin:/home/abc/.mimocode/bin:/opt/intel/oneapi/compiler/latest/bin:/home/abc/vcpkg:/home/abc/.cargo/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/mnt/c/Program Files/Common Files/Oracle/Java/javapath:/mnt/c/WINDOWS/system32:/mnt/c/WINDOWS:/mnt/c/WINDOWS/System32/Wbem:/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0/:/mnt/c/WINDOWS/System32/OpenSSH/:/mnt/c/Program Files/dotnet/:/mnt/c/Program Files/NVIDIA Corporation/NVIDIA app/NvDLISR:/mnt/c/Xilinx/2025.1/Vivado/bin:/mnt/d/ctags:/mnt/c/Program Files/Git/cmd:/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common:/mnt/c/Users/alstt/AppData/Local/Android/Sdk/platform-tools:/mnt/c/Program Files/Microsoft VS Code/bin:/mnt/c/Program Files (x86)/Windows Kits/10/Windows Performance Toolkit/:/mnt/c/Program Files/PowerToys/DSCModules/:/mnt/d/vcpkg:/mnt/c/msys64:/mnt/c/Program Files/GitHub CLI/:/mnt/c/Program Files/nodejs/:/mnt/c/Program Files/Microsoft VS Code/bin/copilot-shim:/mnt/c/Users/alstt/AppData/Local/trae-cli/bin:/mnt/c/Program Files/gnuplot/bin:/mnt/c/Users/alstt/AppData/Local/Programs/Python/Python314/Scripts/:/mnt/c/Users/alstt/AppData/Local/Programs/Python/Python314/:/mnt/c/Users/alstt/AppData/Local/Microsoft/WindowsApps:/mnt/c/modeltech64_10.7/win64:/mnt/d/ctags-2025-10-16_p6.2.20251012.0-36-g940751c-clang-x64:/mnt/c/modelsim_dlx64_10.6c/win64pe:/mnt/c/Users/alstt/AppData/Local/Python/bin:/mnt/c/Users/alstt/AppData/Local/Microsoft/WinGet/Packages/DenoLand.Deno_Microsoft.Winget.Source_8wekyb3d8bbwe:/mnt/c/Users/alstt/AppData/Local/Microsoft/WinGet/Packages/yt-dlp.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe/ffmpeg-N-121938-g2456a39581-win64-gpl/bin:/mnt/c/Users/alstt/AppData/Local/Microsoft/WinGet/Packages/yt-dlp.yt-dlp_Microsoft.Winget.Source_8wekyb3d8bbwe:/mnt/c/Program Files/JetBrains/CLion 2026.1.1/bin:/mnt/c/Users/alstt/AppData/Local/Pandoc/:/mnt/c/Program Files/JetBrains/IntelliJ IDEA 2026.1.3/bin:/mnt/d/vcpkg:/mnt/c/msys64:/mnt/c/Users/alstt/.kimi-code/bin:/mnt/c/Users/alstt/AppData/Roaming/npm:/usr/lib/jvm/default/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl:/opt/xpack/riscv-none-elf-gcc/bin:/home/abc/.local/bin:/home/abc/ysyx-workbench/yosys-sta/bin:/home/abc/.local/bin)
+/usr/sbin/g++
+/usr/sbin/python3
+/usr/sbin/make
+/usr/sbin/verilator
+g++ (GCC) 16.2.1 20260810
+Python 3.14.10
+> general · deepseek-v4.1-flash
+[0m$ [0msed -n '210,290p' /home/abc/verilator/docs/internals.rst; echo "---430,570---"; sed -n '430,570p' /home/abc/verilator/docs/internals.rst
+The ``DfgGraph`` represents combinational logic equations as a graph of
+``DfgVertex`` vertices. Each sub-class of ``DfgVertex`` corresponds to an
+expression (a sub-class of ``AstNodeExpr``), a constant, or a variable
+reference. LValues and RValues referencing the same storage location are
+represented by the same ``DfgVertex``. Consumers of such vertices read as
+the LValue, writers of such vertices write the RValue. The bulk of the
+final ``DfgVertex`` sub-classes are generated by ``astgen`` from the
+corresponding ``AstNode`` definitions.
+
+
+Scheduling
+----------
+
+Verilator implements the Active and NBA regions of the SystemVerilog
+scheduling model as described in IEEE 1800-2023 chapter 4, and in
+particular sections 4.5 and Figure 4.1. The static (Verilation time)
+scheduling of SystemVerilog processes is performed by code in the
+``V3Sched`` namespace. The single entry point to the scheduling algorithm
+is ``V3Sched::schedule``. Some preparatory transformations important for
+scheduling are also performed in ``V3Active`` and ``V3ActiveTop``.
+High-level evaluation functions are constructed by ``V3Order``, which
+``V3Sched`` invokes on subsets of the logic in the design.
+
+Scheduling deals with the problem of evaluating 'logic' in the correct
+order and the correct number of times in order to compute the correct state
+of the SystemVerilog program. Throughout this section, we use the term
+'logic' to refer to all SystemVerilog constructs that describe the
+evolution of the state of the program. In particular, all SystemVerilog
+processes and continuous assignments are considered 'logic', but not for
+example variable definitions without initialization or other miscellaneous
+constructs.
+
+
+Classes of logic
+~~~~~~~~~~~~~~~~
+
+The first step in the scheduling algorithm is to gather all the logic
+present in the design, and classify it based on the conditions under which
+the logic needs to be evaluated.
+
+The classes of logic we distinguish between are:
+
+- SystemVerilog ``initial`` processes, that need to be executed once at
+  startup.
+
+- Static variable initializers. These are a separate class as they need to
+  be executed before ``initial`` processes.
+
+- SystemVerilog ``final`` processes.
+
+- Combinational logic. Any process or construct that has an implicit
+  sensitivity list with no explicit sensitivities is considered
+  'combinational' logic. This includes among other things, ``always @*``
+  and ``always_comb`` processes, and continuous assignments. Verilator also
+  converts some other ``always`` processes to combinational logic in
+  ``V3Active`` as described below.
+
+- Clocked logic. Any process or construct that has an explicit sensitivity
+  list, with no implicit sensitivities, is considered 'clocked' (or
+  'sequential') logic. This includes, among other things ``always`` and
+  ``always_ff`` processes with an explicit sensitivity list.
+
+Note that the distinction between clocked logic and combinational logic is
+only important for the scheduling algorithm within Verilator as we handle
+the two classes differently. It is possible to convert clocked logic into
+combinational logic if the explicit sensitivity list of the clocked logic
+is the same as the implicit sensitivity list of the equivalent
+combinational logic would be. The canonical examples are: ``always @(a) x =
+a;``, which is considered to be clocked logic by Verilator, and the
+equivalent ``assign x = a;``, which is considered to be combinational
+logic. ``V3Active`` in fact converts all clocked logic to combinational
+logic whenever possible, as this provides advantages for scheduling as
+described below.
+
+There is also a 'hybrid' logic class, which has both explicit and implicit
+sensitivities. This kind of logic does not arise from a SystemVerilog
+construct, but is created during scheduling to break combinational cycles.
+Details of this process and the hybrid logic class are described below.
+
+
+Scheduling of simple classes
+---430,570---
+`_eval_initial`.
+
+
+Partitioning logic for correct NBA updates
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+``V3Order`` can order logic corresponding to non-blocking assignments
+(NBAs) to yield correct simulation results, as long as all the sensitivity
+expressions of clocked logic triggered in the Active scheduling region of
+the current time step are known up front. I.e., the ordering of NBA updates
+is only correct if derived clocks that are computed in an Active region
+update (that is, via a blocking or continuous assignment) are known up
+front.
+
+We can ensure this by partitioning the logic into two regions. Note these
+regions are a concept of the Verilator scheduling algorithm, and they do
+not directly correspond to the similarly named SystemVerilog scheduling
+regions as defined in the standard:
+
+- All logic (clocked, combinational and hybrid) that transitively feeds
+  into, or drives via a blocking or continuous assignments (or via any
+  update that SystemVerilog executes in the Active scheduling region), a
+  variable that is used in the explicit sensitivity list of some clocked or
+  hybrid logic, is assigned to the 'act' region.
+
+- All other logic is assigned to the 'nba' region.
+
+For completeness, note that a subset of the 'act' region logic,
+specifically, the logic related to the pre-assignments of NBA updates
+(i.e., AstAlwaysPre nodes), is handled separately, but is executed as part
+of the 'act' region.
+
+Also note that all logic representing the committing of an NBA (i.e.,
+Ast*Post) nodes) will be in the 'nba' region. This means that the
+evaluation of the 'act' region logic will not commit any NBA updates. As a
+result, the 'act' region logic can be iterated to compute all derived clock
+signals up front.
+
+The correspondence between the SystemVerilog Active and NBA scheduling
+regions, and the internal 'act' and 'nba' regions, is that 'act' contains
+all Active region logic that can compute a clock signal, while 'nba'
+contains all other Active and NBA region logic. For example, if the only
+clocks in the design are top-level inputs, then 'act' will be empty, and
+'nba' will contain the whole of the design.
+
+The partitioning described above is performed by ``V3Sched::partition``.
+
+
+Replication of combinational logic
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+We will separately invoke ``V3Order::order`` on the 'act' and 'nba' region
+logic.
+
+Combinational logic that reads variables driven from both 'act' and 'nba'
+region logic has the problem of needing to be reevaluated even if only one
+of the regions updates an input variable. We could pass additional trigger
+expressions between the regions to make sure combinational logic is always
+reevaluated, or we can replicate combinational logic that is driven from
+multiple regions, by copying it into each region that drives it.
+Experiments show this simple replication works well performance-wise (and
+notably ``V3Combine`` is good at combining the replicated code), so this is
+what we do in ``V3Sched::replicateLogic``.
+
+In ``V3Sched::replicateLogic``, in addition to replicating logic into the
+'act' and 'nba' regions, we also replicate combinational (and hybrid) logic
+that depends on top level inputs. These become a separate 'ico' region
+(Input Combinational logic), which we will always evaluate at the beginning
+of a time-step to ensure the combinational invariant holds even if input
+signals have changed. Note that this eliminates the need of changing data
+and clock signals on separate evaluations, as was necessary with earlier
+versions of Verilator).
+
+
+Constructing the region evaluation functions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+To update the state of the circuit to the end of the current time step, we
+invoke ``V3Order::order`` separately on the 'ico', 'act' and 'nba' logic,
+which yields the `_eval_body__ico`, `_eval_body__act`, and
+`_eval_body__nba` functions. Each of these is then combined with the
+function computing the respective trigger expressions into a single entry
+point per region, `_eval_ico`, `_eval_act` and `_eval_nba`. A region entry
+point evaluates one iteration of its region, and returns whether it did any
+work, meaning the region has not converged yet and must be evaluated again.
+On the high level, `_eval_act` has the form:
+
+.. code-block:: C++
+
+   bool _eval_act() {
+      _eval_triggers_vec__act();
+      // Remember what 'act' triggers were active, 'nba' uses the same
+      latch_act_triggers_for_nba();
+      const bool execute = act_triggers.any();
+      // Compute all derived clocks updated in the Active scheduling region,
+      // but do not commit any NBAs that executed in 'act' region logic.
+      if (execute) _eval_body__act();
+      return execute;
+   }
+
+The loops iterating these regions are not generated. They live in the
+runtime library, in ``VerilatedEvalLoop``, and the model exposes its region
+entry points to it as virtual methods of ``VerilatedModel``. The generated
+model holds a ``VerilatedEvalLoop`` as a member, which its ``eval_step``
+runs, and which on the high level has the form:
+
+.. code-block:: C++
+
+   void VerilatedEvalLoop::evalImpl() {
+      // Update combinational logic dependent on top level inputs ('ico' region)
+      uint32_t icoIterCount = 0;
+      do {
+        if (++icoIterCount > m_convergeLimit) didNotConverge("Input combinational");
+      } while (m_model.evalIco(icoIterCount == 1));
+
+      // Iterate 'act' and 'nba' regions together
+      uint32_t nbaIterCount = 0;
+      do {
+        if (++nbaIterCount > m_convergeLimit) didNotConverge("NBA");
+        // Iterate the 'act' region to convergence
+        uint32_t actIterCount = 0;
+        do {
+          if (++actIterCount > m_convergeLimit) didNotConverge("Active");
+        } while (m_model.evalAct());
+        // Evaluate all other Active region logic, and commit NBAs
+      } while (m_model.evalNba());
+   }
+
+The remaining regions ('inact', 'obs' and 'react') nest around these in the
+same manner, each iterating the loops of all regions that precede it in the
+SystemVerilog scheduling order. The runtime event loop calls every region
+unconditionally, so scheduling emits an entry point for each one even when
+the design has no logic in it. Such an entry point immediately returns
+false, ending its loop after a single iteration.
+
+Timing
+------
+
+Timing support in Verilator utilizes C++ coroutines, which is a new feature
+in C++20. The basic idea is to represent processes and tasks that await a
+certain event or simulation time as coroutines. These coroutines get
+[0m$ [0mfind /home/abc/ysyx-workbench/npc -maxdepth 2 -type f \( -name "*.py" -o -name "*.sh" -o -name "Makefile" -o -name "*.md" \) | head -60; echo "---reset seq---"; find /home/abc/ysyx-workbench/npc -name "ResetSequencer*" -o -name "*reset*seq*" | head
+/home/abc/ysyx-workbench/npc/Makefile
+/home/abc/ysyx-workbench/npc/fpga/README.md
+/home/abc/ysyx-workbench/npc/scripts/build_uboot_npc.sh
+/home/abc/ysyx-workbench/npc/scripts/pack_linux_image.sh
+/home/abc/ysyx-workbench/npc/scripts/run_gsim_fastfetch.sh
+/home/abc/ysyx-workbench/npc/scripts/build_fastfetch.sh
+/home/abc/ysyx-workbench/npc/scripts/build_opensbi.sh
+/home/abc/ysyx-workbench/npc/scripts/build_rootfs_busybox.sh
+/home/abc/ysyx-workbench/npc/scripts/build_dtb.sh
+/home/abc/ysyx-workbench/npc/scripts/build_rustsbi.sh
+---reset seq---
+/home/abc/ysyx-workbench/npc/csrc/sim/ResetSequencer.ixx
+[0m$ [0mgrep -rn "HIT GOOD TRAP\|HIT BAD TRAP\|ResetCycles\|ResetSequencer" /home/abc/ysyx-workbench/npc --include=*.py --include=*.cpp --include=*.ixx --include=*.toml --include=*.md 2>/dev/null | head -40
+/home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp:22:import npc.ResetSequencer;
+/home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp:164:  Step(*dut, npc::sim::ResetCycles);
+/home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp:221:      std::printf("HIT GOOD TRAP at pc = 0x%08x%08x, cycles = %llu\n",
+/home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp:225:      std::printf("HIT GOOD TRAP at pc = 0x%08x, cycles = %llu\n", haltPc,
+/home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp:233:    std::printf("HIT BAD TRAP at pc = 0x%08x%08x, code = %u, cycles = %llu\n",
+/home/abc/ysyx-workbench/npc/csrc/gsim/main.cpp:237:    std::printf("HIT BAD TRAP at pc = 0x%08x, code = %u, cycles = %llu\n",
+/home/abc/ysyx-workbench/npc/csrc/DUT.cpp:13:import npc.ResetSequencer;
+/home/abc/ysyx-workbench/npc/csrc/DUT.cpp:462:    for (std::size_t i{0}; i < npc::sim::ResetCycles; ++i)
+/home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp:48:            out.Info("HIT GOOD TRAP at pc = {0}, cycles = {1}, instructions = {2}, ipc = {3:.4f}",
+/home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp:53:            out.Info("HIT GOOD TRAP at pc = {0}, cycles = {1}",
+/home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp:64:        out.Error("HIT BAD TRAP at pc = {0}, code = {1}, cycles = {2}, instructions = {3}, ipc = {4:.4f}",
+/home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp:69:        out.Error("HIT BAD TRAP at pc = {0}, code = {1}, cycles = {2}",
+/home/abc/ysyx-workbench/npc/csrc/sim/ResetSequencer.ixx:9:export module npc.ResetSequencer;
+/home/abc/ysyx-workbench/npc/csrc/sim/ResetSequencer.ixx:13:inline constexpr std::size_t ResetCycles = 20;
+/home/abc/ysyx-workbench/npc/csrc/sim/ImageWords.ixx:78:    // GSIM 构建中单独预编译（只带 ImageWords/ResetSequencer），不能
+> general · deepseek-v4.1-flash
+[0m→ [0mRead /home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp 
+[0m→ [0mRead /home/abc/ysyx-workbench/npc/csrc/sim/ResetSequencer.ixx 
+[0m$ [0mgrep -rn "cycles\|HIT GOOD\|uart" /home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp /home/abc/ysyx-workbench/npc/csrc/sim/*.ixx 2>/dev/null | head -40; echo "---build dirs---"; ls /home/abc/ysyx-workbench/npc/build/ 2>/dev/null | head; echo "---baseline bin---"; find /home/abc/ysyx-workbench/npc/build -maxdepth 4 -type f -name "ysyx_*" 2>/dev/null | head
+/home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp:48:            out.Info("HIT GOOD TRAP at pc = {0}, cycles = {1}, instructions = {2}, ipc = {3:.4f}",
+/home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp:53:            out.Info("HIT GOOD TRAP at pc = {0}, cycles = {1}",
+/home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp:64:        out.Error("HIT BAD TRAP at pc = {0}, code = {1}, cycles = {2}, instructions = {3}, ipc = {4:.4f}",
+/home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp:69:        out.Error("HIT BAD TRAP at pc = {0}, code = {1}, cycles = {2}",
+/home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp:80:    std::size_t total_cycles,
+/home/abc/ysyx-workbench/npc/csrc/NPCTrap.cpp:87:        stats, total_cycles, retired_instructions)};
+/home/abc/ysyx-workbench/npc/csrc/sim/PerfCounterDescriptors.ixx:47:    std::size_t total_cycles,
+/home/abc/ysyx-workbench/npc/csrc/sim/UartController.ixx:17:    // 返回本拍驱动到 uart_rx 的字节；非 direct-NPC 构建为空。
+---build dirs---
+2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969
+generated
+---baseline bin---
+/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/ysyx_26030103_npc
+> general · deepseek-v4.1-flash
+[0m$ [0mfind /home/abc/ysyx-workbench/npc/csrc -name "Output*" -o -name "*Output*" | head; grep -rn "Info\|Error\|printf\|std::cout\|cerr" /home/abc/ysyx-workbench/npc/csrc/sim/Output.ixx 2>/dev/null | head -40; ls /home/abc/ysyx-workbench/npc/csrc/sim/
+/home/abc/ysyx-workbench/npc/csrc/Test/bug-confirm/out/vendorHardFloat/upstreamCompileOutput.json
+/home/abc/ysyx-workbench/npc/csrc/Test/bug-confirm/out/npc/upstreamCompileOutput.json
+/home/abc/ysyx-workbench/npc/csrc/Test/bug-confirm/out/test/upstreamCompileOutput.json
+/home/abc/ysyx-workbench/npc/csrc/Test/bug-confirm/out/mill-build/upstreamCompileOutput.json
+/home/abc/ysyx-workbench/npc/csrc/io/Output.ixx
+/home/abc/ysyx-workbench/npc/csrc/io/Output.cpp
+ABIRegisterNames.ixx
+CSRSnapshot.ixx
+CheckpointController.cpp
+CheckpointController.ixx
+DebugStateMirror.cpp
+DebugStateMirror.ixx
+ImageWords.ixx
+PerfBindings.ixx
+PerfCounterAccumulator.cpp
+PerfCounterAccumulator.ixx
+PerfCounterDescriptors.cpp
+PerfCounterDescriptors.ixx
+PerfTypes.ixx
+ResetSequencer.ixx
+SimulationContext.cpp
+SimulationContext.ixx
+UartController.cpp
+UartController.ixx
+[0m$ [0mfind /home/abc/ysyx-workbench/npc/build -maxdepth 5 -type f \( -name "*.bin" -o -name "*.log" -o -name "*.out" \) 2>/dev/null | head -20; echo "---microbench---"; find /home/abc/ysyx-workbench/npc -path "*microbench*" -name "*.bin" 2>/dev/null | head; echo "---am-kernels---"; ls /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/ 2>/dev/null | head
+---microbench---
+---am-kernels---
+microbench-native.elf
+microbench-riscv32i-ysyxsoc.bin
+microbench-riscv32i-ysyxsoc.elf
+microbench-riscv32i-ysyxsoc.txt
+microbench-riscv64gc-npc.bin
+microbench-riscv64gc-npc.elf
+microbench-riscv64gc-npc.txt
+microbench-riscv64gc-ysyxsoc.bin
+microbench-riscv64gc-ysyxsoc.elf
+microbench-riscv64gc-ysyxsoc.txt
+> general · deepseek-v4.1-flash
+[0m→ [0mRead /home/abc/ysyx-workbench/npc/csrc/io/Output.ixx 
+[0m$ [0msed -n '1,160p' /home/abc/ysyx-workbench/npc/csrc/io/Output.cpp
+module;
+#include <cstdio>
+#include <cstdlib>
+#include <unistd.h>
+module npc.Output;
+import std;
+namespace
+{
+bool Terminal(FILE *Stream)
+{
+    return ::isatty(::fileno(Stream)) != 0;
+}
+}
+Output::Output()
+    : stdout_color{Terminal(stdout) && std::getenv("NO_COLOR") == nullptr},
+      stderr_color{Terminal(stderr) && std::getenv("NO_COLOR") == nullptr}
+{
+}
+Output::~Output()
+{
+    CloseFile();
+}
+std::expected<void, std::string> Output::OpenFile(const std::filesystem::path &Path)
+{
+    CloseFile();
+    file.open(Path, std::ios::out | std::ios::app);
+    if (!file.is_open())
+    {
+        return std::unexpected{std::format("无法打开日志文件 {}", Path.string())};
+    }
+    return {};
+}
+void Output::CloseFile()
+{
+    if (file.is_open())
+    {
+        file.close();
+    }
+}
+std::ostream &Output::StreamFor(OutputLevel Level) noexcept
+{
+    return Level <= OutputLevel::Warn ? std::cerr : std::cout;
+}
+bool Output::UseColor(OutputLevel Level) const noexcept
+{
+    return Level <= OutputLevel::Warn ? stderr_color : stdout_color;
+}
+std::string_view Output::ColorFor(OutputLevel Level) const noexcept
+{
+    switch (Level)
+    {
+    case OutputLevel::Error: return "\033[31m";
+    case OutputLevel::Warn: return "\033[33m";
+    case OutputLevel::Info: return "";
+    case OutputLevel::Debug: return "\033[90m";
+    }
+    return "";
+}
+void Output::WriteImpl(OutputLevel level, std::string_view text, bool AppendNewline)
+{
+    auto &stream{StreamFor(level)};
+    const auto color{UseColor(level) ? ColorFor(level) : std::string_view{}};
+    if (!color.empty())
+    {
+        stream << color;
+    }
+    stream.write(text.data(), static_cast<std::streamsize>(text.size()));
+    if (AppendNewline)
+    {
+        stream.put('\n');
+    }
+    if (!color.empty())
+    {
+        stream << "\033[0m";
+    }
+    stream.flush();
+    if (file.is_open())
+    {
+        file.write(text.data(), static_cast<std::streamsize>(text.size()));
+        if (AppendNewline)
+        {
+            file.put('\n');
+        }
+        file.flush();
+    }
+}
+void Output::Write(OutputLevel Level, std::string_view Message)
+{
+    WriteImpl(Level, Message, true);
+}
+void Output::WriteRaw(OutputLevel Level, std::string_view Text)
+{
+    WriteImpl(Level, Text, false);
+}
+> general · deepseek-v4.1-flash

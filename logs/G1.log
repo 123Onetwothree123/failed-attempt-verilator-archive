@@ -727,3 +727,1623 @@ print(json.dumps(m, indent=1)[:8000])
    "declDirection": "OUTPUT",
    "isConst": true,
 > general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+misc = d['miscsp'][0]
+print('misc type:', misc['type'])
+print('keys:', list(misc.keys()))
+print('voidp:', repr(misc.get('voidp'))[:200])
+print('loc:', misc.get('loc'))
+types = misc['typesp']
+print('typesp len:', len(types))
+# print first few types
+for i,t in enumerate(types[:50]):
+    print(i, t.get('type'), '| name=', t.get('name'), '| keys=', list(t.keys()))
+"
+misc type: TYPETABLE
+keys: ['type', 'addr', 'loc', 'voidp', 'typesp']
+voidp: '(ADOO)'
+loc: a,0:0,0:0
+typesp len: 291
+0 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'generic']
+1 VOIDDTYPE | name= None | keys= ['type', 'addr', 'loc', 'dtypep']
+2 BASICDTYPE | name= string | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'generic']
+3 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+4 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+5 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+6 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'generic']
+7 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+8 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+9 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+10 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+11 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+12 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+13 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+14 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+15 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+16 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+17 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+18 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+19 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+20 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+21 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+22 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+23 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+24 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+25 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+26 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+27 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+28 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+29 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+30 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+31 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+32 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+33 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+34 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+35 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+36 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+37 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+38 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+39 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+40 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+41 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+42 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+43 BASICDTYPE | name= logic | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+44 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+45 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+46 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+47 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+48 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+49 BASICDTYPE | name= bit | keys= ['type', 'name', 'addr', 'loc', 'dtypep', 'keyword', 'range', 'generic']
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+types = d['miscsp'][0]['typesp']
+from collections import Counter
+c = Counter(t['type'] for t in types)
+print(c)
+print('--- examples ---')
+for i,t in enumerate(types):
+    if t['type'] in ('UNPACKARRAYDTYPE','BASICDTYPE'):
+        print(i, t['type'], '| name=', t.get('name'), '| keyword=', t.get('keyword'), '| range=', t.get('range'), '| generic=', t.get('generic'), '| addr=', t.get('addr'))
+"
+Counter({'BASICDTYPE': 228, 'UNPACKARRAYDTYPE': 62, 'VOIDDTYPE': 1})
+--- examples ---
+0 BASICDTYPE | name= logic | keyword= logic | range= None | generic= True | addr= (H)
+2 BASICDTYPE | name= string | keyword= string | range= None | generic= True | addr= (MSZD)
+3 BASICDTYPE | name= bit | keyword= bit | range= 1:0 | generic= True | addr= (AD)
+4 BASICDTYPE | name= bit | keyword= bit | range= 31:0 | generic= True | addr= (MB)
+5 BASICDTYPE | name= bit | keyword= bit | range= 63:0 | generic= True | addr= (LYC)
+6 BASICDTYPE | name= bit | keyword= bit | range= None | generic= True | addr= (FB)
+7 BASICDTYPE | name= bit | keyword= bit | range= 15:0 | generic= True | addr= (YUM)
+8 BASICDTYPE | name= bit | keyword= bit | range= 2:0 | generic= True | addr= (JQK)
+9 BASICDTYPE | name= bit | keyword= bit | range= 4:0 | generic= True | addr= (IB)
+10 BASICDTYPE | name= bit | keyword= bit | range= 8:0 | generic= True | addr= (IBBC)
+11 BASICDTYPE | name= bit | keyword= bit | range= 5:0 | generic= True | addr= (RQP)
+12 BASICDTYPE | name= bit | keyword= bit | range= 6:0 | generic= True | addr= (WFN)
+13 BASICDTYPE | name= bit | keyword= bit | range= 11:0 | generic= True | addr= (UAQ)
+14 BASICDTYPE | name= bit | keyword= bit | range= 3:0 | generic= True | addr= (HJH)
+15 BASICDTYPE | name= bit | keyword= bit | range= 9:0 | generic= True | addr= (SUY)
+16 BASICDTYPE | name= bit | keyword= bit | range= 7:0 | generic= True | addr= (YOB)
+17 BASICDTYPE | name= bit | keyword= bit | range= 23:0 | generic= True | addr= (YHL)
+18 BASICDTYPE | name= bit | keyword= bit | range= 10:0 | generic= True | addr= (WYAE)
+19 BASICDTYPE | name= bit | keyword= bit | range= 14:0 | generic= True | addr= (SNQD)
+20 BASICDTYPE | name= logic | keyword= logic | range= 6:0 | generic= True | addr= (DDF)
+21 BASICDTYPE | name= logic | keyword= logic | range= 8:0 | generic= True | addr= (UCF)
+22 BASICDTYPE | name= logic | keyword= logic | range= 9:0 | generic= True | addr= (RCF)
+23 BASICDTYPE | name= logic | keyword= logic | range= 10:0 | generic= True | addr= (OCF)
+24 BASICDTYPE | name= logic | keyword= logic | range= 12:0 | generic= True | addr= (JCF)
+25 BASICDTYPE | name= logic | keyword= logic | range= 13:0 | generic= True | addr= (GCF)
+26 BASICDTYPE | name= logic | keyword= logic | range= 14:0 | generic= True | addr= (DCF)
+27 BASICDTYPE | name= logic | keyword= logic | range= 16:0 | generic= True | addr= (YBF)
+28 BASICDTYPE | name= bit | keyword= bit | range= 16:0 | generic= True | addr= (YCEE)
+29 BASICDTYPE | name= logic | keyword= logic | range= 17:0 | generic= True | addr= (VBF)
+30 BASICDTYPE | name= logic | keyword= logic | range= 18:0 | generic= True | addr= (SBF)
+31 BASICDTYPE | name= logic | keyword= logic | range= 19:0 | generic= True | addr= (MBF)
+32 BASICDTYPE | name= logic | keyword= logic | range= 20:0 | generic= True | addr= (JBF)
+33 BASICDTYPE | name= logic | keyword= logic | range= 21:0 | generic= True | addr= (GBF)
+34 BASICDTYPE | name= logic | keyword= logic | range= 22:0 | generic= True | addr= (DBF)
+35 BASICDTYPE | name= bit | keyword= bit | range= 22:0 | generic= True | addr= (OEGE)
+36 BASICDTYPE | name= bit | keyword= bit | range= 26:0 | generic= True | addr= (OMQK)
+37 BASICDTYPE | name= bit | keyword= bit | range= 62:0 | generic= True | addr= (PJKE)
+38 BASICDTYPE | name= bit | keyword= bit | range= 30:0 | generic= True | addr= (IWTE)
+39 BASICDTYPE | name= bit | keyword= bit | range= 12:0 | generic= True | addr= (IMIE)
+40 BASICDTYPE | name= bit | keyword= bit | range= 21:0 | generic= True | addr= (KKIE)
+41 BASICDTYPE | name= bit | keyword= bit | range= 27:0 | generic= True | addr= (XVIE)
+42 BASICDTYPE | name= bit | keyword= bit | range= 29:0 | generic= True | addr= (AVDB)
+43 BASICDTYPE | name= logic | keyword= logic | range= 30:0 | generic= True | addr= (ZZE)
+44 BASICDTYPE | name= bit | keyword= bit | range= 40:0 | generic= True | addr= (FJKE)
+45 BASICDTYPE | name= bit | keyword= bit | range= 43:0 | generic= True | addr= (KLKE)
+46 BASICDTYPE | name= bit | keyword= bit | range= 18:0 | generic= True | addr= (OLKE)
+47 BASICDTYPE | name= bit | keyword= bit | range= 55:0 | generic= True | addr= (ZHQD)
+48 BASICDTYPE | name= bit | keyword= bit | range= 53:0 | generic= True | addr= (KNKE)
+49 BASICDTYPE | name= bit | keyword= bit | range= 19:0 | generic= True | addr= (JFWC)
+50 BASICDTYPE | name= bit | keyword= bit | range= 9:0 | generic= True | addr= (KVQ)
+51 BASICDTYPE | name= bit | keyword= bit | range= 25:0 | generic= True | addr= (INQK)
+52 BASICDTYPE | name= bit | keyword= bit | range= 24:0 | generic= True | addr= (EOQK)
+53 BASICDTYPE | name= bit | keyword= bit | range= 26:0 | generic= True | addr= (SOQK)
+54 BASICDTYPE | name= bit | keyword= bit | range= 51:0 | generic= True | addr= (IUW)
+55 BASICDTYPE | name= bit | keyword= bit | range= 8:0 | generic= True | addr= (UTQK)
+56 BASICDTYPE | name= bit | keyword= bit | range= 64:0 | generic= True | addr= (EJUK)
+57 BASICDTYPE | name= bit | keyword= bit | range= 13:0 | generic= True | addr= (OEUK)
+58 BASICDTYPE | name= bit | keyword= bit | range= 10:0 | generic= True | addr= (LTSK)
+59 BASICDTYPE | name= bit | keyword= bit | range= 3:0 | generic= True | addr= (DPM)
+60 BASICDTYPE | name= bit | keyword= bit | range= 12:0 | generic= True | addr= (TTSE)
+61 BASICDTYPE | name= bit | keyword= bit | range= 54:0 | generic= True | addr= (CBBC)
+62 BASICDTYPE | name= bit | keyword= bit | range= 55:0 | generic= True | addr= (BMRK)
+63 BASICDTYPE | name= bit | keyword= bit | range= 16:0 | generic= True | addr= (RURK)
+64 BASICDTYPE | name= bit | keyword= bit | range= 50:0 | generic= True | addr= (CXWK)
+65 BASICDTYPE | name= logic | keyword= logic | range= 50:0 | generic= True | addr= (WERE)
+66 BASICDTYPE | name= bit | keyword= bit | range= 13:0 | generic= True | addr= (EGUK)
+67 BASICDTYPE | name= bit | keyword= bit | range= 32:0 | generic= True | addr= (KWSK)
+68 BASICDTYPE | name= bit | keyword= bit | range= 52:0 | generic= True | addr= (YYVK)
+69 BASICDTYPE | name= logic | keyword= logic | range= 25:0 | generic= True | addr= (UAF)
+70 BASICDTYPE | name= bit | keyword= bit | range= 20:0 | generic= True | addr= (FQWK)
+71 BASICDTYPE | name= bit | keyword= bit | range= 28:0 | generic= True | addr= (IXWK)
+72 BASICDTYPE | name= bit | keyword= bit | range= 14:0 | generic= True | addr= (FKXK)
+73 BASICDTYPE | name= bit | keyword= bit | range= 7:0 | generic= True | addr= (SRZF)
+74 BASICDTYPE | name= bit | keyword= bit | range= 5:0 | generic= True | addr= (NLC)
+75 BASICDTYPE | name= bit | keyword= bit | range= 28:0 | generic= True | addr= (MJMO)
+76 BASICDTYPE | name= bit | keyword= bit | range= 57:0 | generic= True | addr= (RKNO)
+77 BASICDTYPE | name= bit | keyword= bit | range= 127:0 | generic= True | addr= (AYJK)
+78 BASICDTYPE | name= bit | keyword= bit | range= 64:0 | generic= True | addr= (VZZ)
+79 BASICDTYPE | name= bit | keyword= bit | range= 1016:0 | generic= True | addr= (OMXE)
+80 BASICDTYPE | name= bit | keyword= bit | range= 73:0 | generic= True | addr= (QDBC)
+81 BASICDTYPE | name= bit | keyword= bit | range= 66:0 | generic= True | addr= (YEBC)
+82 BASICDTYPE | name= bit | keyword= bit | range= 61:0 | generic= True | addr= (FVHC)
+83 BASICDTYPE | name= bit | keyword= bit | range= 190:0 | generic= True | addr= (SPZF)
+84 BASICDTYPE | name= logic | keyword= logic | range= 27:0 | generic= True | addr= (IAF)
+85 BASICDTYPE | name= logic | keyword= logic | range= 33:0 | generic= True | addr= (JULK)
+86 BASICDTYPE | name= logic | keyword= logic | range= 43:0 | generic= True | addr= (XZCE)
+87 BASICDTYPE | name= bit | keyword= bit | range= 38:0 | generic= True | addr= (BSLK)
+88 BASICDTYPE | name= bit | keyword= bit | range= 32:0 | generic= True | addr= (OBQJ)
+89 BASICDTYPE | name= logic | keyword= logic | range= 55:0 | generic= True | addr= (YBZ)
+90 BASICDTYPE | name= QData | keyword= QData | range= 63:0 | generic= True | addr= (OSZD)
+91 BASICDTYPE | name= bit | keyword= bit | range= None | generic= True | addr= (WEL)
+92 BASICDTYPE | name= logic | keyword= logic | range= 51:0 | generic= True | addr= (GUW)
+93 BASICDTYPE | name= logic | keyword= logic | range= 52:0 | generic= True | addr= (AQTE)
+94 BASICDTYPE | name= logic | keyword= logic | range= 57:0 | generic= True | addr= (TKNO)
+95 BASICDTYPE | name= bit | keyword= bit | range= 2:0 | generic= True | addr= (LXK)
+96 BASICDTYPE | name= logic | keyword= logic | range= 13:0 | generic= True | addr= (GGUK)
+97 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (YYNO)
+98 BASICDTYPE | name= bit | keyword= bit | range= 4:0 | generic= True | addr= (LHM)
+99 BASICDTYPE | name= logic | keyword= logic | range= 23:0 | generic= True | addr= (ABF)
+100 BASICDTYPE | name= logic | keyword= logic | range= 26:0 | generic= True | addr= (RAF)
+101 BASICDTYPE | name= logic | keyword= logic | range= 24:0 | generic= True | addr= (XAF)
+102 BASICDTYPE | name= logic | keyword= logic | range= 28:0 | generic= True | addr= (FAF)
+103 BASICDTYPE | name= logic | keyword= logic | range= 28:0 | generic= True | addr= (OJMO)
+104 BASICDTYPE | name= logic | keyword= logic | range= 10:0 | generic= True | addr= (NTSK)
+105 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (TXMO)
+106 BASICDTYPE | name= logic | keyword= logic | range= 47:0 | generic= True | addr= (OCZ)
+107 BASICDTYPE | name= bit | keyword= bit | range= 6:0 | generic= True | addr= (CXX)
+108 BASICDTYPE | name= logic | keyword= logic | range= 29:0 | generic= True | addr= (CAF)
+109 BASICDTYPE | name= logic | keyword= logic | range= 48:0 | generic= True | addr= (PREK)
+110 BASICDTYPE | name= logic | keyword= logic | range= 49:0 | generic= True | addr= (QNKE)
+111 BASICDTYPE | name= logic | keyword= logic | range= 109:0 | generic= True | addr= (JGLO)
+112 BASICDTYPE | name= logic | keyword= logic | range= 3:0 | generic= True | addr= (CLKO)
+113 BASICDTYPE | name= logic | keyword= logic | range= 110:0 | generic= True | addr= (UIUK)
+114 BASICDTYPE | name= logic | keyword= logic | range= 32:0 | generic= True | addr= (SRK)
+115 BASICDTYPE | name= logic | keyword= logic | range= 62:0 | generic= True | addr= (JSH)
+116 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (OQJO)
+117 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (KDJO)
+118 BASICDTYPE | name= logic | keyword= logic | range= 35:0 | generic= True | addr= (CWK)
+119 BASICDTYPE | name= logic | keyword= logic | range= 38:0 | generic= True | addr= (QZZ)
+120 BASICDTYPE | name= logic | keyword= logic | range= 39:0 | generic= True | addr= (VTOI)
+121 BASICDTYPE | name= logic | keyword= logic | range= 46:0 | generic= True | addr= (IHTK)
+122 BASICDTYPE | name= logic | keyword= logic | range= 59:0 | generic= True | addr= (WMFB)
+123 BASICDTYPE | name= logic | keyword= logic | range= 60:0 | generic= True | addr= (PFL)
+124 BASICDTYPE | name= logic | keyword= logic | range= 61:0 | generic= True | addr= (NCD)
+125 BASICDTYPE | name= logic | keyword= logic | range= 67:0 | generic= True | addr= (BFKI)
+126 BASICDTYPE | name= logic | keyword= logic | range= 68:0 | generic= True | addr= (OHLL)
+127 BASICDTYPE | name= logic | keyword= logic | range= 69:0 | generic= True | addr= (CET)
+128 BASICDTYPE | name= logic | keyword= logic | range= 72:0 | generic= True | addr= (MCT)
+129 BASICDTYPE | name= logic | keyword= logic | range= 74:0 | generic= True | addr= (JCT)
+130 BASICDTYPE | name= logic | keyword= logic | range= 75:0 | generic= True | addr= (GCT)
+131 BASICDTYPE | name= logic | keyword= logic | range= 76:0 | generic= True | addr= (DCT)
+132 BASICDTYPE | name= logic | keyword= logic | range= 78:0 | generic= True | addr= (ACT)
+133 BASICDTYPE | name= logic | keyword= logic | range= 79:0 | generic= True | addr= (XBT)
+134 BASICDTYPE | name= logic | keyword= logic | range= 81:0 | generic= True | addr= (ZDT)
+135 BASICDTYPE | name= logic | keyword= logic | range= 82:0 | generic= True | addr= (WDT)
+136 BASICDTYPE | name= logic | keyword= logic | range= 84:0 | generic= True | addr= (UBT)
+137 BASICDTYPE | name= logic | keyword= logic | range= 85:0 | generic= True | addr= (ODT)
+138 BASICDTYPE | name= logic | keyword= logic | range= 87:0 | generic= True | addr= (IDT)
+139 BASICDTYPE | name= logic | keyword= logic | range= 88:0 | generic= True | addr= (FDT)
+140 BASICDTYPE | name= logic | keyword= logic | range= 89:0 | generic= True | addr= (CDT)
+141 BASICDTYPE | name= logic | keyword= logic | range= 90:0 | generic= True | addr= (ZCT)
+142 BASICDTYPE | name= logic | keyword= logic | range= 91:0 | generic= True | addr= (TFLL)
+143 BASICDTYPE | name= logic | keyword= logic | range= 92:0 | generic= True | addr= (QFLL)
+144 BASICDTYPE | name= logic | keyword= logic | range= 93:0 | generic= True | addr= (NFLL)
+145 BASICDTYPE | name= logic | keyword= logic | range= 94:0 | generic= True | addr= (KFLL)
+146 BASICDTYPE | name= logic | keyword= logic | range= 100:0 | generic= True | addr= (ZVPJ)
+147 BASICDTYPE | name= logic | keyword= logic | range= 106:0 | generic= True | addr= (OZEK)
+148 BASICDTYPE | name= logic | keyword= logic | range= 112:0 | generic= True | addr= (UPTK)
+149 BASICDTYPE | name= logic | keyword= logic | range= 116:0 | generic= True | addr= (MTRK)
+150 BASICDTYPE | name= logic | keyword= logic | range= 124:0 | generic= True | addr= (JBZ)
+151 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (FILL)
+152 BASICDTYPE | name= logic | keyword= logic | range= 14:0 | generic= True | addr= (HKXK)
+153 BASICDTYPE | name= logic | keyword= logic | range= 7:0 | generic= True | addr= (KLXK)
+154 BASICDTYPE | name= logic | keyword= logic | range= 5:0 | generic= True | addr= (PQXK)
+155 BASICDTYPE | name= logic | keyword= logic | range= 107:0 | generic= True | addr= (MWUK)
+156 BASICDTYPE | name= logic | keyword= logic | range= 170:0 | generic= True | addr= (LXUK)
+157 BASICDTYPE | name= logic | keyword= logic | range= 108:0 | generic= True | addr= (KZUK)
+158 BASICDTYPE | name= logic | keyword= logic | range= 235:0 | generic= True | addr= (FNVK)
+159 BASICDTYPE | name= logic | keyword= logic | range= 234:0 | generic= True | addr= (NNVK)
+160 BASICDTYPE | name= logic | keyword= logic | range= 164:0 | generic= True | addr= (QHUK)
+161 BASICDTYPE | name= logic | keyword= logic | range= 164:0 | generic= True | addr= (VHUK)
+162 BASICDTYPE | name= logic | keyword= logic | range= 80:0 | generic= True | addr= (RHTK)
+163 BASICDTYPE | name= logic | keyword= logic | range= 113:0 | generic= True | addr= (MPTK)
+164 BASICDTYPE | name= logic | keyword= logic | range= 77:0 | generic= True | addr= (XUSK)
+165 BASICDTYPE | name= logic | keyword= logic | range= 77:0 | generic= True | addr= (CVSK)
+166 BASICDTYPE | name= logic | keyword= logic | range= 12:0 | generic= True | addr= (VTSE)
+167 BASICDTYPE | name= logic | keyword= logic | range= 55:0 | generic= True | addr= (DMRK)
+168 BASICDTYPE | name= logic | keyword= logic | range= 117:0 | generic= True | addr= (ETRK)
+169 BASICDTYPE | name= logic | keyword= logic | range= 57:0 | generic= True | addr= (DURK)
+170 BASICDTYPE | name= logic | keyword= logic | range= 9:0 | generic= True | addr= (IQSE)
+171 BASICDTYPE | name= logic | keyword= logic | range= 26:0 | generic= True | addr= (UOQK)
+172 BASICDTYPE | name= logic | keyword= logic | range= 56:0 | generic= True | addr= (JSQK)
+173 BASICDTYPE | name= bit | keyword= bit | range= 1:0 | generic= True | addr= (NJK)
+174 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (UZPK)
+175 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (YVPK)
+176 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (UKNK)
+177 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (JCLK)
+178 BASICDTYPE | name= logic | keyword= logic | range= 159:0 | generic= True | addr= (XCLK)
+179 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (NBLK)
+180 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (LSKK)
+181 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (KRKK)
+182 BASICDTYPE | name= logic | keyword= logic | range= 95:0 | generic= True | addr= (YRKK)
+183 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (JQKK)
+184 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (KHKK)
+185 BASICDTYPE | name= logic | keyword= logic | range= 115:0 | generic= True | addr= (KEHK)
+186 BASICDTYPE | name= logic | keyword= logic | range= 83:0 | generic= True | addr= (TDT)
+187 BASICDTYPE | name= logic | keyword= logic | range= 86:0 | generic= True | addr= (LDT)
+188 BASICDTYPE | name= logic | keyword= logic | range= 105:0 | generic= True | addr= (DUEK)
+189 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (KRCK)
+190 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (UGXJ)
+191 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (KFXJ)
+192 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (YDXJ)
+193 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (DCXJ)
+194 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (KAXJ)
+195 BASICDTYPE | name= logic | keyword= logic | range= 126:0 | generic= True | addr= (DNWJ)
+196 BASICDTYPE | name= logic | keyword= logic | range= 63:0 | generic= True | addr= (GQBB)
+197 BASICDTYPE | name= logic | keyword= logic | range= 31:0 | generic= True | addr= (RRAB)
+198 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (AAVJ)
+199 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (QUTJ)
+200 BASICDTYPE | name= logic | keyword= logic | range= 36:0 | generic= True | addr= (CWPJ)
+201 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (JAQJ)
+202 BASICDTYPE | name= logic | keyword= logic | range= 104:0 | generic= True | addr= (JUPJ)
+203 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (IWPJ)
+204 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (UEPJ)
+205 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (WHOJ)
+206 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (SFSI)
+207 BASICDTYPE | name= logic | keyword= logic | range= 137:0 | generic= True | addr= (IFT)
+208 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (RDKI)
+209 BASICDTYPE | name= logic | keyword= logic | range= 65:0 | generic= True | addr= (PBZF)
+210 BASICDTYPE | name= logic | keyword= logic | range= 190:0 | generic= True | addr= (NPZF)
+211 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (HBZF)
+212 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (CYYF)
+213 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (OUYF)
+214 BASICDTYPE | name= logic | keyword= logic | range= 70:0 | generic= True | addr= (SFT)
+215 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (FQYF)
+216 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (KMYF)
+217 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (ECXF)
+218 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (VXVF)
+219 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (NQXE)
+220 BASICDTYPE | name= logic | keyword= logic | range= 114:0 | generic= True | addr= (KDRE)
+221 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (DEWE)
+222 BASICDTYPE | name= logic | keyword= logic | range= 53:0 | generic= True | addr= (ANKE)
+223 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (FRNE)
+224 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (MPZD)
+225 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (YNZD)
+226 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (FVVD)
+227 BASICDTYPE | name= logic | keyword= logic | range= 71:0 | generic= True | addr= (PCT)
+228 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (GRUD)
+229 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (DUPD)
+230 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (TDOD)
+231 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (XJND)
+232 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (BSMD)
+233 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (CILD)
+234 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (HAKD)
+235 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (ULUC)
+236 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (GNTC)
+237 BASICDTYPE | name= logic | keyword= logic | range= 58:0 | generic= True | addr= (PONC)
+238 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (YHQC)
+239 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (MMNC)
+240 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (DJMC)
+241 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (DNHC)
+242 BASICDTYPE | name= logic | keyword= logic | range= 73:0 | generic= True | addr= (OCBC)
+243 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (JHFC)
+244 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (HYVB)
+245 BASICDTYPE | name= logic | keyword= logic | range= 54:0 | generic= True | addr= (MOEB)
+246 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (ZLSB)
+247 BASICDTYPE | name= logic | keyword= logic | range= 66:0 | generic= True | addr= (VFT)
+248 BASICDTYPE | name= logic | keyword= logic | range= 127:0 | generic= True | addr= (FAT)
+249 BASICDTYPE | name= logic | keyword= logic | range= 64:0 | generic= True | addr= (FET)
+250 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (UJDB)
+251 BASICDTYPE | name= logic | keyword= logic | range= 1016:0 | generic= True | addr= (OGQ)
+252 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (LGS)
+253 BASICDTYPE | name= logic | keyword= logic | range= 671:0 | generic= True | addr= (XZS)
+254 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (DZM)
+255 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (LFM)
+256 BASICDTYPE | name= logic | keyword= logic | range= 11:0 | generic= True | addr= (PJC)
+257 BASICDTYPE | name= logic | keyword= logic | range= 5:0 | generic= True | addr= (VJC)
+258 UNPACKARRAYDTYPE | name= None | keyword= None | range= None | generic= None | addr= (QVD)
+259 BASICDTYPE | name= logic | keyword= logic | range= 31:0 | generic= True | addr= (L)
+260 BASICDTYPE | name= logic | keyword= logic | range= 63:0 | generic= True | addr= (N)
+261 BASICDTYPE | name= logic | keyword= logic | range= 7:0 | generic= True | addr= (Q)
+262 BASICDTYPE | name= logic | keyword= logic | range= 4:0 | generic= True | addr= (AB)
+263 BASICDTYPE | name= logic | keyword= logic | range= 1:0 | generic= True | addr= (YC)
+264 BASICDTYPE | name= logic | keyword= logic | range= 2:0 | generic= True | addr= (JF)
+265 BASICDTYPE | name= logic | keyword= logic | range= 15:0 | generic= True | addr= (EJ)
+266 BASICDTYPE | name= logic | keyword= logic | range= 3:0 | generic= True | addr= (LJ)
+267 BASICDTYPE | name= bit | keyword= bit | range= 31:0 | generic= True | addr= (NXK)
+268 BASICDTYPE | name= logic | keyword= logic | range= 133:0 | generic= True | addr= (WEKI)
+269 BASICDTYPE | name= logic | keyword= logic | range= 136:0 | generic= True | addr= (LFT)
+270 BASICDTYPE | name= logic | keyword= logic | range= 329:0 | generic= True | addr= (BFT)
+271 BASICDTYPE | name= logic | keyword= logic | range= 191:0 | generic= True | addr= (YAT)
+272 BASICDTYPE | name= logic | keyword= logic | range= 255:0 | generic= True | addr= (WAT)
+273 BASICDTYPE | name= logic | keyword= logic | range= 330:0 | generic= True | addr= (YET)
+274 BASICDTYPE | name= logic | keyword= logic | range= 335:0 | generic= True | addr= (SET)
+275 BASICDTYPE | name= logic | keyword= logic | range= 337:0 | generic= True | addr= (PET)
+276 BASICDTYPE | name= logic | keyword= logic | range= 333:0 | generic= True | addr= (VET)
+277 BASICDTYPE | name= logic | keyword= logic | range= 343:0 | generic= True | addr= (MET)
+278 BASICDTYPE | name= logic | keyword= logic | range= 344:0 | generic= True | addr= (JET)
+279 BASICDTYPE | name= logic | keyword= logic | range= 149:0 | generic= True | addr= (OBT)
+280 BASICDTYPE | name= logic | keyword= logic | range= 148:0 | generic= True | addr= (RBT)
+281 BASICDTYPE | name= logic | keyword= logic | range= 414:0 | generic= True | addr= (RAT)
+282 BASICDTYPE | name= logic | keyword= logic | range= 150:0 | generic= True | addr= (LBT)
+283 BASICDTYPE | name= logic | keyword= logic | range= 415:0 | generic= True | addr= (OAT)
+284 BASICDTYPE | name= logic | keyword= logic | range= 410:0 | generic= True | addr= (UAT)
+285 BASICDTYPE | name= logic | keyword= logic | range= 154:0 | generic= True | addr= (FBT)
+286 BASICDTYPE | name= logic | keyword= logic | range= 151:0 | generic= True | addr= (IBT)
+287 BASICDTYPE | name= logic | keyword= logic | range= 638:0 | generic= True | addr= (DAT)
+288 BASICDTYPE | name= logic | keyword= logic | range= 639:0 | generic= True | addr= (AAT)
+289 BASICDTYPE | name= logic | keyword= logic | range= 510:0 | generic= True | addr= (JAT)
+290 BASICDTYPE | name= logic | keyword= logic | range= 506:0 | generic= True | addr= (MAT)
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+types = d['miscsp'][0]['typesp']
+# find the UNPACKARRAYDTYPE entries and print full
+for i,t in enumerate(types):
+    if t['type']=='UNPACKARRAYDTYPE':
+        print(i, json.dumps(t))
+        break
+print('--- all UNPACKARRAYDTYPE addrs & rangep ---')
+for i,t in enumerate(types):
+    if t['type']=='UNPACKARRAYDTYPE':
+        print(i, t['addr'], 'rangep=', t.get('rangep'), 'refDTypep=', t.get('refDTypep'), 'declRangep=', t.get('declRangep'))
+"
+97 {"type": "UNPACKARRAYDTYPE", "addr": "(YYNO)", "loc": "e,8155:25,8155:26", "dtypep": "(YYNO)", "declRange": "[0:6]", "refDTypep": "(L)", "rangep": [{"type": "RANGE", "addr": "(BDOO)", "loc": "e,8155:25,8155:26", "ascending": true, "leftp": [{"type": "CONST", "name": "32'sh0", "addr": "(CDOO)", "loc": "e,8155:26,8155:27", "dtypep": "(NXK)"}], "rightp": [{"type": "CONST", "name": "32'sh6", "addr": "(DDOO)", "loc": "e,8155:28,8155:29", "dtypep": "(NXK)"}]}]}
+--- all UNPACKARRAYDTYPE addrs & rangep ---
+97 (YYNO) rangep= [{'type': 'RANGE', 'addr': '(BDOO)', 'loc': 'e,8155:25,8155:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(CDOO)', 'loc': 'e,8155:26,8155:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh6", 'addr': '(DDOO)', 'loc': 'e,8155:28,8155:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+105 (TXMO) rangep= [{'type': 'RANGE', 'addr': '(EDOO)', 'loc': 'e,7848:25,7848:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(FDOO)', 'loc': 'e,7848:26,7848:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh3", 'addr': '(GDOO)', 'loc': 'e,7848:28,7848:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+116 (OQJO) rangep= [{'type': 'RANGE', 'addr': '(HDOO)', 'loc': 'e,45482:25,45482:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(IDOO)', 'loc': 'e,45482:26,45482:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'she", 'addr': '(JDOO)', 'loc': 'e,45482:28,45482:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+117 (KDJO) rangep= [{'type': 'RANGE', 'addr': '(KDOO)', 'loc': 'e,45264:25,45264:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(LDOO)', 'loc': 'e,45264:26,45264:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(MDOO)', 'loc': 'e,45264:28,45264:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+151 (FILL) rangep= [{'type': 'RANGE', 'addr': '(NDOO)', 'loc': 'e,17855:25,17855:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(ODOO)', 'loc': 'e,17855:26,17855:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh4", 'addr': '(PDOO)', 'loc': 'e,17855:28,17855:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+174 (UZPK) rangep= [{'type': 'RANGE', 'addr': '(QDOO)', 'loc': 'e,94235:20,94235:21', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(RDOO)', 'loc': 'e,94235:21,94235:22', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh7", 'addr': '(SDOO)', 'loc': 'e,94235:23,94235:24', 'dtypep': '(NXK)'}]}] refDTypep= (CWPJ) declRangep= None
+175 (YVPK) rangep= [{'type': 'RANGE', 'addr': '(TDOO)', 'loc': 'e,88707:25,88707:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(UDOO)', 'loc': 'e,88707:26,88707:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh13", 'addr': '(VDOO)', 'loc': 'e,88707:28,88707:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+176 (UKNK) rangep= [{'type': 'RANGE', 'addr': '(WDOO)', 'loc': 'e,88161:25,88161:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(XDOO)', 'loc': 'e,88161:26,88161:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh13", 'addr': '(YDOO)', 'loc': 'e,88161:28,88161:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+177 (JCLK) rangep= [{'type': 'RANGE', 'addr': '(ZDOO)', 'loc': 'e,79443:21,79443:22', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(AEOO)', 'loc': 'e,79443:22,79443:23', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh9", 'addr': '(BEOO)', 'loc': 'e,79443:24,79443:25', 'dtypep': '(NXK)'}]}] refDTypep= (IFT) declRangep= None
+179 (NBLK) rangep= [{'type': 'RANGE', 'addr': '(CEOO)', 'loc': 'e,79377:25,79377:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(DEOO)', 'loc': 'e,79377:26,79377:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(EEOO)', 'loc': 'e,79377:28,79377:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+180 (LSKK) rangep= [{'type': 'RANGE', 'addr': '(FEOO)', 'loc': 'e,59127:20,59127:21', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(GEOO)', 'loc': 'e,59127:21,59127:22', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh3", 'addr': '(HEOO)', 'loc': 'e,59127:23,59127:24', 'dtypep': '(NXK)'}]}] refDTypep= (SFT) declRangep= None
+181 (KRKK) rangep= [{'type': 'RANGE', 'addr': '(IEOO)', 'loc': 'e,58168:20,58168:21', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(JEOO)', 'loc': 'e,58168:21,58168:22', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'shf", 'addr': '(KEOO)', 'loc': 'e,58168:23,58168:25', 'dtypep': '(NXK)'}]}] refDTypep= (SFT) declRangep= None
+183 (JQKK) rangep= [{'type': 'RANGE', 'addr': '(LEOO)', 'loc': 'e,45674:25,45674:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(MEOO)', 'loc': 'e,45674:26,45674:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(NEOO)', 'loc': 'e,45674:28,45674:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+184 (KHKK) rangep= [{'type': 'RANGE', 'addr': '(OEOO)', 'loc': 'e,45571:25,45571:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(PEOO)', 'loc': 'e,45571:26,45571:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(QEOO)', 'loc': 'e,45571:28,45571:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+189 (KRCK) rangep= [{'type': 'RANGE', 'addr': '(REOO)', 'loc': 'e,3293:25,3293:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(SEOO)', 'loc': 'e,3293:26,3293:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh73", 'addr': '(TEOO)', 'loc': 'e,3293:28,3293:31', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+190 (UGXJ) rangep= [{'type': 'RANGE', 'addr': '(UEOO)', 'loc': 'e,2522:25,2522:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(VEOO)', 'loc': 'e,2522:26,2522:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh1", 'addr': '(WEOO)', 'loc': 'e,2522:28,2522:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+191 (KFXJ) rangep= [{'type': 'RANGE', 'addr': '(XEOO)', 'loc': 'e,2480:25,2480:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(YEOO)', 'loc': 'e,2480:26,2480:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh1", 'addr': '(ZEOO)', 'loc': 'e,2480:28,2480:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+192 (YDXJ) rangep= [{'type': 'RANGE', 'addr': '(AFOO)', 'loc': 'e,2440:25,2440:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(BFOO)', 'loc': 'e,2440:26,2440:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh1", 'addr': '(CFOO)', 'loc': 'e,2440:28,2440:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+193 (DCXJ) rangep= [{'type': 'RANGE', 'addr': '(DFOO)', 'loc': 'e,2395:25,2395:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(EFOO)', 'loc': 'e,2395:26,2395:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh1", 'addr': '(FFOO)', 'loc': 'e,2395:28,2395:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+194 (KAXJ) rangep= [{'type': 'RANGE', 'addr': '(GFOO)', 'loc': 'e,2356:25,2356:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(HFOO)', 'loc': 'e,2356:26,2356:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(IFOO)', 'loc': 'e,2356:28,2356:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+198 (AAVJ) rangep= [{'type': 'RANGE', 'addr': '(JFOO)', 'loc': 'e,102091:25,102091:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(KFOO)', 'loc': 'e,102091:26,102091:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'shb", 'addr': '(LFOO)', 'loc': 'e,102091:28,102091:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+199 (QUTJ) rangep= [{'type': 'RANGE', 'addr': '(MFOO)', 'loc': 'e,101749:25,101749:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(NFOO)', 'loc': 'e,101749:26,101749:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh11", 'addr': '(OFOO)', 'loc': 'e,101749:28,101749:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+201 (JAQJ) rangep= [{'type': 'RANGE', 'addr': '(PFOO)', 'loc': 'e,94298:25,94298:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(QFOO)', 'loc': 'e,94298:26,94298:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(RFOO)', 'loc': 'e,94298:28,94298:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+203 (IWPJ) rangep= [{'type': 'RANGE', 'addr': '(SFOO)', 'loc': 'e,94011:25,94011:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(TFOO)', 'loc': 'e,94011:26,94011:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh3", 'addr': '(UFOO)', 'loc': 'e,94011:28,94011:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+204 (UEPJ) rangep= [{'type': 'RANGE', 'addr': '(VFOO)', 'loc': 'e,88899:25,88899:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(WFOO)', 'loc': 'e,88899:26,88899:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(XFOO)', 'loc': 'e,88899:28,88899:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+205 (WHOJ) rangep= [{'type': 'RANGE', 'addr': '(YFOO)', 'loc': 'e,87145:25,87145:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(ZFOO)', 'loc': 'e,87145:26,87145:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh72", 'addr': '(AGOO)', 'loc': 'e,87145:28,87145:31', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+206 (SFSI) rangep= [{'type': 'RANGE', 'addr': '(BGOO)', 'loc': 'e,81455:25,81455:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(CGOO)', 'loc': 'e,81455:26,81455:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh43", 'addr': '(DGOO)', 'loc': 'e,81455:28,81455:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+208 (RDKI) rangep= [{'type': 'RANGE', 'addr': '(EGOO)', 'loc': 'e,79518:25,79518:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(FGOO)', 'loc': 'e,79518:26,79518:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(GGOO)', 'loc': 'e,79518:28,79518:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+211 (HBZF) rangep= [{'type': 'RANGE', 'addr': '(HGOO)', 'loc': 'e,61540:25,61540:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(IGOO)', 'loc': 'e,61540:26,61540:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh1", 'addr': '(JGOO)', 'loc': 'e,61540:28,61540:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+212 (CYYF) rangep= [{'type': 'RANGE', 'addr': '(KGOO)', 'loc': 'e,59195:25,59195:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(LGOO)', 'loc': 'e,59195:26,59195:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(MGOO)', 'loc': 'e,59195:28,59195:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+213 (OUYF) rangep= [{'type': 'RANGE', 'addr': '(NGOO)', 'loc': 'e,58295:25,58295:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(OGOO)', 'loc': 'e,58295:26,58295:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(PGOO)', 'loc': 'e,58295:28,58295:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+215 (FQYF) rangep= [{'type': 'RANGE', 'addr': '(QGOO)', 'loc': 'e,58236:25,58236:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(RGOO)', 'loc': 'e,58236:26,58236:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(SGOO)', 'loc': 'e,58236:28,58236:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+216 (KMYF) rangep= [{'type': 'RANGE', 'addr': '(TGOO)', 'loc': 'e,55142:25,55142:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(UGOO)', 'loc': 'e,55142:26,55142:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh3f", 'addr': '(VGOO)', 'loc': 'e,55142:28,55142:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+217 (ECXF) rangep= [{'type': 'RANGE', 'addr': '(WGOO)', 'loc': 'e,54706:25,54706:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(XGOO)', 'loc': 'e,54706:26,54706:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh3f", 'addr': '(YGOO)', 'loc': 'e,54706:28,54706:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+218 (VXVF) rangep= [{'type': 'RANGE', 'addr': '(ZGOO)', 'loc': 'e,51724:25,51724:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(AHOO)', 'loc': 'e,51724:26,51724:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'shca", 'addr': '(BHOO)', 'loc': 'e,51724:28,51724:31', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+219 (NQXE) rangep= [{'type': 'RANGE', 'addr': '(CHOO)', 'loc': 'e,45872:25,45872:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(DHOO)', 'loc': 'e,45872:26,45872:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh3f", 'addr': '(EHOO)', 'loc': 'e,45872:28,45872:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+221 (DEWE) rangep= [{'type': 'RANGE', 'addr': '(FHOO)', 'loc': 'e,9458:25,9458:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(GHOO)', 'loc': 'e,9458:26,9458:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh2", 'addr': '(HHOO)', 'loc': 'e,9458:28,9458:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+223 (FRNE) rangep= [{'type': 'RANGE', 'addr': '(IHOO)', 'loc': 'e,4504:25,4504:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(JHOO)', 'loc': 'e,4504:26,4504:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh39", 'addr': '(KHOO)', 'loc': 'e,4504:28,4504:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+224 (MPZD) rangep= [{'type': 'RANGE', 'addr': '(LHOO)', 'loc': 'e,99285:20,99285:21', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(MHOO)', 'loc': 'e,99285:21,99285:22', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'shffffff", 'addr': '(NHOO)', 'loc': 'e,99285:23,99285:31', 'dtypep': '(NXK)'}]}] refDTypep= (N) declRangep= None
+225 (YNZD) rangep= [{'type': 'RANGE', 'addr': '(OHOO)', 'loc': 'e,99170:25,99170:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(PHOO)', 'loc': 'e,99170:26,99170:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh12", 'addr': '(QHOO)', 'loc': 'e,99170:28,99170:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+226 (FVVD) rangep= [{'type': 'RANGE', 'addr': '(RHOO)', 'loc': 'e,95837:25,95837:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(SHOO)', 'loc': 'e,95837:26,95837:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'shb", 'addr': '(THOO)', 'loc': 'e,95837:28,95837:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+228 (GRUD) rangep= [{'type': 'RANGE', 'addr': '(UHOO)', 'loc': 'e,95579:25,95579:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(VHOO)', 'loc': 'e,95579:26,95579:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh10", 'addr': '(WHOO)', 'loc': 'e,95579:28,95579:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+229 (DUPD) rangep= [{'type': 'RANGE', 'addr': '(XHOO)', 'loc': 'e,94704:25,94704:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(YHOO)', 'loc': 'e,94704:26,94704:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(ZHOO)', 'loc': 'e,94704:28,94704:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+230 (TDOD) rangep= [{'type': 'RANGE', 'addr': '(AIOO)', 'loc': 'e,94154:25,94154:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(BIOO)', 'loc': 'e,94154:26,94154:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh7", 'addr': '(CIOO)', 'loc': 'e,94154:28,94154:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+231 (XJND) rangep= [{'type': 'RANGE', 'addr': '(DIOO)', 'loc': 'e,93924:25,93924:26', 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(EIOO)', 'loc': 'e,93924:26,93924:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(FIOO)', 'loc': 'e,93924:28,93924:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+232 (BSMD) rangep= [{'type': 'RANGE', 'addr': '(GIOO)', 'loc': 'e,93706:25,93706:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(HIOO)', 'loc': 'e,93706:26,93706:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh24", 'addr': '(IIOO)', 'loc': 'e,93706:28,93706:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+233 (CILD) rangep= [{'type': 'RANGE', 'addr': '(JIOO)', 'loc': 'e,93324:25,93324:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(KIOO)', 'loc': 'e,93324:26,93324:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh6", 'addr': '(LIOO)', 'loc': 'e,93324:28,93324:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+234 (HAKD) rangep= [{'type': 'RANGE', 'addr': '(MIOO)', 'loc': 'e,92636:25,92636:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(NIOO)', 'loc': 'e,92636:26,92636:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'shd8", 'addr': '(OIOO)', 'loc': 'e,92636:28,92636:31', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+235 (ULUC) rangep= [{'type': 'RANGE', 'addr': '(PIOO)', 'loc': 'e,64633:25,64633:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(QIOO)', 'loc': 'e,64633:26,64633:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh20", 'addr': '(RIOO)', 'loc': 'e,64633:28,64633:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+236 (GNTC) rangep= [{'type': 'RANGE', 'addr': '(SIOO)', 'loc': 'e,64306:25,64306:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(TIOO)', 'loc': 'e,64306:26,64306:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh3f", 'addr': '(UIOO)', 'loc': 'e,64306:28,64306:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+238 (YHQC) rangep= [{'type': 'RANGE', 'addr': '(VIOO)', 'loc': 'e,63519:25,63519:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(WIOO)', 'loc': 'e,63519:26,63519:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh3e", 'addr': '(XIOO)', 'loc': 'e,63519:28,63519:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+239 (MMNC) rangep= [{'type': 'RANGE', 'addr': '(YIOO)', 'loc': 'e,62920:25,62920:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(ZIOO)', 'loc': 'e,62920:26,62920:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh9", 'addr': '(AJOO)', 'loc': 'e,62920:28,62920:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+240 (DJMC) rangep= [{'type': 'RANGE', 'addr': '(BJOO)', 'loc': 'e,62748:25,62748:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(CJOO)', 'loc': 'e,62748:26,62748:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'shc", 'addr': '(DJOO)', 'loc': 'e,62748:28,62748:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+241 (DNHC) rangep= [{'type': 'RANGE', 'addr': '(EJOO)', 'loc': 'e,61829:25,61829:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(FJOO)', 'loc': 'e,61829:26,61829:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh11", 'addr': '(GJOO)', 'loc': 'e,61829:28,61829:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+243 (JHFC) rangep= [{'type': 'RANGE', 'addr': '(HJOO)', 'loc': 'e,61262:25,61262:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(IJOO)', 'loc': 'e,61262:26,61262:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh3a", 'addr': '(JJOO)', 'loc': 'e,61262:28,61262:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+244 (HYVB) rangep= [{'type': 'RANGE', 'addr': '(KJOO)', 'loc': 'e,58970:25,58970:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(LJOO)', 'loc': 'e,58970:26,58970:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh3", 'addr': '(MJOO)', 'loc': 'e,58970:28,58970:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+246 (ZLSB) rangep= [{'type': 'RANGE', 'addr': '(NJOO)', 'loc': 'e,57888:25,57888:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(OJOO)', 'loc': 'e,57888:26,57888:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'shc0", 'addr': '(PJOO)', 'loc': 'e,57888:28,57888:31', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+250 (UJDB) rangep= [{'type': 'RANGE', 'addr': '(QJOO)', 'loc': 'e,54021:25,54021:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(RJOO)', 'loc': 'e,54021:26,54021:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'shdc", 'addr': '(SJOO)', 'loc': 'e,54021:28,54021:31', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+252 (LGS) rangep= [{'type': 'RANGE', 'addr': '(TJOO)', 'loc': 'e,46565:25,46565:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(UJOO)', 'loc': 'e,46565:26,46565:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh1f", 'addr': '(VJOO)', 'loc': 'e,46565:28,46565:30', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+254 (DZM) rangep= [{'type': 'RANGE', 'addr': '(WJOO)', 'loc': 'e,147:25,147:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(XJOO)', 'loc': 'e,147:26,147:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh4", 'addr': '(YJOO)', 'loc': 'e,147:28,147:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+255 (LFM) rangep= [{'type': 'RANGE', 'addr': '(ZJOO)', 'loc': 'e,99691:25,99691:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(AKOO)', 'loc': 'e,99691:26,99691:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh8", 'addr': '(BKOO)', 'loc': 'e,99691:28,99691:29', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+258 (QVD) rangep= [{'type': 'RANGE', 'addr': '(CKOO)', 'loc': 'e,96989:25,96989:26', 'ascending': True, 'leftp': [{'type': 'CONST', 'name': "32'sh0", 'addr': '(DKOO)', 'loc': 'e,96989:26,96989:27', 'dtypep': '(NXK)'}], 'rightp': [{'type': 'CONST', 'name': "32'sh81", 'addr': '(EKOO)', 'loc': 'e,96989:28,96989:31', 'dtypep': '(NXK)'}]}] refDTypep= (L) declRangep= None
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json, re
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    raw = f.read()
+print('size', len(raw))
+for kw in ['signed', 'integer', '\"int\"', 'isSigned', 'keyword\": \"int', 'keyword\": \"integer', 'keyword\": \"byte']:
+    print(kw, '->', raw.count(kw))
+# look for signed constant strings with minus sign
+print('neg const', raw.count(chr(45)+'32'))
+"
+size 49271361
+signed -> 121
+integer -> 0
+"int" -> 0
+isSigned -> 0
+keyword": "int -> 0
+keyword": "integer -> 0
+keyword": "byte -> 0
+neg const 0
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json, re
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    raw = f.read()
+idxs = [m.start() for m in re.finditer('signed', raw)]
+print('count', len(idxs))
+for i in idxs[:40]:
+    print(repr(raw[i-80:i+120]))
+"
+count 121
+'ccess":"WR","varp":"(SLQ)"}\n      ]}\n    ]},\n    {"type":"VAR","name":"WordMDUUnsigned","addr":"(MMQ)","loc":"e,46277:17,46277:32","dtypep":"(H)","origName":"WordMDUUnsigned","verilogName":"WordMDUUns'
+',"addr":"(MMQ)","loc":"e,46277:17,46277:32","dtypep":"(H)","origName":"WordMDUUnsigned","verilogName":"WordMDUUnsigned","direction":"NONE","declDirection":"NONE","icoMaybeWritten":true,"lifetime":"VST'
+'7,46277:32","dtypep":"(H)","origName":"WordMDUUnsigned","verilogName":"WordMDUUnsigned","direction":"NONE","declDirection":"NONE","icoMaybeWritten":true,"lifetime":"VSTATICI","varType":"WIRE","dtypeNa'
+'\n        ]}\n      ],\n       "lhsp": [\n        {"type":"VARREF","name":"WordMDUUnsigned","addr":"(YMQ)","loc":"e,46277:17,46277:32","dtypep":"(H)","access":"WR","varp":"(MMQ)"}\n      ]}\n    ]},\n    {"t'
+':"(L)",\n             "condp": [\n              {"type":"VARREF","name":"WordMDUUnsigned","addr":"(LXS)","loc":"e,46763:13,46763:28","dtypep":"(H)","access":"RD","varp":"(MMQ)"}\n            ],\n         '
+':"(L)",\n             "condp": [\n              {"type":"VARREF","name":"WordMDUUnsigned","addr":"(CYS)","loc":"e,46767:13,46767:28","dtypep":"(H)","access":"RD","varp":"(MMQ)"}\n            ],\n         '
+'varp":"(PCW)"}\n        ]}\n      ]},\n      {"type":"PIN","name":"io_request_bits_signed","addr":"(WLDB)","loc":"e,54292:6,54292:28","svDotName":true,"modVarp":"(XLDB)",\n       "exprp": [\n        {"type'
+'s":"WR","varp":"(QISE)"}\n      ]}\n    ]},\n    {"type":"VAR","name":"toInt64D_io_signedOut","addr":"(XISE)","loc":"e,8943:16,8943:37","dtypep":"(H)","origName":"toInt64D_io_signedOut","verilogName":"to'
+'addr":"(XISE)","loc":"e,8943:16,8943:37","dtypep":"(H)","origName":"toInt64D_io_signedOut","verilogName":"toInt64D_io_signedOut","direction":"NONE","declDirection":"NONE","icoMaybeWritten":true,"lifet'
+'7","dtypep":"(H)","origName":"toInt64D_io_signedOut","verilogName":"toInt64D_io_signedOut","direction":"NONE","declDirection":"NONE","icoMaybeWritten":true,"lifetime":"VSTATICI","varType":"WIRE","dtyp'
+'      ]}\n      ],\n       "lhsp": [\n        {"type":"VARREF","name":"toInt64D_io_signedOut","addr":"(DJSE)","loc":"e,8943:16,8943:37","dtypep":"(H)","access":"WR","varp":"(XISE)"}\n      ]}\n    ]},\n    '
+':"WR","varp":"(XISE)"}\n      ]}\n    ]},\n    {"type":"VAR","name":"fromInt64D_io_signedIn","addr":"(EJSE)","loc":"e,8944:16,8944:38","dtypep":"(H)","origName":"fromInt64D_io_signedIn","verilogName":"fr'
+'dr":"(EJSE)","loc":"e,8944:16,8944:38","dtypep":"(H)","origName":"fromInt64D_io_signedIn","verilogName":"fromInt64D_io_signedIn","direction":"NONE","declDirection":"NONE","icoMaybeWritten":true,"lifet'
+'"dtypep":"(H)","origName":"fromInt64D_io_signedIn","verilogName":"fromInt64D_io_signedIn","direction":"NONE","declDirection":"NONE","icoMaybeWritten":true,"lifetime":"VSTATICI","varType":"WIRE","dtype'
+'    ]}\n      ],\n       "lhsp": [\n        {"type":"VARREF","name":"fromInt64D_io_signedIn","addr":"(KJSE)","loc":"e,8944:16,8944:38","dtypep":"(H)","access":"WR","varp":"(EJSE)"}\n      ]}\n    ]},\n    {'
+'typep":"(H)",\n         "lhsp": [\n          {"type":"VARREF","name":"toInt64D_io_signedOut","addr":"(YITE)","loc":"e,9026:25,9026:46","dtypep":"(H)","access":"RD","varp":"(XISE)"}\n        ],\n         "'
+'pep":"(H)",\n         "lhsp": [\n          {"type":"VARREF","name":"fromInt64D_io_signedIn","addr":"(HNTE)","loc":"e,9043:26,9043:48","dtypep":"(H)","access":"RD","varp":"(EJSE)"}\n        ],\n         "r'
+'":"(JF)","access":"RD","varp":"(OVS)"}\n      ]},\n      {"type":"PIN","name":"io_signedOut","addr":"(QOWE)","loc":"e,9571:6,9571:18","svDotName":true,"modVarp":"(ROWE)",\n       "exprp": [\n        {"typ'
+'dVarp":"(ROWE)",\n       "exprp": [\n        {"type":"VARREF","name":"toInt64D_io_signedOut","addr":"(SOWE)","loc":"e,9571:28,9571:49","dtypep":"(H)","access":"RD","varp":"(XISE)"}\n      ]},\n      {"typ'
+'":"(JF)","access":"RD","varp":"(OVS)"}\n      ]},\n      {"type":"PIN","name":"io_signedOut","addr":"(HPWE)","loc":"e,9578:6,9578:18","svDotName":true,"modVarp":"(IPWE)",\n       "exprp": [\n        {"typ'
+'dVarp":"(IPWE)",\n       "exprp": [\n        {"type":"VARREF","name":"toInt64D_io_signedOut","addr":"(JPWE)","loc":"e,9578:28,9578:49","dtypep":"(H)","access":"RD","varp":"(XISE)"}\n      ]},\n      {"typ'
+'":"(JF)","access":"RD","varp":"(OVS)"}\n      ]},\n      {"type":"PIN","name":"io_signedOut","addr":"(YPWE)","loc":"e,9585:6,9585:18","svDotName":true,"modVarp":"(ZPWE)",\n       "exprp": [\n        {"typ'
+'dVarp":"(ZPWE)",\n       "exprp": [\n        {"type":"VARREF","name":"toInt64D_io_signedOut","addr":"(AQWE)","loc":"e,9585:28,9585:49","dtypep":"(H)","access":"RD","varp":"(XISE)"}\n      ]},\n      {"typ'
+'":"(JF)","access":"RD","varp":"(OVS)"}\n      ]},\n      {"type":"PIN","name":"io_signedOut","addr":"(PQWE)","loc":"e,9592:6,9592:18","svDotName":true,"modVarp":"(QQWE)",\n       "exprp": [\n        {"typ'
+'dVarp":"(QQWE)",\n       "exprp": [\n        {"type":"VARREF","name":"toInt64D_io_signedOut","addr":"(RQWE)","loc":"e,9592:28,9592:49","dtypep":"(H)","access":"RD","varp":"(XISE)"}\n      ]},\n      {"typ'
+'e":"fromInt32S","modp":"(ZQWE)",\n     "pinsp": [\n      {"type":"PIN","name":"io_signedIn","addr":"(ARWE)","loc":"e,9597:6,9597:17","svDotName":true,"modVarp":"(BRWE)",\n       "exprp": [\n        {"type'
+'arp":"(BRWE)",\n       "exprp": [\n        {"type":"VARREF","name":"fromInt64D_io_signedIn","addr":"(CRWE)","loc":"e,9597:25,9597:47","dtypep":"(H)","access":"RD","varp":"(EJSE)"}\n      ]},\n      {"type'
+'e":"fromInt64S","modp":"(SRWE)",\n     "pinsp": [\n      {"type":"PIN","name":"io_signedIn","addr":"(TRWE)","loc":"e,9604:6,9604:17","svDotName":true,"modVarp":"(URWE)",\n       "exprp": [\n        {"type'
+'arp":"(URWE)",\n       "exprp": [\n        {"type":"VARREF","name":"fromInt64D_io_signedIn","addr":"(VRWE)","loc":"e,9604:25,9604:47","dtypep":"(H)","access":"RD","varp":"(EJSE)"}\n      ]},\n      {"type'
+'e":"fromInt32D","modp":"(JSWE)",\n     "pinsp": [\n      {"type":"PIN","name":"io_signedIn","addr":"(KSWE)","loc":"e,9611:6,9611:17","svDotName":true,"modVarp":"(LSWE)",\n       "exprp": [\n        {"type'
+'arp":"(LSWE)",\n       "exprp": [\n        {"type":"VARREF","name":"fromInt64D_io_signedIn","addr":"(MSWE)","loc":"e,9611:19,9611:41","dtypep":"(H)","access":"RD","varp":"(EJSE)"}\n      ]},\n      {"type'
+'e":"fromInt64D","modp":"(WSWE)",\n     "pinsp": [\n      {"type":"PIN","name":"io_signedIn","addr":"(XSWE)","loc":"e,9616:6,9616:17","svDotName":true,"modVarp":"(YSWE)",\n       "exprp": [\n        {"type'
+'arp":"(YSWE)",\n       "exprp": [\n        {"type":"VARREF","name":"fromInt64D_io_signedIn","addr":"(ZSWE)","loc":"e,9616:25,9616:47","dtypep":"(H)","access":"RD","varp":"(EJSE)"}\n      ]},\n      {"type'
+'varType":"PORT","dtypeName":"logic"},\n    {"type":"VAR","name":"io_request_bits_signed","addr":"(XLDB)","loc":"e,47107:17,47107:39","dtypep":"(H)","origName":"io_request_bits_signed","verilogName":"io'
+'"(XLDB)","loc":"e,47107:17,47107:39","dtypep":"(H)","origName":"io_request_bits_signed","verilogName":"io_request_bits_signed","direction":"INPUT","declDirection":"INPUT","lifetime":"VSTATICI","varTyp'
+'typep":"(H)","origName":"io_request_bits_signed","verilogName":"io_request_bits_signed","direction":"INPUT","declDirection":"INPUT","lifetime":"VSTATICI","varType":"PORT","dtypeName":"logic"},\n    {"t'
+'         "lhsp": [\n                    {"type":"VARREF","name":"io_request_bits_signed","addr":"(FSBF)","loc":"e,48316:29,48316:51","dtypep":"(H)","access":"RD","varp":"(XLDB)"}\n                  ],\n '
+'         "lhsp": [\n                    {"type":"VARREF","name":"io_request_bits_signed","addr":"(SSBF)","loc":"e,48319:16,48319:38","dtypep":"(H)","access":"RD","varp":"(XLDB)"}\n                  ],\n '
+'         "lhsp": [\n                    {"type":"VARREF","name":"io_request_bits_signed","addr":"(FTBF)","loc":"e,48322:29,48322:51","dtypep":"(H)","access":"RD","varp":"(XLDB)"}\n                  ],\n '
+'         "lhsp": [\n                    {"type":"VARREF","name":"io_request_bits_signed","addr":"(ZVBF)","loc":"e,48346:29,48346:51","dtypep":"(H)","access":"RD","varp":"(XLDB)"}\n                  ],\n '
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+from collections import Counter
+def walk_stmts(mods):
+    c = Counter()
+    seen_types = set()
+    def rec(node, depth=0):
+        if isinstance(node, dict):
+            t = node.get('type')
+            if t: seen_types.add(t)
+        if isinstance(node, list):
+            for x in node: rec(x, depth+1)
+        elif isinstance(node, dict):
+            for k,v in node.items():
+                if k in ('dtypep','varp','modp','modVarp','typep','refDTypep','rangep','leftp','rightp','condp','thenp','elsep','lhsp','rhsp','exprp','itemsp','bodysp','stmts','pinsp','cellsp','classesExtendsp','dtypeChildrenp','childDTypep'):
+                    continue
+                rec(v, depth+1)
+    for m in mods:
+        for s in m.get('stmtsp', []):
+            c[s.get('type')] += 1
+            rec(s)
+    return c, seen_types
+c, st = walk_stmts(d['modulesp'])
+print('STATEMENT TYPES:')
+for k,v in c.most_common():
+    print(f'  {k}: {v}')
+print()
+print('ALL NODE TYPES seen:', sorted(st))
+"
+STATEMENT TYPES:
+  VAR: 19006
+  ALWAYS: 5697
+  CELL: 4064
+  INITIAL: 100
+
+ALL NODE TYPES seen: ['ALWAYS', 'ASSIGN', 'ASSIGNDLY', 'ASSIGNW', 'BEGIN', 'CASE', 'CELL', 'CONST', 'DISPLAY', 'IF', 'INITIAL', 'SCOPENAME', 'SENITEM', 'SENTREE', 'SFORMATF', 'STOP', 'TIME', 'VAR', 'VARREF', 'VARXREF']
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+from collections import Counter
+def rec(node):
+    c = Counter()
+    if isinstance(node, dict):
+        t = node.get('type')
+        if t: c[t]+=1
+        for k,v in node.items():
+            if k in ('dtypep','varp','modp','modVarp','typep','refDTypep','childDTypep'):
+                continue
+            c.update(rec(v))
+    elif isinstance(node, list):
+        for x in node: c.update(rec(x))
+    return c
+c = Counter()
+for m in d['modulesp']:
+    for s in m.get('stmtsp', []):
+        c.update(rec(s))
+print(sorted(c.items(), key=lambda x:-x[1]))
+"
+[('VARREF', 83392), ('CONST', 37072), ('PIN', 22390), ('VAR', 19006), ('SEL', 17876), ('COND', 10008), ('AND', 8640), ('ASSIGNDLY', 6425), ('ALWAYS', 5697), ('ASSIGNW', 5357), ('ASSIGN', 4658), ('OR', 4646), ('CASEITEM', 4620), ('NOT', 4430), ('CELL', 4064), ('IF', 3033), ('EQ', 2658), ('CONCAT', 2058), ('BEGIN', 1829), ('REDOR', 1350), ('REDAND', 1139), ('EXTEND', 693), ('ADD', 489), ('VARXREF', 462), ('SUB', 379), ('CASE', 258), ('DISPLAY', 227), ('SFORMATF', 227), ('TIME', 226), ('SCOPENAME', 226), ('STOP', 226), ('LT', 198), ('SHIFTR', 193), ('SHIFTL', 162), ('NEQ', 122), ('GT', 113), ('REPLICATE', 104), ('GTE', 104), ('INITIAL', 100), ('SENTREE', 82), ('SENITEM', 82), ('XOR', 39), ('GTS', 28), ('MUL', 19), ('SHIFTRS', 18), ('LTS', 16), ('ARRAYSEL', 11), ('LTE', 7), ('NEGATE', 6), ('GTES', 1)]
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+m = d['modulesp'][115]
+print('MODULE', m['name'])
+print(json.dumps(m, indent=1)[:15000])
+"
+MODULE ALUAdder
+{
+ "type": "MODULE",
+ "name": "ALUAdder",
+ "addr": "(UEIE)",
+ "loc": "e,2207:8,2207:16",
+ "origName": "ALUAdder",
+ "verilogName": "ALUAdder",
+ "level": 6,
+ "depth": 6,
+ "unconnectedDrive": "DEFAULT_FALSE",
+ "lifetime": "NONE",
+ "timeunit": "1ps",
+ "stmtsp": [
+  {
+   "type": "VAR",
+   "name": "io_A",
+   "addr": "(WEIE)",
+   "loc": "e,2208:17,2208:21",
+   "dtypep": "(N)",
+   "origName": "io_A",
+   "verilogName": "io_A",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_B",
+   "addr": "(CFIE)",
+   "loc": "e,2209:17,2209:21",
+   "dtypep": "(N)",
+   "origName": "io_B",
+   "verilogName": "io_B",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_Cin",
+   "addr": "(IFIE)",
+   "loc": "e,2210:17,2210:23",
+   "dtypep": "(H)",
+   "origName": "io_Cin",
+   "verilogName": "io_Cin",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_sum",
+   "addr": "(LFIE)",
+   "loc": "e,2211:17,2211:23",
+   "dtypep": "(N)",
+   "origName": "io_sum",
+   "verilogName": "io_sum",
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_carryOut",
+   "addr": "(OFIE)",
+   "loc": "e,2212:17,2212:28",
+   "dtypep": "(H)",
+   "origName": "io_carryOut",
+   "verilogName": "io_carryOut",
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_sumWord",
+   "addr": "(QFIE)",
+   "loc": "e,2213:17,2213:27",
+   "dtypep": "(L)",
+   "origName": "io_sumWord",
+   "verilogName": "io_sumWord",
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "_ext_T_4",
+   "addr": "(KHQK)",
+   "loc": "e,2216:15,2216:23",
+   "dtypep": "(FET)",
+   "origName": "_ext_T_4",
+   "verilogName": "_ext_T_4",
+   "direction": "NONE",
+   "declDirection": "NONE",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "WIRE",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(LHQK)",
+   "loc": "e,2216:24,2216:25",
+   "keyword": "cont_assign",
+   "stmtsp": [
+    {
+     "type": "ASSIGNW",
+     "addr": "(MHQK)",
+     "loc": "e,2216:24,2216:25",
+     "dtypep": "(FET)",
+     "declInit": true,
+     "rhsp": [
+      {
+       "type": "ADD",
+       "addr": "(NHQK)",
+       "loc": "e,2216:54,2216:55",
+       "dtypep": "(FET)",
+       "lhsp": [
+        {
+         "type": "ADD",
+         "addr": "(OHQK)",
+         "loc": "e,2216:39,2216:40",
+         "dtypep": "(FET)",
+         "lhsp": [
+          {
+           "type": "EXTEND",
+           "addr": "(PHQK)",
+           "loc": "e,2216:31,2216:32",
+           "dtypep": "(FET)",
+           "lhsp": [
+            {
+             "type": "VARREF",
+             "name": "io_A",
+             "addr": "(QHQK)",
+             "loc": "e,2216:33,2216:37",
+             "dtypep": "(N)",
+             "access": "RD",
+             "varp": "(WEIE)"
+            }
+           ]
+          }
+         ],
+         "rhsp": [
+          {
+           "type": "EXTEND",
+           "addr": "(RHQK)",
+           "loc": "e,2216:46,2216:47",
+           "dtypep": "(FET)",
+           "lhsp": [
+            {
+             "type": "VARREF",
+             "name": "io_B",
+             "addr": "(SHQK)",
+             "loc": "e,2216:48,2216:52",
+             "dtypep": "(N)",
+             "access": "RD",
+             "varp": "(CFIE)"
+            }
+           ]
+          }
+         ]
+        }
+       ],
+       "rhsp": [
+        {
+         "type": "EXTEND",
+         "addr": "(THQK)",
+         "loc": "e,2216:62,2216:63",
+         "dtypep": "(FET)",
+         "lhsp": [
+          {
+           "type": "VARREF",
+           "name": "io_Cin",
+           "addr": "(UHQK)",
+           "loc": "e,2216:64,2216:70",
+           "dtypep": "(H)",
+           "access": "RD",
+           "varp": "(IFIE)"
+          }
+         ]
+        }
+       ]
+      }
+     ],
+     "lhsp": [
+      {
+       "type": "VARREF",
+       "name": "_ext_T_4",
+       "addr": "(VHQK)",
+       "loc": "e,2216:15,2216:23",
+       "dtypep": "(FET)",
+       "access": "WR",
+       "varp": "(KHQK)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(WHQK)",
+   "loc": "e,2217:17,2217:18",
+   "keyword": "cont_assign",
+   "stmtsp": [
+    {
+     "type": "ASSIGNW",
+     "addr": "(XHQK)",
+     "loc": "e,2217:17,2217:18",
+     "dtypep": "(N)",
+     "rhsp": [
+      {
+       "type": "SEL",
+       "addr": "(YHQK)",
+       "loc": "e,2217:27,2217:28",
+       "dtypep": "(N)",
+       "widthConst": 64,
+       "declRange": "[64:0]",
+       "declElWidth": 1,
+       "fromp": [
+        {
+         "type": "VARREF",
+         "name": "_ext_T_4",
+         "addr": "(ZHQK)",
+         "loc": "e,2217:19,2217:27",
+         "dtypep": "(FET)",
+         "access": "RD",
+         "varp": "(KHQK)"
+        }
+       ],
+       "lsbp": [
+        {
+         "type": "CONST",
+         "name": "7'h0",
+         "addr": "(AIQK)",
+         "loc": "e,2217:31,2217:32",
+         "dtypep": "(CXX)"
+        }
+       ]
+      }
+     ],
+     "lhsp": [
+      {
+       "type": "VARREF",
+       "name": "io_sum",
+       "addr": "(BIQK)",
+       "loc": "e,2217:10,2217:16",
+       "dtypep": "(N)",
+       "access": "WR",
+       "varp": "(LFIE)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(CIQK)",
+   "loc": "e,2218:22,2218:23",
+   "keyword": "cont_assign",
+   "stmtsp": [
+    {
+     "type": "ASSIGNW",
+     "addr": "(DIQK)",
+     "loc": "e,2218:22,2218:23",
+     "dtypep": "(H)",
+     "rhsp": [
+      {
+       "type": "SEL",
+       "addr": "(EIQK)",
+       "loc": "e,2218:32,2218:33",
+       "dtypep": "(H)",
+       "widthConst": 1,
+       "declRange": "[64:0]",
+       "declElWidth": 1,
+       "fromp": [
+        {
+         "type": "VARREF",
+         "name": "_ext_T_4",
+         "addr": "(FIQK)",
+         "loc": "e,2218:24,2218:32",
+         "dtypep": "(FET)",
+         "access": "RD",
+         "varp": "(KHQK)"
+        }
+       ],
+       "lsbp": [
+        {
+         "type": "CONST",
+         "name": "7'h40",
+         "addr": "(GIQK)",
+         "loc": "e,2218:33,2218:35",
+         "dtypep": "(CXX)"
+        }
+       ]
+      }
+     ],
+     "lhsp": [
+      {
+       "type": "VARREF",
+       "name": "io_carryOut",
+       "addr": "(HIQK)",
+       "loc": "e,2218:10,2218:21",
+       "dtypep": "(H)",
+       "access": "WR",
+       "varp": "(OFIE)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(IIQK)",
+   "loc": "e,2219:21,2219:22",
+   "keyword": "cont_assign",
+   "stmtsp": [
+    {
+     "type": "ASSIGNW",
+     "addr": "(JIQK)",
+     "loc": "e,2219:21,2219:22",
+     "dtypep": "(L)",
+     "rhsp": [
+      {
+       "type": "SEL",
+       "addr": "(KIQK)",
+       "loc": "e,2219:31,2219:32",
+       "dtypep": "(L)",
+       "widthConst": 32,
+       "declRange": "[64:0]",
+       "declElWidth": 1,
+       "fromp": [
+        {
+         "type": "VARREF",
+         "name": "_ext_T_4",
+         "addr": "(LIQK)",
+         "loc": "e,2219:23,2219:31",
+         "dtypep": "(FET)",
+         "access": "RD",
+         "varp": "(KHQK)"
+        }
+       ],
+       "lsbp": [
+        {
+         "type": "CONST",
+         "name": "7'h0",
+         "addr": "(MIQK)",
+         "loc": "e,2219:35,2219:36",
+         "dtypep": "(CXX)"
+        }
+       ]
+      }
+     ],
+     "lhsp": [
+      {
+       "type": "VARREF",
+       "name": "io_sumWord",
+       "addr": "(NIQK)",
+       "loc": "e,2219:10,2219:20",
+       "dtypep": "(L)",
+       "access": "WR",
+       "varp": "(QFIE)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+from collections import Counter
+# collect all EXTEND node key sets
+keysets = Counter()
+examples = []
+def rec(node):
+    if isinstance(node, dict):
+        t = node.get('type')
+        if t == 'EXTEND':
+            keysets[tuple(sorted(node.keys()))]+=1
+            if len(examples) < 8:
+                examples.append(node)
+        for k,v in node.items():
+            if k in ('dtypep','varp','modp','modVarp','typep','refDTypep','childDTypep'):
+                continue
+            rec(v)
+    elif isinstance(node, list):
+        for x in node: rec(x)
+for m in d['modulesp']:
+    rec(m)
+print('EXTEND key sets:')
+for k,v in keysets.items():
+    print(' ', v, k)
+print()
+for e in examples:
+    print(json.dumps(e))
+"
+EXTEND key sets:
+  693 ('addr', 'dtypep', 'lhsp', 'loc', 'type')
+
+{"type": "EXTEND", "addr": "(NPH)", "loc": "e,97991:27,97991:28", "dtypep": "(GBF)", "lhsp": [{"type": "VARREF", "name": "io_UARTIRQ", "addr": "(OPH)", "loc": "e,97991:29,97991:39", "dtypep": "(H)", "access": "RD", "varp": "(ZK)"}]}
+{"type": "EXTEND", "addr": "(PPH)", "loc": "e,97991:45,97991:46", "dtypep": "(RCF)", "lhsp": [{"type": "CONCAT", "addr": "(QPH)", "loc": "e,97991:39,97991:40", "dtypep": "(YC)", "lhsp": [{"type": "VARREF", "name": "_CLINT_io_TimerIRQ", "addr": "(RPH)", "loc": "e,97991:47,97991:65", "dtypep": "(H)", "access": "RD", "varp": "(MWB)"}], "rhsp": [{"type": "CONST", "name": "1'h0", "addr": "(SPH)", "loc": "e,97991:67,97991:71", "dtypep": "(FB)"}]}]}
+{"type": "EXTEND", "addr": "(NXJ)", "loc": "e,98517:32,98517:33", "dtypep": "(L)", "lhsp": [{"type": "VARREF", "name": "retireFcsr", "addr": "(OXJ)", "loc": "e,98517:34,98517:44", "dtypep": "(Q)", "access": "RD", "varp": "(IVC)"}]}
+{"type": "EXTEND", "addr": "(OFL)", "loc": "e,99481:52,99481:53", "dtypep": "(PFL)", "lhsp": [{"type": "SEL", "addr": "(QFL)", "loc": "e,99481:63,99481:64", "dtypep": "(JF)", "widthConst": 3, "declRange": "[63:0]", "declElWidth": 1, "fromp": [{"type": "VARREF", "name": "AWAddress", "addr": "(RFL)", "loc": "e,99481:54,99481:63", "dtypep": "(N)", "access": "RD", "varp": "(ZSK)"}], "lsbp": [{"type": "CONST", "name": "6'h0", "addr": "(SFL)", "loc": "e,99481:66,99481:67", "dtypep": "(NLC)"}]}]}
+{"type": "EXTEND", "addr": "(MKL)", "loc": "e,99503:44,99503:45", "dtypep": "(JF)", "lhsp": [{"type": "NOT", "addr": "(NKL)", "loc": "e,99503:46,99503:47", "dtypep": "(H)", "lhsp": [{"type": "VARREF", "name": "_io_AXI_R_RLAST_T_1", "addr": "(OKL)", "loc": "e,99503:47,99503:66", "dtypep": "(H)", "access": "RD", "varp": "(VFL)"}]}]}
+{"type": "EXTEND", "addr": "(LUL)", "loc": "e,99581:34,99581:35", "dtypep": "(N)", "lhsp": [{"type": "VARREF", "name": "_ReadAddressIsUART_lastStart_T_8", "addr": "(MUL)", "loc": "e,99581:36,99581:68", "dtypep": "(H)", "access": "RD", "varp": "(EQK)"}]}
+{"type": "EXTEND", "addr": "(EAM)", "loc": "e,99635:74,99635:75", "dtypep": "(N)", "lhsp": [{"type": "VARREF", "name": "_writeStep_T", "addr": "(FAM)", "loc": "e,99635:76,99635:88", "dtypep": "(H)", "access": "RD", "varp": "(MTK)"}]}
+{"type": "EXTEND", "addr": "(UIM)", "loc": "e,99750:27,99750:28", "dtypep": "(AB)", "lhsp": [{"type": "SEL", "addr": "(VIM)", "loc": "e,99750:45,99750:46", "dtypep": "(JF)", "widthConst": 3, "declRange": "[63:0]", "declElWidth": 1, "fromp": [{"type": "VARREF", "name": "io_AXI_AR_ARADDR", "addr": "(WIM)", "loc": "e,99750:29,99750:45", "dtypep": "(N)", "access": "RD", "varp": "(WGB)"}], "lsbp": [{"type": "CONST", "name": "6'h0", "addr": "(XIM)", "loc": "e,99750:48,99750:49", "dtypep": "(NLC)"}]}]}
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.meta.json') as f:
+    d = json.load(f)
+print(type(d))
+if isinstance(d, dict):
+    for k in list(d.keys())[:40]:
+        v = d[k]
+        if isinstance(v, list):
+            print(k, 'list len', len(v))
+            if v: print('   [0]', repr(v[0])[:200])
+        elif isinstance(v, dict):
+            print(k, 'dict keys', list(v.keys())[:20])
+        else:
+            print(k, '=', repr(v)[:200])
+"
+<class 'dict'>
+files dict keys ['d', 'c', 'a', 'b', 'bh', 'p', 'bj', 'r', 'bk', 's', 'bo', 'bc', 'bp', 'bd', 'bi', 'q', 'bn', 'bb', 'bf', 'l']
+pointers dict keys ['(EKOO)', '(BKOO)', '(AKOO)', '(WJOO)', '(SJOO)', '(OJOO)', '(IJOO)', '(GJOO)', '(FJOO)', '(DJOO)', '(CJOO)', '(YIOO)', '(WIOO)', '(TIOO)', '(QIOO)', '(PIOO)', '(NIOO)', '(LIOO)', '(JIOO)', '(IIOO)']
+ptrFieldNames list len 25
+   [0] 'voidp'
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.meta.json') as f:
+    d = json.load(f)
+print('files:')
+for k,v in d['files'].items():
+    print(' ', repr(k), '->', repr(v))
+print('ptrFieldNames:', d['ptrFieldNames'])
+print('pointers sample:')
+for i,(k,v) in enumerate(d['pointers'].items()):
+    print(' ', k, '->', repr(v)[:120])
+    if i>10: break
+"
+files:
+  'd' -> {'filename': '<verilated_std>', 'realpath': '/home/abc/verilator/include/verilated_std.sv', 'language': '1800-2023'}
+  'c' -> {'filename': '<verilated_std_waiver>', 'realpath': '/home/abc/verilator/include/verilated_std_waiver.vlt', 'language': '1800-2023'}
+  'a' -> {'filename': '<built-in>', 'realpath': '<built-in>', 'language': '1800-2023'}
+  'b' -> {'filename': '<command-line>', 'realpath': '<command-line>', 'language': '1800-2023'}
+  'bh' -> {'filename': 'layers-AXI5Arbiter-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5Arbiter-Verification-Assert.sv', 'language': '1800-2023'}
+  'p' -> {'filename': 'layers-AXI5Arbiter-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5Arbiter-Verification.sv', 'language': '1800-2023'}
+  'bj' -> {'filename': 'layers-AXI5CLINTSlave-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5CLINTSlave-Verification-Assert.sv', 'language': '1800-2023'}
+  'r' -> {'filename': 'layers-AXI5CLINTSlave-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5CLINTSlave-Verification.sv', 'language': '1800-2023'}
+  'bk' -> {'filename': 'layers-AXI5DMAErrorSlave-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5DMAErrorSlave-Verification-Assert.sv', 'language': '1800-2023'}
+  's' -> {'filename': 'layers-AXI5DMAErrorSlave-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5DMAErrorSlave-Verification.sv', 'language': '1800-2023'}
+  'bo' -> {'filename': 'layers-AXI5WidthBridge-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5WidthBridge-Verification-Assert.sv', 'language': '1800-2023'}
+  'bc' -> {'filename': 'layers-AXI5WidthBridge-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5WidthBridge-Verification.sv', 'language': '1800-2023'}
+  'bp' -> {'filename': 'layers-AXI5WidthBridge_1-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5WidthBridge_1-Verification-Assert.sv', 'language': '1800-2023'}
+  'bd' -> {'filename': 'layers-AXI5WidthBridge_1-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5WidthBridge_1-Verification.sv', 'language': '1800-2023'}
+  'bi' -> {'filename': 'layers-AXI5Xbar-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5Xbar-Verification-Assert.sv', 'language': '1800-2023'}
+  'q' -> {'filename': 'layers-AXI5Xbar-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXI5Xbar-Verification.sv', 'language': '1800-2023'}
+  'bn' -> {'filename': 'layers-AXIReadMux-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXIReadMux-Verification-Assert.sv', 'language': '1800-2023'}
+  'bb' -> {'filename': 'layers-AXIReadMux-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-AXIReadMux-Verification.sv', 'language': '1800-2023'}
+  'bf' -> {'filename': 'layers-EXU-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-EXU-Verification-Assert.sv', 'language': '1800-2023'}
+  'l' -> {'filename': 'layers-EXU-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-EXU-Verification.sv', 'language': '1800-2023'}
+  'bg' -> {'filename': 'layers-LSU-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-LSU-Verification-Assert.sv', 'language': '1800-2023'}
+  'o' -> {'filename': 'layers-LSU-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-LSU-Verification.sv', 'language': '1800-2023'}
+  'bl' -> {'filename': 'layers-MMU-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-MMU-Verification-Assert.sv', 'language': '1800-2023'}
+  'x' -> {'filename': 'layers-MMU-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-MMU-Verification.sv', 'language': '1800-2023'}
+  'i' -> {'filename': 'layers-MULUnit-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-MULUnit-Verification-Assert.sv', 'language': '1800-2023'}
+  'f' -> {'filename': 'layers-MULUnit-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-MULUnit-Verification.sv', 'language': '1800-2023'}
+  'z' -> {'filename': 'layers-PTWCluster-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-PTWCluster-Verification-Assert.sv', 'language': '1800-2023'}
+  'w' -> {'filename': 'layers-PTWCluster-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-PTWCluster-Verification.sv', 'language': '1800-2023'}
+  'bm' -> {'filename': 'layers-PTWToAXI-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-PTWToAXI-Verification-Assert.sv', 'language': '1800-2023'}
+  'ba' -> {'filename': 'layers-PTWToAXI-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-PTWToAXI-Verification.sv', 'language': '1800-2023'}
+  'bt' -> {'filename': 'layers-RISCV-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-RISCV-Verification-Assert.sv', 'language': '1800-2023'}
+  'be' -> {'filename': 'layers-RISCV-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-RISCV-Verification.sv', 'language': '1800-2023'}
+  'j' -> {'filename': 'layers-RingBuffer_1-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-RingBuffer_1-Verification-Assert.sv', 'language': '1800-2023'}
+  'g' -> {'filename': 'layers-RingBuffer_1-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-RingBuffer_1-Verification.sv', 'language': '1800-2023'}
+  'n' -> {'filename': 'layers-RingBuffer_2-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-RingBuffer_2-Verification-Assert.sv', 'language': '1800-2023'}
+  'k' -> {'filename': 'layers-RingBuffer_2-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-RingBuffer_2-Verification.sv', 'language': '1800-2023'}
+  'v' -> {'filename': 'layers-RingBuffer_3-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-RingBuffer_3-Verification-Assert.sv', 'language': '1800-2023'}
+  't' -> {'filename': 'layers-RingBuffer_3-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-RingBuffer_3-Verification.sv', 'language': '1800-2023'}
+  'm' -> {'filename': 'layers-StandardMDU-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-StandardMDU-Verification-Assert.sv', 'language': '1800-2023'}
+  'h' -> {'filename': 'layers-StandardMDU-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-StandardMDU-Verification.sv', 'language': '1800-2023'}
+  'y' -> {'filename': 'layers-TLBMissQueue-Verification-Assert.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-TLBMissQueue-Verification-Assert.sv', 'language': '1800-2023'}
+  'u' -> {'filename': 'layers-TLBMissQueue-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-TLBMissQueue-Verification.sv', 'language': '1800-2023'}
+  'bq' -> {'filename': 'layers-UART16550-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-UART16550-Verification.sv', 'language': '1800-2023'}
+  'br' -> {'filename': 'layers-riscv32e_npc_AXIRAM-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-RISCV-Verification.sv', 'language': '1800-2023'}
+  'bs' -> {'filename': 'layers-riscv32e_npc_SimTop-Verification.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/layers-riscv32e_npc_SimTop-Verification.sv', 'language': '1800-2023'}
+  'e' -> {'filename': 'riscv32e_npc_SimTop.sv', 'realpath': '/home/abc/ysyx-workbench/npc/build/2390146dbcae3f23617931c5a8489f5555c2a382b1572a5efdd1aad59ff86969/0fc5d1b93d3c840088647a593c4db0ccac37e79a8723a681f97bb5a8d674e991/riscv32e_npc_SimTop.sv', 'language': '1800-2023'}
+ptrFieldNames: ['voidp', 'queueIndexp', 'emptyQueuep', 'varScopep', 'varp', 'modPTypep', 'modVarp', 'addr', 'streamp', 'dollarUnitPkgp', 'delaySchedulerp', 'stlFirstIterationp', 'typeTablep', 'classOrPackagep', 'constPoolPkgp', 'constraintRefp', 'topScopep', 'refDTypep', 'sensIfacep', 'stdPackagep', 'modp', 'stdPackageProcessp', 'dpiExportTriggerp', 'nbaQueuep', 'dtypep']
+pointers sample:
+  (EKOO) -> '0x5fc686cc80d0'
+  (BKOO) -> '0x5fc686cbd040'
+  (AKOO) -> '0x5fc686cbd1e0'
+  (WJOO) -> '0x5fc67efdd680'
+  (SJOO) -> '0x5fc686b915f0'
+  (OJOO) -> '0x5fc686b90680'
+  (IJOO) -> '0x5fc684163520'
+  (GJOO) -> '0x5fc684163110'
+  (FJOO) -> '0x5fc6841631e0'
+  (DJOO) -> '0x5fc684162f70'
+  (CJOO) -> '0x5fc684163040'
+  (YIOO) -> '0x5fc6850845a0'
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+from collections import Counter
+addr_count = Counter()
+def rec(node):
+    if isinstance(node, dict):
+        a = node.get('addr')
+        if a: addr_count[a]+=1
+        for k,v in node.items():
+            if k in ('dtypep','varp','modp','modVarp','typep','refDTypep','childDTypep'):
+                continue
+            rec(v)
+    elif isinstance(node, list):
+        for x in node: rec(x)
+rec(d)
+dups = {a:c for a,c in addr_count.items() if c>1}
+print('total addrs', len(addr_count), 'duplicated', len(dups), 'dup occurrences', sum(c-1 for c in dups.values()))
+import heapq
+# show most duplicated
+for a,c in sorted(dups.items(), key=lambda x:-x[1])[:10]:
+    print(' ', a, c)
+"
+total addrs 255792 duplicated 0 dup occurrences 0
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+m = d['modulesp'][79]
+print('MODULE', m['name'], '| level', m['level'])
+print(json.dumps(m, indent=1)[:12000])
+"
+MODULE mcycle | level 5
+{
+ "type": "MODULE",
+ "name": "mcycle",
+ "addr": "(DIOE)",
+ "loc": "e,2499:8,2499:14",
+ "origName": "mcycle",
+ "verilogName": "mcycle",
+ "level": 5,
+ "depth": 5,
+ "unconnectedDrive": "DEFAULT_FALSE",
+ "lifetime": "NONE",
+ "timeunit": "1ps",
+ "stmtsp": [
+  {
+   "type": "VAR",
+   "name": "io_clock",
+   "addr": "(FIOE)",
+   "loc": "e,2500:17,2500:25",
+   "dtypep": "(H)",
+   "origName": "io_clock",
+   "verilogName": "io_clock",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_reset",
+   "addr": "(IIOE)",
+   "loc": "e,2501:17,2501:25",
+   "dtypep": "(H)",
+   "origName": "io_reset",
+   "verilogName": "io_reset",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_Enable",
+   "addr": "(LIOE)",
+   "loc": "e,2502:17,2502:26",
+   "dtypep": "(H)",
+   "origName": "io_Enable",
+   "verilogName": "io_Enable",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_wen",
+   "addr": "(RIOE)",
+   "loc": "e,2503:17,2503:23",
+   "dtypep": "(H)",
+   "origName": "io_wen",
+   "verilogName": "io_wen",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_SelectHigh",
+   "addr": "(YIOE)",
+   "loc": "e,2504:17,2504:30",
+   "dtypep": "(H)",
+   "origName": "io_SelectHigh",
+   "verilogName": "io_SelectHigh",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_wdata",
+   "addr": "(BJOE)",
+   "loc": "e,2505:17,2505:25",
+   "dtypep": "(N)",
+   "origName": "io_wdata",
+   "verilogName": "io_wdata",
+   "direction": "INPUT",
+   "declDirection": "INPUT",
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "io_rdataFull",
+   "addr": "(UJOE)",
+   "loc": "e,2506:17,2506:29",
+   "dtypep": "(N)",
+   "origName": "io_rdataFull",
+   "verilogName": "io_rdataFull",
+   "direction": "OUTPUT",
+   "declDirection": "OUTPUT",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "PORT",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "VAR",
+   "name": "counter",
+   "addr": "(RFXJ)",
+   "loc": "e,2509:14,2509:21",
+   "dtypep": "(N)",
+   "origName": "counter",
+   "verilogName": "counter",
+   "direction": "NONE",
+   "declDirection": "NONE",
+   "icoMaybeWritten": true,
+   "lifetime": "VSTATICI",
+   "varType": "VAR",
+   "dtypeName": "logic"
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(SFXJ)",
+   "loc": "e,2510:3,2510:9",
+   "keyword": "always",
+   "sentreep": [
+    {
+     "type": "SENTREE",
+     "addr": "(TFXJ)",
+     "loc": "e,2510:10,2510:11",
+     "sensesp": [
+      {
+       "type": "SENITEM",
+       "addr": "(UFXJ)",
+       "loc": "e,2510:12,2510:19",
+       "edgeType": "POS",
+       "sensp": [
+        {
+         "type": "VARREF",
+         "name": "io_clock",
+         "addr": "(VFXJ)",
+         "loc": "e,2510:20,2510:28",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(FIOE)"
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "stmtsp": [
+    {
+     "type": "BEGIN",
+     "addr": "(WFXJ)",
+     "loc": "e,2510:30,2510:35",
+     "unnamed": true,
+     "stmtsp": [
+      {
+       "type": "IF",
+       "addr": "(XFXJ)",
+       "loc": "e,2511:5,2511:7",
+       "condp": [
+        {
+         "type": "VARREF",
+         "name": "io_reset",
+         "addr": "(YFXJ)",
+         "loc": "e,2511:9,2511:17",
+         "dtypep": "(H)",
+         "access": "RD",
+         "varp": "(IIOE)"
+        }
+       ],
+       "thensp": [
+        {
+         "type": "ASSIGNDLY",
+         "addr": "(ZFXJ)",
+         "loc": "e,2512:15,2512:17",
+         "dtypep": "(N)",
+         "rhsp": [
+          {
+           "type": "CONST",
+           "name": "64'h0",
+           "addr": "(AGXJ)",
+           "loc": "e,2512:18,2512:23",
+           "dtypep": "(LYC)"
+          }
+         ],
+         "lhsp": [
+          {
+           "type": "VARREF",
+           "name": "counter",
+           "addr": "(BGXJ)",
+           "loc": "e,2512:7,2512:14",
+           "dtypep": "(N)",
+           "access": "WR",
+           "varp": "(RFXJ)"
+          }
+         ]
+        }
+       ],
+       "elsesp": [
+        {
+         "type": "IF",
+         "addr": "(CGXJ)",
+         "loc": "e,2513:10,2513:12",
+         "condp": [
+          {
+           "type": "AND",
+           "addr": "(DGXJ)",
+           "loc": "e,2513:21,2513:22",
+           "dtypep": "(H)",
+           "lhsp": [
+            {
+             "type": "VARREF",
+             "name": "io_wen",
+             "addr": "(EGXJ)",
+             "loc": "e,2513:14,2513:20",
+             "dtypep": "(H)",
+             "access": "RD",
+             "varp": "(RIOE)"
+            }
+           ],
+           "rhsp": [
+            {
+             "type": "OR",
+             "addr": "(FGXJ)",
+             "loc": "e,2513:38,2513:39",
+             "dtypep": "(H)",
+             "lhsp": [
+              {
+               "type": "NOT",
+               "addr": "(GGXJ)",
+               "loc": "e,2513:23,2513:24",
+               "dtypep": "(H)",
+               "lhsp": [
+                {
+                 "type": "VARREF",
+                 "name": "io_SelectHigh",
+                 "addr": "(HGXJ)",
+                 "loc": "e,2513:24,2513:37",
+                 "dtypep": "(H)",
+                 "access": "RD",
+                 "varp": "(YIOE)"
+                }
+               ]
+              }
+             ],
+             "rhsp": [
+              {
+               "type": "VARREF",
+               "name": "io_SelectHigh",
+               "addr": "(IGXJ)",
+               "loc": "e,2513:49,2513:62",
+               "dtypep": "(H)",
+               "access": "RD",
+               "varp": "(YIOE)"
+              }
+             ]
+            }
+           ]
+          }
+         ],
+         "thensp": [
+          {
+           "type": "ASSIGNDLY",
+           "addr": "(JGXJ)",
+           "loc": "e,2514:15,2514:17",
+           "dtypep": "(N)",
+           "rhsp": [
+            {
+             "type": "VARREF",
+             "name": "io_wdata",
+             "addr": "(KGXJ)",
+             "loc": "e,2514:18,2514:26",
+             "dtypep": "(N)",
+             "access": "RD",
+             "varp": "(BJOE)"
+            }
+           ],
+           "lhsp": [
+            {
+             "type": "VARREF",
+             "name": "counter",
+             "addr": "(LGXJ)",
+             "loc": "e,2514:7,2514:14",
+             "dtypep": "(N)",
+             "access": "WR",
+             "varp": "(RFXJ)"
+            }
+           ]
+          }
+         ],
+         "elsesp": [
+          {
+           "type": "IF",
+           "addr": "(MGXJ)",
+           "loc": "e,2515:10,2515:12",
+           "condp": [
+            {
+             "type": "VARREF",
+             "name": "io_Enable",
+             "addr": "(NGXJ)",
+             "loc": "e,2515:14,2515:23",
+             "dtypep": "(H)",
+             "access": "RD",
+             "varp": "(LIOE)"
+            }
+           ],
+           "thensp": [
+            {
+             "type": "ASSIGNDLY",
+             "addr": "(OGXJ)",
+             "loc": "e,2516:15,2516:17",
+             "dtypep": "(N)",
+             "rhsp": [
+              {
+               "type": "ADD",
+               "addr": "(PGXJ)",
+               "loc": "e,2516:26,2516:27",
+               "dtypep": "(N)",
+               "lhsp": [
+                {
+                 "type": "CONST",
+                 "name": "64'h1",
+                 "addr": "(QGXJ)",
+                 "loc": "e,2516:28,2516:33",
+                 "dtypep": "(LYC)"
+                }
+               ],
+               "rhsp": [
+                {
+                 "type": "VARREF",
+                 "name": "counter",
+                 "addr": "(RGXJ)",
+                 "loc": "e,2516:18,2516:25",
+                 "dtypep": "(N)",
+                 "access": "RD",
+                 "varp": "(RFXJ)"
+                }
+               ]
+              }
+             ],
+             "lhsp": [
+              {
+               "type": "VARREF",
+               "name": "counter",
+               "addr": "(SGXJ)",
+               "loc": "e,2516:7,2516:14",
+               "dtypep": "(N)",
+               "access": "WR",
+               "varp": "(RFXJ)"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "type": "VAR",
+   "name": "_RANDOM",
+   "addr": "(TGXJ)",
+   "loc": "e,2522:18,2522:25",
+   "dtypep": "(UGXJ)",
+   "origName": "_RANDOM",
+   "verilogName": "_RANDOM",
+   "direction": "NONE",
+   "declDirection": "NONE",
+   "lifetime": "VSTATICI",
+   "varType": "VAR"
+  },
+  {
+   "type": "INITIAL",
+   "addr": "(VGXJ)",
+   "loc": "e,2523:5,2523:12",
+   "stmtsp": [
+    {
+     "type": "BEGIN",
+     "addr": "(WGXJ)",
+     "loc": "e,2523:13,2523:18",
+     "unnamed": true
+    }
+   ]
+  },
+  {
+   "type": "ALWAYS",
+   "addr": "(XGXJ)",
+   "loc": "e,2538:23,2538:24",
+   "keyword": "cont_assign",
+   "stmtsp": [
+    {
+     "type": "ASSIGNW",
+     "addr": "(YGXJ)",
+     "loc": "e,2538:23,2538:24",
+     "dtypep": "(N)",
+     "rhsp": [
+      {
+       "type": "VARREF",
+       "name": "counter",
+       "addr": "(ZGXJ)",
+       "loc": "e,2538:25,2538:32",
+       "dtypep": "(N)",
+       "access": "RD",
+       "varp": "(RFXJ)"
+      }
+     ],
+     "lhsp": [
+      {
+       "type": "VARREF",
+       "name": "io_rdataFull",
+       "addr": "(AHXJ)",
+       "loc": "e,2538:10,2538:22",
+       "dtypep": "(N)",
+       "access": "WR",
+       "varp": "(UJOE)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
+> general · deepseek-v4-pro
+[0m$ [0mcd /home/abc/gsim-sv-proto-g1 && python3 -c "
+import json
+with open('ir/tmp/obj/Vriscv32e_npc_SimTop.tree.json') as f:
+    d = json.load(f)
+from collections import Counter
+varType = Counter(); lifetime = Counter(); direction = Counter(); dtypeName = Counter()
+for m in d['modulesp']:
+    for s in m.get('stmtsp', []):
+        if s.get('type')=='VAR':
+            varType[s.get('varType')]+=1
+            lifetime[s.get('lifetime')]+=1
+            direction[s.get('direction')]+=1
+            dtypeName[s.get('dtypeName')]+=1
+print('varType:', dict(varType))
+print('lifetime:', dict(lifetime))
+print('direction:', dict(direction))
+print('dtypeName:', dict(dtypeName))
+"
+varType: {'PORT': 2880, 'WIRE': 13050, 'VAR': 3076}
+lifetime: {'VSTATICI': 19006}
+direction: {'INPUT': 1395, 'OUTPUT': 1485, 'NONE': 16126}
+dtypeName: {'logic': 18944, None: 62}
+> general · deepseek-v4-pro
