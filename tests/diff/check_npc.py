@@ -231,7 +231,7 @@ def main(argv: list[str]) -> int:
         parser.add_argument(
             f"--{prefix}-uart-stream",
             choices=("auto", "stdout", "stderr"),
-            default="auto",
+            default="stderr" if prefix == "verilator" else "stdout",
         )
     parser.add_argument("--ignore-cycles", action="store_true")
     parser.add_argument("--cycle-tolerance", type=int, default=0)

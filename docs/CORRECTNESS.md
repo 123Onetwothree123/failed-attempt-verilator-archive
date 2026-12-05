@@ -106,12 +106,12 @@ Program UART and harness status use different streams:
   non-GSIM path, so the checker searches both streams for the trap line).
 - **GSIM prototype:** UART bytes and the trap line both go to **stdout**.
 
-The checker auto-detects the UART stream: if the stdout prefix before the trap
-line contains non-control bytes it is treated as UART (prototype style);
-otherwise stderr is used (Verilator style). `--verilator-uart-stream` and
-`--proto-uart-stream` (`stdout`, `stderr`, or `auto`) override the choice.
-`--verilator-uart FILE` / `--proto-uart FILE` supply raw UART bytes directly
-and take precedence over stream parsing.
+The checker defaults to **stderr** for the Verilator run and **stdout** for the
+prototype run. `--verilator-uart-stream` and `--proto-uart-stream` select
+`stdout`, `stderr`, or `auto`; `auto` uses the non-control content before the
+trap line and falls back to the other stream. `--verilator-uart FILE` /
+`--proto-uart FILE` supply raw UART bytes directly and take precedence over
+stream parsing.
 
 Control lines (`收到仿真 halt 请求`, `[heartbeat]`, `[pc-sample]`, and a trap
 line) are stripped from stream-derived UART. A runner that emits other text on

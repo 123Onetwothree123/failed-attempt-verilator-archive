@@ -51,9 +51,9 @@ python3 tests/diff/check_npc.py \
 ```
 
 For the Verilator path, program UART is on stderr and the trap/stats line is on
-stdout. For the prototype harness, UART and the trap line are on stdout. The
-checker auto-detects the UART stream; override it with
-`--verilator-uart-stream` / `--proto-uart-stream`, or pass raw bytes with
+stdout. For the prototype harness, UART and the trap line are on stdout. These
+are the defaults; override with `--verilator-uart-stream` /
+`--proto-uart-stream` (`stdout`, `stderr`, or `auto`), or pass raw bytes with
 `--verilator-uart` / `--proto-uart`.
 
 ## Resource rules
