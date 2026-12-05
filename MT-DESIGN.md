@@ -60,9 +60,11 @@ steps = 21,494.2 ops/cycle.
 The profile model (`--activation maskor --profile-mt full`) records an edge
 only when `_t = (new != old)` is 1 in the maskor path. Verification: a branch
 model (`--activation branch --profile-mt full`, same g192) and the maskor model
-produce **identical count traces** on the 200 k prefix: cycles, phase,
-`n_edges`, `n_eval`, `n_left`, `ops_eval`, `eval_count` and `pair_count` all
-identical (`compare_traces.py`, PASS). The maskor activation semantics therefore
+produce **identical per-settle counters and activation histograms** on the
+200 k prefix: cycles, phase, `n_edges`, `n_eval`, `n_left`, `ops_eval`,
+`eval_count` and `pair_count` all identical (`compare_traces.py`, PASS; the
+maskor trace is full mode, the branch trace count mode, and the shared
+counters match). The maskor activation semantics therefore
 match the branch path exactly.
 
 ### 0.2 Calibration and barrier
