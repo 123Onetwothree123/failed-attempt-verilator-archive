@@ -368,6 +368,11 @@ T=2, K=32 for T=8). Under the raw accounting with the pre barrier it is 1.51x,
 still well above every contiguous option (best contiguous 1.32x pre-elided /
 1.20x raw) and above the 1.4x "both stuck" threshold.
 
+The 1.6x threshold needs a dedicated T=4 barrier of at most **262 ns**: K=32
+has 5.24 M barriers, so 300 ns gives 1.52x and 400 ns gives 1.35x. The measured
+T=2/T=3 spin+yield barriers are 98/165 ns, so 262 ns is plausible but not yet
+measured on four dedicated cores; do that before M2 commits.
+
 ## 7. Verilator MT baseline (task 5)
 
 Same image, `bench/mt/verilator_mt.sh`, isolated `NPC_OBJ_DIR`/`BIN_NPC`
@@ -428,8 +433,9 @@ the same-day 12.60 s reference on the same cores.
 contiguous one. The measured expectation is 1.51x raw or 1.70x with the empty
 pre settle elided, versus 1.20x/1.32x for contiguous. G3 is met; G2 (1.8x,
 3.40 s) is missed by ~0.2 s in the optimistic pre-elided model and more once
-the cross-slice cache traffic is charged. Section 9 specifies the algorithm;
-section 9.7 adds the block-cyclic owner map. Section 10 lists what D would
+the cross-slice cache traffic is charged, and the 1.6x point needs the
+dedicated T=4 barrier to stay at or below 262 ns (300 ns gives 1.52x). Section
+9 specifies the algorithm; section 9.7 adds the block-cyclic owner map. Section 10 lists what D would
 need.
 
 ### 8.1 Top risks and mitigations

@@ -73,6 +73,10 @@ T=8). The earlier "1.32x at the stop boundary" conclusion is superseded.
   K=32 has 3,169 cross-slice fields (vs 1,925 contiguous), so its 1.70x is
   more optimistic than the contiguous 1.32x. Prototype one real cross-slice
   edge before committing M2.
+- The T=4 barrier is still extrapolated at 220 ns. K=32 pre-elided is 1.70x at
+  220 ns, 1.52x at 300 ns and 1.35x at 400 ns; the 1.6x threshold needs the
+  dedicated T=4 barrier <=262 ns. Measure it on cores 3,4,5,8 before M2
+  commits.
 - The ysyx NPC generated config was restored to `CONFIG_SIM_THREADS=1` after the
   MT builds; the original single-thread binary sha is unchanged
   (`387dc87b...`) and still runs golden.
