@@ -1,139 +1,253 @@
-# M1 status: final MT negative result
+# M2 status: parallel EIR codegen (P7 base)
 
-Branch: `m1-design`. Worktree: `/home/abc/gsim-sv-proto-m1`. Merged
-`origin/master` `ed41747` (P7 lazy-pre + commit-changed) on top of `fd66455`.
-Current design: `MT-DESIGN.md` section 0; sections 1-13 are the historical
-g320 study. The branch is **frozen** after the final commit; M1 makes no
-further code, codegen, microbenchmark, K-scan or timing changes.
+Branch `m2-mt`, worktree `/home/abc/gsim-sv-proto-m2`. Merged `origin/master`
+`defbe40` (P6 cross-validation on P7) and `m1-design` (g192 K=64 owner maps).
+This status covers the T=1 identity check and the T=2 milestone/stop verdict.
 
-| lever | wall (GCC plain) | effect | status |
-|---|---:|---:|---|
-| P7 `--lazy-pre` | 5.0555 -> 4.9570 | 1.0172x | kept, default |
-| P7 `--commit-changed` | 4.9064 -> 4.1779 | 1.1732x | kept, default |
-| P7 cumulative | 5.0417 -> 4.1616 | 1.2122x | 3.028x Verilator |
-| P6 clang 23 `-O3` (g192) | 5.063 -> 4.583 | 1.0949x | plain best |
-| P6 GCC PGO (g192) | 5.063 -> 4.460 | 1.1272x | PGO best |
-| P7 + clang 23 `-O3` | 4.179 -> 3.902 | 1.0664x | plain best on P7, >=5% confirmed |
-| P7 + GCC PGO | 3.890 -> 2.976 vs clang | 1.3037x | PGO best, 4.29x Verilator |
+## T=1 baseline (P7, g192, maskor)
 
-## Conclusion
+Command:
 
-**MT is a negative result. Keep T=1.** The best T=2 run is the nearly-unsplit
-skew map at **5.024 s (0.777x)**; the bitmap defer build is **11.640 s
-(0.335x)**; the best plain-field case is **9.825 s (0.397x)**. No T=2 point
-reaches 1.15x. T=4 is statically above G2 (work+barrier 2.305 s > 2.167 s) and
-was not built. Synchronization and cross-slice field cache-line traffic cost
-more than the parallel gain; the EIR's available parallelism granularity is
-too fine for this execution model.
+```sh
+python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
+  --groups out/eir/npc.groups.g192.json --cap 192 --dirty-regs \
+  --activation=maskor --lazy-pre --commit-changed --out /tmp/p7_t1
+```
 
-## Final measured table
+Generated source (clang and gcc use the same source):
 
-| T / build | wall | vs T=1 | kind | source |
-|---|---:|---:|---|---|
-| T=1 clang+P7 | **3.902 s** | 1.000x | measured, 3 runs | `out/mt/g192_p7_clang_t1.{1,2,3}` |
-| T=2 skew (26 fields) | **5.024 s** | **0.777x** | measured, full, golden | M2 `STATUS.md` (commit `225e1f9`) |
-| T=2 tail50 (447 fields) | 6.518 s | 0.599x | measured, full, golden | same |
-| T=2 contiguous halves (2,172) | 9.044 s | 0.431x | measured, full, golden | same |
-| T=2 K=64 atomic (2,810) | 10.871 s | 0.359x | measured, full, golden | same |
-| T=2 K=64 bitmap defer | **11.640 s** | **0.335x** | measured, 3 runs, golden | same |
-| T=2 K=64 plain-field | **9.825 s** | **0.397x** | measured, full, golden | same |
-| T=4 | not built | -- | static proof only | section 0.6.5 |
+```
+model.cpp sha256 da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398
+model.h   sha256 79ff965a17f597b8321f74f842e7b2bca9e81e7dedc9b9a8d20d7538080ef401
+```
 
-T=2 golden: UART sha `0a299bbf...`, checksum `201d82f4a3363350`, halt PC
-`0x80003aa6`, 1,510,403 cycles. The bitmap runs are 11.681/11.617/11.641 s.
+`--threads 1` emits no `<thread>`/`<atomic>`, no MT destructor, and the original
+`settle_cN()`/`settle()`/`commit()`/`step()` shape. The P7 lazy-pre path is
+shared by T=1 and T>1; T>1 uses `inputs_dirty_` in its own step, not a second
+pre semantic.
 
-## Cost decomposition (T=2 K=64 atomic, 10.871 s)
+Reference T=1 clang plain is 3.9015 s (P6 cross-validation, same model). GCC
+plain 4.1788 s and GCC PGO 2.9758 s are recorded by P6; PGO was not used here
+because the T=2 stop rule fired before T=4.
 
-| component | seconds | share |
+## Implemented on P7
+
+- `gen/eir/codegen.py`: `--threads N` (default 1), `--partition auto|FILE`,
+  `--mt-absorb defer|poll`; default N=1 output remains the P7 model.
+- Generic owner map: `owner[g]`, per-slice group/owned-word lists,
+  `myact_[T][128]` (plain, 128 B padded), `out_[T][T][16]` per-producer cross
+  masks, `inbox_[T][T][16]` `std::atomic<uint64_t>` (relaxed pre-check, release
+  `fetch_or`, acquire `exchange`).
+- Cross-slice fields are `std::atomic<T>` with relaxed load/store; same-slice
+  fields stay plain. maskor is preserved: value store is branchless, same-slice
+  activation is `f |= mask & (0-_t)` / `myact_[w] |= mask & (0-_t)`. Cross-slice
+  targets are accumulated under `if (_t)` into `out_[q][owner][word]` and
+  flushed once per chunk (poll) or pass (defer), batching all fields of a group
+  that hit the same target word into one `fetch_or`.
+- P7 commit semantics with the MT correctness fix: each slice keeps
+  `dr[c][q]/nd[c][q]/dp[c][q]`; the producer does
+  `if (_n != reg && !dp[idx]) { dp[idx]=1; dr[nd++]=idx; }`, and commit clears
+  `dp` while walking candidates. This is required because fixed-point passes
+  re-evaluate the same reg; without `dp` the list could overflow `n_regs[c]`.
+  Candidate lists remain `n_regs[c]` sized. Commit is serial; ~24 candidates per
+  step after P7, so parallel commit was not worth implementing.
+- Threads: T-1 workers plus main slice 0; padded sense-reversing barrier with
+  per-thread OR slots, `pause` and `sched_yield(1024)`; step/commit generations;
+  optional `GSIM_MT_PIN`. Pre settle is elided through `inputs_dirty_`.
+- `bench/mt/build_mt.py`: builds T=1/2/4/8 for clang and gcc under
+  `build.lock`, with `-latomic`, P7 flags, sha/`.text`/compile-time JSON.
+  T=1 sha is checked against `da14bec0...`.
+
+## T=2 correctness and timing
+
+| build | prefix 200k | full 1,510,403 | wall median (runs) | user/wall |
+|---|---|---|---|---|
+| T=1 clang (reference) | golden | golden | 3.9015 s (P6) | 1.00 |
+| T=2 defer clang | golden | golden | 11.594 s (1) | 1.98 |
+| T=2 poll clang | golden | golden | **10.871 s** (10.858/10.871/10.944) | 1.98 |
+
+Speedup against T=1 clang: defer 0.337x, poll **0.359x**. All runs: 1,510,403
+cycles, good trap, UART sha
+`0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e`.
+Prefix sha `1d40202d...` for both. RSS 136 MB.
+
+T=2 model source: poll `ac101641...`, defer `6a1677d9...`. `.text` (clang)
+poll 1,380,432 B, defer 1,360,784 B. Prefix: T=1 0.55 s class, T=2 poll
+1.47 s, defer 1.56 s.
+
+### Counters (poll, 200k prefix, instrumented copy)
+
+203,827 `step()` calls:
+
+| counter | total | per cycle |
 |---|---:|---:|
-| barrier (477 ns x 3.17/cycle) | 2.290 | 21.1% |
-| active work (slowest slice, model) | 2.018 | 18.6% |
-| serial (pre/commit) | 0.058 | 0.5% |
-| cross-slice field cache-line traffic + extra pass cost | **6.506** | **59.8%** |
+| barrier passes (both threads) | 415,272 | 2.04 |
+| inbox `exchange` nonzero | 2,999,842 | 14.7 |
+| `fetch_or` after batching | 4,484,688 | 22.0 |
+| group evaluations | 29,056,077 | 142.6 |
+| nonzero activity words touched | 10,693,590 | 52.5 |
 
-Barrier detail: M2 measured 1,290,292 calls, 617.5 ms total, **477 ns/call**,
-3.17 barriers/cycle; that is 40% of the 1.52 s prefix and 21% of the full run.
-The barrier is much higher than M1's isolated 222 ns microbenchmark; the
-runtime number is authoritative.
+T=1 group evaluations are 25,092,991 (123.1/cycle); T=2 evaluates only 1.16x
+more groups. The pass count is ~1 post pass per phase; the loss is shared-state
+traffic, not pass explosion.
 
-The RMW is not the main cost: plain-field (no field atomics) is 9.825 s, only
-**9.6%** faster than 10.871 s. The bitmap removes the per-word inbox RMW but
-is 11.640 s (0.335x), slightly worse than atomic; the pending stores/loads add
-~0.77 s and the field cache-line traffic remains. `is_lock_free` is true only
-for `atomic<uint64_t>`; `atomic<gs_u128>` and `atomic<W3/W4/W16>` use libatomic,
-but disabling non-class-0 atomics was neutral on K=64, so the wide/class-1
-atomics are not the measured bottleneck.
+### Cross-field / partition diagnostics (pre-P7 map, same structure)
 
-The skew decomposition: work 3.645 s, barrier 0.740 s, serial 0.058 s, cross
-traffic 0.581 s = 5.024 s. The 26 hot/wide fields cost ~22 ms/field, not the
-3.029 ms/field average; the nearly-serial split still loses because the barrier
-alone (0.74 s) exceeds the ~0.2 s work saving.
+| partition | cross fields | cross pairs | 200k wall |
+|---|---:|---:|---:|
+| T=1 | 0 | 0 | 0.716 |
+| 2 slices, one group in slice 1 | 26 | 51 | 0.777 |
+| 2 contiguous halves | 2,172 | 16,379 | 1.301 |
+| M1 K=64 block-cyclic | 2,810 | 17,851 | 1.523 |
 
-## K scan and owner map
+Fixed MT overhead is ~8% on the skew map; a real split adds 0.5-0.75 s on the
+prefix from cross fields/activations. `perf` is not installed, so hardware
+cache-miss counters are unavailable; this partition A/B is the evidence for M1
+risk #1. Disabling non-class-0 atomics changed nothing (1.523 s), so the
+1017-bit/class-1 atomics are not the measured bottleneck; they remain a
+correctness assumption for any future work.
 
-The clang+P7 rescan keeps **K=64**: base **2.305 s** pre-elided (1.99x),
-2.429 post passes, barrier 0.817 s, work 1.434 s, serial 0.058 s. K=32 2.44 s,
-K=16 2.67 s, K=96 2.74 s. The widefix owner moves groups 55/668/144 -> 2 and
-726 -> 1; both wide fields (1017-bit field 299, 138-bit field 1461) become
-intra-slice, at +0.14 s (2.443 s). Final file:
-`bench/results/mt/owner_map_t4_k64_widefix.json` (795 entries, top-level
-`owner`); `bench/mt/partitions.json` T=4 points to it. The base K=64 is
-0.13-0.14 s faster but keeps two wide atomics. These are model results, not
-MT measurements; they establish the work+barrier floor.
+## Diagnostics requested after the first T=2 result
 
-## Static G2/T=4 proof
+All prefix diagnostics use the P7 T=2 poll model unless stated; full runs are
+clang on cores `3,4` under `bench.lock`.
 
-T=4 K=64 floor = work 1.434 s + barrier 0.817 s + serial 0.058 s = **2.305 s**,
-before any cross-slice traffic. G2 (1.8x) is **2.167 s**. The floor alone is
-0.138 s above the gate, so **T=4 cannot meet G2 even with zero cross traffic**.
-The structural scan also finds no partition with cross fields < 500 and static
-balance < 1.5: of 18,429 contiguous triples, 3,332 have balance < 1.5 but only
-6 have cross < 500; the minimum cross at balance < 1.5 is 1,421.
-
-## Bitmap cost sensitivity (superseded by measurement)
-
-The atomic cost is 3.029 ms per cross field (calibrated on the measured K=64
-point). For 1.15x the model required <= 0.518 ms/field (5.85x reduction) at
-T=2 and <= 0.281 ms/field (10.8x) at T=4. At an optimistic 10x the model
-predicted T=2 3.20 s / 1.22x and T=4 3.47 s / 1.13x. The measured bitmap is
-0.335x and the best plain-field case is 0.397x, so the required reduction was
-not achieved. The per-field threshold is a design bound only; the actual
-bottleneck is the barrier plus cross-slice cache-line traffic, which the
-bitmap does not remove.
-
-## Delivered artifacts
-
-| item | path | state |
+| # | diagnostic | result |
 |---|---|---|
-| final design/result | `MT-DESIGN.md` section 0 | final |
-| T=2/T=4 Pareto, full model | `bench/results/mt/pareto_t2.json`, `pareto_t4_sim.json` | complete |
-| bitmap sensitivity | `bench/results/mt/bitmap_sensitivity.json` | complete |
-| final T=4 owner map | `bench/results/mt/owner_map_t4_k64_widefix.json` / `.txt` | published |
-| partition table | `bench/mt/partitions.json` (T=4 widefix) | published |
-| K rescan clang+P7 | `bench/results/mt/partition_sim_p7.json` | K=64 unchanged |
-| clang cross bench | `bench/results/mt/cross_edge/real_raw_clang.csv` | complete |
-| barrier clang | `bench/results/mt/barrier_t4_clang_summary.csv` | 222 ns isolated |
-| raw traces / models | `out/mt/*g192*` | gitignored |
+| 1 | barrier time | 1,290,292 calls, 617.5 ms total, 477 ns/call; 3.17 barriers/cycle. Barrier is ~40% of the 1.52 s prefix wall. |
+| 2 | affinity | no pin: main cpu 4, worker cpu 3; `GSIM_MT_PIN=3,4`: main 3, worker 4; no migration. Pin changes prefix 1.524 -> 1.507 s (1.1%). |
+| 3 | `is_lock_free` | `atomic<uint64_t>` 1; `atomic<gs_u128>` 0; `atomic<W3/W4/W16>` 0. Class-1 and all wide atomics use libatomic, not lock-free. |
+| 4 | plain-field full | 9.825 s vs 10.871 s atomic (9.6% faster). Atomics are not the main cost. |
+| 5 | T=2 Pareto full | see below; best is the nearly-unsplit skew map |
 
-## Caveats
+T=2 Pareto (full, clang, golden for every point):
 
-- T=4 was not built or measured; the static floor and structural scan are the
-  evidence, plus the T=2 measurement. M2 did not attempt T=8 or PGO.
-- The 3.029 ms/field model is calibrated on K=64 and underpredicts the 26-field
-  skew full run (model 3.93 s / 0.99x, measured 5.024 s / 0.777x). The measured
-  full-run Pareto is authoritative; the model is retained only for the
-  bitmap-threshold bound.
-- The barrier 477 ns is M2's runtime measurement on cores `3,4`; M1's isolated
-  222 ns is not representative of the full build.
-- The T=2 K=64 and skew maps contain wide/class-1 atomics that are not
-  lock-free. They are not the measured bottleneck (plain-field only 9.6%
-  faster), but they remain a correctness/portability assumption.
-- The ysyx NPC generated config is restored to `CONFIG_SIM_THREADS=1`; the
-  original binary is unchanged and golden.
+| owner map | cross fields | cross pairs | full wall | vs T=1 |
+|---|---:|---:|---:|---:|
+| skew: one group in slice 1 | 26 | 51 | 5.024 s | 0.777x |
+| tail 50: last 50 groups in slice 1 | 447 | 3,254 | 6.518 s | 0.599x |
+| contiguous halves | 2,172 | 16,379 | 9.044 s | 0.431x |
+| M1 K=64 | 2,810 | 17,851 | 10.871 s | 0.359x |
 
-## Commands
+The best real T=2 point is 0.777x (still slower than T=1); no partition reaches
+1.05x, let alone 1.15x.
 
-Builds under `flock /home/abc/gsim-probe/build.lock`, timing under
-`flock /home/abc/gsim-probe/bench.lock`; analysis on core 9. Current T=1:
-`clang++ -O3 -std=c++17` on `out/mt/model_g192_p7` with
-`--dirty-regs --activation=maskor --lazy-pre --commit-changed`.
+### 795-bit double-buffered bitmap (defer)
+
+Added `--mt-absorb bitmap`: `pending_[2][T][T][16]` plain, 128 B rows;
+producer accumulates `out_[q][target][word]` and plain-stores it at pass end;
+consumer reads the previous buffer after the pass barrier and merges it into
+`myact_`. No per-word atomics. Source: `/tmp/bm_t2`. Golden full, all three
+runs `0a299b...`.
+
+| build | full wall (runs) | speedup | pass / pending store / pending load |
+|---|---:|---:|---:|
+| T=2 poll atomic | 10.871 s | 0.359x | 2.04 passes/cycle, 14.7 exchange, 22.0 fetch_or/cycle |
+| T=2 bitmap defer | **11.640 s** (11.681/11.617/11.641) | **0.335x** | 2.04 passes/cycle, 13.0 pending stores, 13.0 loads/cycle |
+
+Bitmap removes the atomic RMWs but does not recover the wall; the remaining
+cost is the barrier (~477 ns/call, 40%) plus cross-slice field cache traffic
+(plain-field only saves 9.6%). T=4 was therefore not attempted; T=8 and PGO
+were not reached.
+
+
+
+## Stop verdict (final)
+
+Best T=2 is the nearly-unsplit skew map (794 groups in slice 0, one in slice 1,
+26 cross fields): **5.024 s median** (5.024 / 5.041 / 4.996), **0.777x** against
+T=1 clang 3.9015 s. K=64 atomic poll is 10.871 s (0.359x); K=64 bitmap defer is
+11.640 s (0.335x). Every T=2 point is slower than T=1, so the T=1 model is the
+release.
+
+Decomposition: barrier is 477 ns/call at 3.17 calls/cycle, about 1.5 s over the
+full image (40% of the prefix wall); cross-slice field cache-line traffic adds
+the rest. Removing the inbox RMWs with the 795-bit bitmap makes the wall worse
+(11.64 s), and making every cross field plain saves only 9.6% (9.825 s vs
+10.871 s). The model is communication/synchronization-bound; the available
+parallel granularity in this EIR group partition is too coarse to amortize the
+cross-core cost. T=4 and T=8 were not built (stop rule); G1 is covered only for
+T=1 and T=2.
+
+If this line is ever resumed, the only plausible direction is a different
+execution model: Verilator-style coarser mtasks, replicating hot groups per
+thread, or a redesigned grouping/code generator. It is not a small change to
+the current EIR pass structure and was not attempted.
+
+## Final artifacts
+
+| item | path |
+|---|---|
+| T=1 model (P7, `da14bec0...`) | `out/mt/model_t1_final/` |
+| T=1 clang/gcc binaries | `out/mt/npc_t1_clang`, `out/mt/npc_t1_gcc` |
+| T=2 skew owner map | `bench/mt/owner_map_t2_skew.json` |
+| T=2 skew model / clang binary | `out/mt/model_t2_skew/`, `out/mt/npc_t2_skew_clang` |
+| T=2 K=64 poll model / binary | `out/mt/model_t2_k64_poll/`, `out/mt/npc_t2_k64_poll_clang` |
+| T=2 K=64 bitmap model / binary | `out/mt/model_t2_k64_bitmap/`, `out/mt/npc_t2_k64_bitmap_clang` |
+| T=2 Pareto tail50 / contiguous | `out/mt/model_t2_tail50/`, `out/mt/model_t2_cont/` |
+| barrier / plain diagnostics | `out/mt/npc_t2_barrier_stat`, `out/mt/npc_t2_plain_clang` |
+| build script | `bench/mt/build_mt.py` |
+
+`out/` is gitignored; the owner maps, generator, build script and STATUS are
+tracked. Rebuild any point with `build_mt.py --threads N --partition FILE`
+(the script runs under `build.lock`, uses `-latomic`, and checks the T=1 sha).
+
+Final branch `m2-mt`, HEAD is the commit containing this STATUS.
+
+## Reproduction
+
+```sh
+# T=1 source identity
+python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
+  --groups out/eir/npc.groups.g192.json --cap 192 --dirty-regs \
+  --activation=maskor --lazy-pre --commit-changed --out /tmp/p7_t1
+sha256sum /tmp/p7_t1/model.cpp   # da14bec0...
+
+# T=2 best point: skew owner map
+python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
+  --groups out/eir/npc.groups.g192.json --cap 192 --dirty-regs \
+  --activation=maskor --lazy-pre --commit-changed --threads 2 \
+  --mt-absorb poll --partition bench/mt/owner_map_t2_skew.json \
+  --out out/mt/model_t2_skew
+clang++ -O3 -std=c++17 -pthread -latomic -I out/mt/model_t2_skew \
+  out/mt/model_t2_skew/model.cpp bench/npc_main.cpp \
+  -o out/mt/npc_t2_skew_clang
+flock /home/abc/gsim-probe/bench.lock -c \
+  "taskset -c 3,4 /home/abc/.local/bin/time -f '%e %U' \
+   out/mt/npc_t2_skew_clang \
+   /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin \
+   --uart-out /tmp/t2.uart"
+sha256sum /tmp/t2.uart   # 0a299bbf...
+
+# T=2 K=64 poll / bitmap
+python3 -m gen.eir.codegen ... --threads 2 --mt-absorb poll \
+  --partition auto --out out/mt/model_t2_k64_poll
+python3 -m gen.eir.codegen ... --threads 2 --mt-absorb bitmap \
+  --partition auto --out out/mt/model_t2_k64_bitmap
+
+# All T and both compilers (T=1 sha is checked)
+python3 bench/mt/build_mt.py --threads 1 2 4 8
+```
+
+Tracked owner maps: `bench/mt/owner_map_t2_skew.json`,
+`owner_map_t2_tail50.json`, `owner_map_t2_cont.json`; K=64 is in
+`bench/mt/partitions.json`. Diagnostics binaries and all model dirs are under
+`out/mt/` (gitignored, reproducible from the commands above).
+
+## Handoff
+
+- T=4/T=8 code paths exist and compile but are unvalidated.
+- Parallel commit, `cseed_`, PGO, TSan, and wide-field colocatation are not
+  implemented because the T=2 stop rule fired.
+- The P7 producer-candidate list is safe only with the restored per-slice `dp`
+  (implemented here); do not remove it without an epoch/overflow proof.
+
+## Design-side record (M1, `m1-design` frozen)
+
+M1's final record is `MT-DESIGN.md` section 0.6 (`MT is not viable`). Baseline
+levers: P7 `--lazy-pre` 1.0172x, P7 `--commit-changed` 1.1732x (cumulative
+1.2122x), clang 23 over GCC +9.5%, GCC PGO 1.3037x over clang. Final T=1
+3.902 s; best T=2 5.024 s (0.777x, skew 794+1); K=64 10.871 s (0.359x);
+bitmap 11.640 s (0.335x). T=4 is statically above G2 (work+barrier 2.305 s >
+2.167 s) and was not built. The EIR's activity granularity is too fine for
+cross-core field sharing; MT stops, T=1 is kept.
