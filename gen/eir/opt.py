@@ -731,6 +731,12 @@ def _roots(eir):
     return roots
 
 
+def _get_root(container, slot):
+    if isinstance(slot, tuple):
+        return container[slot[0]][slot[1]]
+    return container[slot]
+
+
 def _set_root(container, slot, tree):
     if isinstance(slot, tuple):
         container[slot[0]][slot[1]] = tree
@@ -798,7 +804,8 @@ def _extract_repeats(eir, stats):
         node_id = _new_comb(eir, copy.deepcopy(sample))
         stats["extract_repeat"] += 1
         for container, slot, path, _, tree in usable:
-            replaced = _replace_at(tree, list(path), {"node": node_id})
+            root = _get_root(container, slot)
+            replaced = _replace_at(root, list(path), {"node": node_id})
             _set_root(container, slot, replaced)
             claimed.append((container, slot, path))
 
