@@ -292,9 +292,12 @@ def _load_groups(path, eir, cap):
 class _Model:
     def __init__(self, eir, groups, profile=False, inline=True,
                  dirty_regs=False, policy="cost", cse_max_ops=0,
-                 settle_words=_WORDS_PER_FUNC, activation="branch"):
+                 settle_words=_WORDS_PER_FUNC, activation="branch",
+                 pass_profile=False, lazy_pre=False):
         self.eir = eir
         self.profile = profile
+        self.pass_profile = pass_profile
+        self.lazy_pre = lazy_pre
         self.inline_enabled = inline
         self.dirty_regs = dirty_regs
         self.policy = policy
@@ -1392,6 +1395,8 @@ class _Emitter:
         add("class GsimModel {")
         add(" public:")
         add("  GsimModel();")
+        if m.pass_profile:
+            add("  ~GsimModel();")
         add("  void step();")
         add("  uint64_t cycle() const;")
         add("  bool finished() const;")
@@ -1415,6 +1420,10 @@ class _Emitter:
         add("  void commit();")
         for k in range(self._n_chunks()):
             add("  void settle_c%d();" % k)
+        if m.pass_profile:
+            add("  void settle_p(int _phase);")
+            for k in range(self._n_chunks()):
+                add("  void settle_pc%d(int _phase);" % k)
         add("")
         for c in m.classes:
             add("  std::array<%s, %d> %s;"
@@ -1451,6 +1460,18 @@ class _Emitter:
             add("  uint64_t profile_groups_checked_;")
             add("  uint64_t profile_groups_active_;")
             add("  uint64_t profile_ops_evaluated_;")
+        if m.lazy_pre:
+            add("  bool in_dirty_;")
+        if m.pass_profile:
+            add("  uint64_t pp_steps_;")
+            add("  uint64_t pp_settle_calls_;")
+            add("  uint64_t pp_words_checked_[2];")
+            add("  uint64_t pp_words_active_[2];")
+            add("  uint64_t pp_bit_checks_[2];")
+            add("  uint64_t pp_group_exec_[2];")
+            add("  uint64_t pp_ops_[2];")
+            add("  uint64_t pp_dup_;")
+            add("  std::array<uint32_t, %d> pp_stamp_;" % m.n_groups)
         add("};")
         add("")
         add("/// Number of top-level ports (inputs then outputs).")
@@ -1504,18 +1525,26 @@ class _Emitter:
         for k in range(self._n_chunks()):
             start = k * m.settle_words
             end = min(m.n_words, start + m.settle_words)
-            add("void GsimModel::settle_c%d() {" % k)
+            if m.pass_profile:
+                add("void GsimModel::settle_pc%d(int _phase) {" % k)
+            else:
+                add("void GsimModel::settle_c%d() {" % k)
             for w in range(start, end):
                 n_valid = min(_ACTIVE_WIDTH, m.n_groups - w * _ACTIVE_WIDTH)
                 if n_valid <= 0:
                     continue
-                if m.profile:
+                if m.pass_profile:
+                    add("  pp_words_checked_[_phase]++;")
+                    add("  if (active_[%d]) { pp_words_active_[_phase]++;" % w)
+                elif m.profile:
                     add("  if (active_[%d]) { profile_groups_checked_ += %d;"
                         % (w, n_valid))
                 else:
                     add("  if (active_[%d]) {" % w)
                 add("    uint8_t f = active_[%d];" % w)
                 add("    active_[%d] = 0;" % w)
+                if m.pass_profile:
+                    add("    pp_bit_checks_[_phase] += %d;" % n_valid)
                 for b in range(n_valid):
                     gid = w * _ACTIVE_WIDTH + b
                     body = []
@@ -1538,7 +1567,16 @@ class _Emitter:
                         self._emit_sink(sid, body, ctx)
                     if not body:
                         continue
-                    if m.profile:
+                    if m.pass_profile:
+                        ops = m.group_ops(gid)
+                        self.cse_saved += ctx.saved if ctx is not None else 0
+                        add("    if (f & 0x%02X) { "
+                            "if (pp_stamp_[%d] == (uint32_t)pp_steps_) "
+                            "++pp_dup_; pp_stamp_[%d] = (uint32_t)pp_steps_; "
+                            "pp_group_exec_[_phase]++; "
+                            "pp_ops_[_phase] += %d;"
+                            % (1 << b, gid, gid, ops))
+                    elif m.profile:
                         ops = m.group_ops(gid)
                         if ctx is not None:
                             ops -= ctx.saved
@@ -1559,11 +1597,23 @@ class _Emitter:
             add("}")
             add("")
 
-        add("void GsimModel::settle() {")
-        for k in range(self._n_chunks()):
-            add("  settle_c%d();" % k)
-        add("}")
-        add("")
+        if m.pass_profile:
+            add("void GsimModel::settle_p(int _phase) {")
+            add("  pp_settle_calls_++;")
+            for k in range(self._n_chunks()):
+                add("  settle_pc%d(_phase);" % k)
+            add("}")
+            add("")
+            add("void GsimModel::settle() {")
+            add("  settle_p(0);")
+            add("}")
+            add("")
+        else:
+            add("void GsimModel::settle() {")
+            for k in range(self._n_chunks()):
+                add("  settle_c%d();" % k)
+            add("}")
+            add("")
 
         add("void GsimModel::commit() {")
         if m.dirty_regs:
@@ -1645,9 +1695,19 @@ class _Emitter:
         add("")
 
         add("void GsimModel::step() {")
-        add("  settle();")
-        add("  commit();")
-        add("  settle();")
+        if m.lazy_pre:
+            add("  if (in_dirty_) { in_dirty_ = false; settle(); }")
+        if m.pass_profile:
+            add("  pp_steps_++;")
+            if not m.lazy_pre:
+                add("  settle_p(0);")
+            add("  commit();")
+            add("  settle_p(1);")
+        else:
+            if not m.lazy_pre:
+                add("  settle();")
+            add("  commit();")
+            add("  settle();")
         add("  cycle_++;")
         add("}")
         add("")
@@ -1660,6 +1720,8 @@ class _Emitter:
             add("  std::abort();")
         add("  cycle_ = 0;")
         add("  finished_ = false;")
+        if m.lazy_pre:
+            add("  in_dirty_ = true;")
         for c in m.classes:
             add("  %s.fill(%s);" % (_arr_of(c), _zero_of(c)))
         for c in m.classes:
@@ -1696,8 +1758,43 @@ class _Emitter:
             add("  profile_groups_checked_ = 0;")
             add("  profile_groups_active_ = 0;")
             add("  profile_ops_evaluated_ = 0;")
+        if m.pass_profile:
+            add("  pp_steps_ = 0;")
+            add("  pp_settle_calls_ = 0;")
+            add("  for (int _i = 0; _i < 2; ++_i) {")
+            add("    pp_words_checked_[_i] = 0;")
+            add("    pp_words_active_[_i] = 0;")
+            add("    pp_bit_checks_[_i] = 0;")
+            add("    pp_group_exec_[_i] = 0;")
+            add("    pp_ops_[_i] = 0;")
+            add("  }")
+            add("  pp_dup_ = 0;")
+            add("  pp_stamp_.fill(0);")
         add("}")
         add("")
+
+        if m.pass_profile:
+            add("GsimModel::~GsimModel() {")
+            add("  std::fprintf(stderr, \"PASSSTAT steps=%llu settles=%llu \"")
+            add("      \"pre[words=%llu active=%llu bits=%llu exec=%llu "
+                "ops=%llu] \"")
+            add("      \"post[words=%llu active=%llu bits=%llu exec=%llu "
+                "ops=%llu] dup=%llu\\n\",")
+            add("      (unsigned long long)pp_steps_,")
+            add("      (unsigned long long)pp_settle_calls_,")
+            add("      (unsigned long long)pp_words_checked_[0],")
+            add("      (unsigned long long)pp_words_active_[0],")
+            add("      (unsigned long long)pp_bit_checks_[0],")
+            add("      (unsigned long long)pp_group_exec_[0],")
+            add("      (unsigned long long)pp_ops_[0],")
+            add("      (unsigned long long)pp_words_checked_[1],")
+            add("      (unsigned long long)pp_words_active_[1],")
+            add("      (unsigned long long)pp_bit_checks_[1],")
+            add("      (unsigned long long)pp_group_exec_[1],")
+            add("      (unsigned long long)pp_ops_[1],")
+            add("      (unsigned long long)pp_dup_);")
+            add("}")
+            add("")
 
         add("uint64_t GsimModel::cycle() const { return cycle_; }")
         add("bool GsimModel::finished() const { return finished_; }")
@@ -1726,8 +1823,11 @@ class _Emitter:
                     add("  val &= 0x%XULL;" % _mask_lit(width))
                 add("  if (val != in_%s) {" % ic)
                 add("    in_%s = val;" % ic)
-                for s in self._activation(m.input_readers.get(v["id"], [])):
+                act = self._activation(m.input_readers.get(v["id"], []))
+                for s in act:
                     add("    " + s)
+                if m.lazy_pre and act:
+                    add("    in_dirty_ = true;")
                 add("  }")
                 add("}")
                 add("uint64_t GsimModel::get_%s() const { return in_%s; }"
@@ -1743,8 +1843,11 @@ class _Emitter:
                 add("  val = %s;" % self._mask("val", vc, width))
                 add("  if (val != in_%s) {" % ic)
                 add("    in_%s = val;" % ic)
-                for s in self._activation(m.input_readers.get(v["id"], [])):
+                act = self._activation(m.input_readers.get(v["id"], []))
+                for s in act:
                     add("    " + s)
+                if m.lazy_pre and act:
+                    add("    in_dirty_ = true;")
                 add("  }")
                 add("}")
                 add("std::array<uint64_t, GSIM_LANES> GsimModel::get_%s() "
@@ -1894,14 +1997,16 @@ class _Emitter:
 
 def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              inline=True, dirty_regs=False, policy="cost", cse_max_ops=0,
-             settle_words=_WORDS_PER_FUNC, activation="branch"):
+             settle_words=_WORDS_PER_FUNC, activation="branch",
+             pass_profile=False, lazy_pre=False):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
     model = _Model(eir, groups, profile=profile, inline=inline,
                    dirty_regs=dirty_regs, policy=policy,
                    cse_max_ops=cse_max_ops, settle_words=settle_words,
-                   activation=activation)
+                   activation=activation, pass_profile=pass_profile,
+                   lazy_pre=lazy_pre)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -1921,13 +2026,17 @@ def main(argv=None):
     p.add_argument("--settle-chunk", type=int, default=_WORDS_PER_FUNC)
     p.add_argument("--activation", choices=("branch", "maskor", "hybrid"),
                    default="branch")
+    p.add_argument("--pass-profile", action="store_true")
+    p.add_argument("--lazy-pre", action="store_true")
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
                      inline=not args.no_inline, dirty_regs=args.dirty_regs,
                      policy=args.policy, cse_max_ops=args.cse_max_ops,
                      settle_words=args.settle_chunk,
-                     activation=args.activation)
+                     activation=args.activation,
+                     pass_profile=args.pass_profile,
+                     lazy_pre=args.lazy_pre)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
