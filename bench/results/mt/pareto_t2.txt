@@ -1,0 +1,44 @@
+calibration {
+ "k64_base_s": 2.358921922282234,
+ "m2_wall_s": 10.871,
+ "m2_fields": 2810,
+ "k_field_ms": 3.0292092803266075,
+ "k_field_ns_per_field_cycle": 2.0004948259687154
+}
+best {
+ "name": "skew",
+ "rule": "794+1 pre-P7 skew",
+ "cross_fields": 26,
+ "base_s": 3.854603446046347,
+ "work": 20382.61219390305,
+ "pass_hist": {
+  "1": 1952,
+  "2": 48
+ },
+ "post_passes": 1.024,
+ "imb": 1.985225054973642,
+ "idle": 0.28835582208895555,
+ "slice_ops": [
+  32437671396.0,
+  109542696.0
+ ],
+ "static_imb": 1.9932686898675653,
+ "wall_s": 3.9333628873348387,
+ "speedup": 0.9920264444870254,
+ "predicted_cross_s": 0.0787594412884918
+}
+skew             fields=   26 base= 3.85 cross= 0.08 wall= 3.93 speedup=0.99 passes=1.02 imb=1.99 static_imb=1.99
+cut792           fields=   30 base= 3.85 cross= 0.09 wall= 3.95 speedup=0.99 passes=1.03 imb=1.98 static_imb=1.99
+cut8             fields=   77 base= 3.79 cross= 0.23 wall= 4.03 speedup=0.97 passes=1.02 imb=1.92 static_imb=1.96
+cut784           fields=   87 base= 3.87 cross= 0.26 wall= 4.13 speedup=0.94 passes=1.26 imb=1.94 static_imb=1.98
+cut16            fields=  193 base= 3.78 cross= 0.58 wall= 4.37 speedup=0.89 passes=1.50 imb=1.86 static_imb=1.91
+cut24            fields=  278 base= 3.67 cross= 0.84 wall= 4.51 speedup=0.87 passes=1.24 imb=1.79 static_imb=1.87
+cut776           fields=  222 base= 3.86 cross= 0.67 wall= 4.54 speedup=0.86 passes=1.62 imb=1.89 static_imb=1.94
+cut768           fields=  282 base= 3.79 cross= 0.85 wall= 4.65 speedup=0.84 passes=1.67 imb=1.84 static_imb=1.90
+cut32            fields=  392 base= 3.63 cross= 1.19 wall= 4.81 speedup=0.81 passes=1.68 imb=1.70 static_imb=1.81
+cut760           fields=  364 base= 3.76 cross= 1.10 wall= 4.87 speedup=0.80 passes=1.83 imb=1.77 static_imb=1.86
+cut40            fields=  446 base= 3.59 cross= 1.35 wall= 4.94 speedup=0.79 passes=1.82 imb=1.67 static_imb=1.78
+cut72            fields=  548 base= 3.31 cross= 1.66 wall= 4.97 speedup=0.78 passes=1.85 imb=1.50 static_imb=1.63
+cut64            fields=  535 base= 3.36 cross= 1.62 wall= 4.98 speedup=0.78 passes=1.66 imb=1.57 static_imb=1.68
+cut56            fields=  519 base= 3.45 cross= 1.57 wall= 5.02 speedup=0.78 passes=1.77 imb=1.63 static_imb=1.72
+cut752           fields=  432 base= 3.76 cross= 1.31 wall= 5.07 speedup=0.77 passes=1.83 imb=1.77 static_imb=1.86

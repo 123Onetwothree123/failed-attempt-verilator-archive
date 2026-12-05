@@ -41,6 +41,31 @@ Merged `origin/master` `ed41747` (P7 lazy-pre + commit-changed) on top of
 | cross clang real layout | 2.102 us/phase; extra **1.787** (edge 0.948 + drain 0.839) | `real_raw_clang.csv` |
 | corrected T=4 (full/opt/edge) | 5.011 / 3.999 / 3.740 s | `correction_p7.json` |
 
+## T=2 / T=4 Pareto (M2-calibrated cross cost)
+
+M2's measured T=2 poll is **10.871 s (0.36x)** for K=64 with 2,810 cross
+fields; the pre-P7 skew (26 fields) prefix is 0.777 vs T=1 0.716 (1.09x). The
+model is calibrated to that point: **3.029 ms per cross field** over the full
+image (2.0 ns/field/cycle), not the optimistic 2.1 us/phase microbench.
+
+| case | cross fields | predicted wall | speedup |
+|---|---:|---:|---:|
+| **T=2 best: 794+1 skew** | **26** | **3.93 s** | **0.99x** |
+| T=2 cut792 | 30 | 3.95 s | 0.99x |
+| T=2 balanced cut72 | 548 | 4.97 s | 0.78x |
+| T=2 K=64 (measured) | 2,810 | 10.87 s | 0.36x |
+| T=4 best: cuts 8/760/776 | 394 | 5.59 s | 0.70x |
+| T=4 balanced: 152/664/744 | 986 | 5.69 s | 0.69x |
+| T=4 K=64 | 3,783 | 13.82 s | 0.28x |
+
+T=2 best is the serial 794+1 skew at **0.99x**; every real split loses.
+**T=2 cannot reach 1.2x; it is communication-bound.** For T=4, of 18,429
+contiguous triples, 3,332 have static balance <1.5 and only 6 have cross
+fields <500; the minimum cross at balance <1.5 is **1,421**, and the minimum
+balance at cross <500 is **3.56**. There is no partition with cross<500 and
+balance<1.5, so T=4 1.8x is unreachable; the best T=4 is 5.59 s (0.70x).
+**MT stops.**
+
 ## Verdict
 
 K remains **64** under clang+P7: 2.305 s pre-elided (1.99x), the best of

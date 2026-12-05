@@ -193,6 +193,73 @@ active work. M2 needs an order of magnitude fewer cross-slice edges (much
 coarser slices) or a different execution model, or should stop. The widefix
 owner is published for reference; it does not change the verdict.
 
+### 0.6 T=2/T=4 partition Pareto (M2-calibrated cross cost)
+
+M2's measured T=2 poll wall is **10.871 s (0.36x)** for K=64 with 2,810
+cross fields; the pre-P7 diagnostics are: T=1 prefix 0.716 s, 26 fields
+(794+1 skew) 0.777 s, 2,172 fields (halves) 1.301 s, 2,810 fields (K=64)
+1.523 s. The cross cost is therefore calibrated to the measured T=2 point, not
+to the optimistic 2.1 us/phase microbench:
+
+`k_field = (10.871 - 2.359) / 2810 = 3.029 ms per cross field` over the full
+image, i.e. **2.0 ns per cross field per cycle**. The K=64 model base
+(work+barrier+serial) is 2.359 s. Wall = base + k_field * cross_fields.
+
+**T=2 Pareto** (all contiguous word cuts, K=16/32/48/64/96 and the 794+1 skew;
+the model base uses the P7 calibration and 100 ns T=2 barrier):
+
+| partition | cross fields | base s | cross s | wall s | speedup | passes | max/mean |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| skew | 26 | 3.85 | 0.08 | 3.93 | 0.99 | 1.02 | 1.99 |
+| cut792 | 30 | 3.85 | 0.09 | 3.95 | 0.99 | 1.03 | 1.98 |
+| cut8 | 77 | 3.79 | 0.23 | 4.03 | 0.97 | 1.02 | 1.92 |
+| cut784 | 87 | 3.87 | 0.26 | 4.13 | 0.94 | 1.26 | 1.94 |
+| cut16 | 193 | 3.78 | 0.58 | 4.37 | 0.89 | 1.50 | 1.86 |
+| cut24 | 278 | 3.67 | 0.84 | 4.51 | 0.87 | 1.24 | 1.79 |
+| cut776 | 222 | 3.86 | 0.67 | 4.54 | 0.86 | 1.62 | 1.89 |
+| cut768 | 282 | 3.79 | 0.85 | 4.65 | 0.84 | 1.67 | 1.84 |
+| cut32 | 392 | 3.63 | 1.19 | 4.81 | 0.81 | 1.68 | 1.70 |
+| cut760 | 364 | 3.76 | 1.10 | 4.87 | 0.80 | 1.83 | 1.77 |
+| cut40 | 446 | 3.59 | 1.35 | 4.94 | 0.79 | 1.82 | 1.67 |
+| cut72 | 548 | 3.31 | 1.66 | 4.97 | 0.78 | 1.85 | 1.50 |
+| K64 | 2810 | 2.36 | 8.51 | 10.87 | 0.36 | 1.89 | 1.08 |
+| K16 | 2734 | 2.66 | 8.28 | 10.95 | 0.36 | 2.26 | 1.12 |
+| K48 | 2871 | 2.52 | 8.70 | 11.22 | 0.35 | 2.23 | 1.10 |
+| K32 | 2979 | 3.40 | 9.02 | 12.42 | 0.31 | 2.44 | 1.09 |
+| K96 | 3045 | 3.44 | 9.22 | 12.66 | 0.31 | 2.70 | 1.10 |
+
+The **best T=2 partition is the 794+1 skew: 26 cross fields, predicted wall
+3.93 s, speedup 0.99x**. It is essentially serial (one slice has 794 groups),
+so the parallel gain is zero; every real split adds more cross cost than it
+saves (the balanced cuts with ~550-1,000 fields are 4.9-6.3 s, 0.6-0.8x).
+**T=2 cannot reach 1.2x; it is communication-bound. MT stop.**
+
+**T=4 Pareto.** A static scan of 18,429 contiguous triples (word-aligned
+cuts, every 16 groups) plus the block-cyclic K maps:
+
+- 3,332 triples have static active-ops balance < 1.5; only 6 have cross fields
+  < 500.
+- The **minimum cross fields among balance < 1.5 is 1,421** (cuts 8/200/584,
+  static balance 1.449).
+- The **minimum balance among cross fields < 500 is 3.56** (cuts 8/24/40,
+  450 fields). There is **no partition with cross<500 and balance<1.5**, so
+  T=4 1.8x (2.546 s) is unreachable.
+
+| T=4 candidate | cross fields | static max/mean | slice active ops | predicted wall (per-field) | speedup |
+|---|---:|---:|---|---:|---:|
+| best wall (cuts 8/760/776) | 394 | 3.64 | [415, 19,579, 873, 627] | 5.59 | 0.70x |
+| balanced (cuts 152/664/744) | 986 | 1.88 | [7,274, 10,106, 2,614, 1,500] | 5.69 | 0.69x |
+| K=16 | 3,314 | 1.29 | [6,140, 6,949, 4,855, 3,550] | 12.40 | 0.31x |
+| K=32 | 3,672 | 1.13 | [4,850, 6,061, 5,560, 5,024] | 13.48 | 0.29x |
+| K=64 | 3,783 | 1.07 | [4,590, 5,754, 5,667, 5,484] | 13.82 | 0.28x |
+| K=96 | 3,789 | 1.13 | [6,098, 5,320, 4,705, 5,371] | 13.82 | 0.28x |
+
+With the M2-calibrated per-field cost, the best T=4 partition is the low-cross
+imbalanced cut at **5.59 s (0.70x)**; the balanced candidates are 5.69 s
+(0.69x). The K=64 13.82 s is the M2 truth for this cost model (the clang
+microbench 5.01 s is the optimistic lower bound). **No T=4 candidate reaches
+1.8x; the barrier + cross traffic make the MT design a net loss.**
+
 ## 1. What was measured and how (g320 study, historical)
 
 Sections 1-13 describe the g320 measurements made before the Stage 4b
