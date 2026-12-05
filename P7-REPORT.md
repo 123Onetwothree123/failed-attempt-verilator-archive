@@ -17,7 +17,7 @@ fixtures, and the second image.
 | Verilator (reference) | 12.602 | 1.00x | 3.44x | 1,510,403 |
 | g192 base, GCC (master `7970ffd`) | 5.0417 | 2.500x | 1.00x | 1,510,403 |
 | P7 defaults, GCC 16 `-O3` | 4.1616 | 3.028x | 1.2122x | 1,510,403 |
-| **P7 defaults, clang 23 `-O3`** | **3.8873** | **3.282x** | **1.2807x composed** | 1,510,403 |
+| **P7 defaults, clang 23 `-O3`** | **3.8873** | **3.282x** | **1.2757x direct** | 1,510,403 |
 
 Cumulative A/B: 5 isolated interleaved rounds, every round 1.1972-1.2181x,
 `wall/user <= 1.002`, full UART sha `0a299bbf...`, halt PC `0x80003aa6`,
@@ -29,11 +29,19 @@ ratio to the Stage 4b 5.024 s reference gives **~4.14 s / 3.04x** (GCC).
 The clang 23 result is **3.8873 s / 3.282x Verilator (12.76 s) / 0.738x GSIM
 (2.87 s)**. It does **not** meet the pre-registered `< 3.5 s` (>= 3.6x) bar;
 the measured compiler gain is 5.65% on P7, not the 9.49% P6 saw on the
-pre-P7 model. P7's producer-side commit removes the branch-heavy 583-entry
-commit loop, which is precisely the code where GCC lost ground; the residual
-model has a narrower compiler gap (P6 1.100x pre-P7 -> 1.0565x post-P7). The
-second image confirms the sign and size (1.0674x), so this is not an
-overfit.
+pre-P7 model. An independent P6 cross-check on the same default model (core
+10, 5 rounds) measured **3.9015 s / 1.0625x (+6.64%)**, so the post-P7 gap is
+5.6-6.6% and every round of both images favours clang. P7's producer-side
+commit removes the branch-heavy 583-entry commit loop, which is precisely the
+code where GCC lost ground; the residual model has a narrower compiler gap
+(P6 1.100x pre-P7 -> 1.0565-1.0625x post-P7). The second image confirms the
+sign and size (1.0674x), so this is not an overfit.
+
+For the baseline decision, P6 separately measures GCC PGO on this same model
+at **2.976 s / 4.29x Verilator**, 23.5% faster than clang plain, but its
+profile is trained on the first 200k cycles of the same workload; it is a
+backup, not the plain default. clang remains the release plain compiler
+(>= 5% over GCC plain on both images).
 
 ## 2. P7-C: settle pass distribution and lazy pre settle
 
@@ -211,7 +219,9 @@ vs 1,496,888 B.
   fixtures-defaults.txt`, `fixtures-cc.txt`. The `--no-*` fallback generates
   a byte-identical pre-P7 model.
 - clang A/B: `bench/results/p7/ab-clang-primary-confirm/` (5 rounds,
-  1.0511-1.0659x) and `ab-clang-variant/` (3 rounds, 1.0594-1.0700x).
+  1.0511-1.0659x), `ab-clang-variant/` (3 rounds, 1.0594-1.0700x), and the
+  direct cumulative `ab-clang-cumulative/` (3 rounds, 1.2688-1.2804x,
+  4.9908 -> 3.9123 s).
 - Raw A/B: `bench/results/p7/ab-g192-cumulative/`, `ab-g192-cc/`,
   `ab-g192-variant/`, `ab-g192-heat-confirm/`, `pfx-cc*/`.
 - Pass profile: `bench/results/p7/g192/pp_prefix.err` (base) and

@@ -52,9 +52,11 @@ live), switch/computed-goto dispatch (-36% / -6.3%), chunk sizes other than
   binary 1,086,992 B. Second image: **4.4002 s**, **1.0674x**
   (3 rounds, 1.0594-1.0700), no regression.
 - vs references: 3.282x Verilator (12.76 s), 0.738x GSIM (2.87 s).
-- The `< 3.5 s` (3.6x) bar is not met; the compiler gain on P7 is 5.65%, not
-  the 9.49% measured on the pre-P7 model, because P7 removed the branch-heavy
-  commit loop where GCC lost most. Stable on both images.
+- The `< 3.5 s` (3.6x) bar is not met; the compiler gain on P7 is 5.65%
+  (independent P6 cross-check 1.0625x / 3.9015 s), not the 9.49% measured on
+  the pre-P7 model, because P7 removed the branch-heavy commit loop where GCC
+  lost most. Stable on both images. P6's GCC PGO on the same model is
+  2.976 s / 4.29x but workload-trained.
 
 ## Rules in force
 
