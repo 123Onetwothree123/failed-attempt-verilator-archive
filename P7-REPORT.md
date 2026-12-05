@@ -2,25 +2,46 @@
 
 Date: 2026-12-06. Owner: P7 lead. Base: master `7970ffd` (Stage 4b:
 `maskor` default + g192). Worktree `/home/abc/gsim-sv-proto-p7`, branch `p7`.
-Status: **gate passed.** Two levers are kept; cumulative plain `-O3` is
-**1.2122x** over the g192 base (5.0417 s -> 4.1616 s) and **1.2190x** on the
-second image. Every kept candidate is bit-identical on the 200k prefix, the
-full NPC image, the 13 EIR fixtures, and the second image.
+Status: **gate passed, defaults flipped, clang added.** The two levers are
+now the codegen defaults (`--no-lazy-pre` / `--no-commit-changed` are the
+fallbacks). GCC `-O3` is **1.2122x** over the g192 base (5.0417 -> 4.1616 s,
+1.2190x on the second image). clang 23 `-O3` then adds **1.0565x** on the
+primary image (4.1242 -> 3.8873 s) and **1.0674x** on the second image. Every
+candidate is bit-identical on the 200k prefix, the full NPC image, the 13 EIR
+fixtures, and the second image.
 
 ## 1. Headline
 
 | build | wall s | vs Verilator | vs g192 base | cycles |
 |---|---:|---:|---:|---:|
 | Verilator (reference) | 12.602 | 1.00x | 3.44x | 1,510,403 |
-| g192 base (master `7970ffd`) | 5.0417 | 2.500x | 1.00x | 1,510,403 |
-| **P7 (lazy-pre + commit-changed)** | **4.1616** | **3.028x** | **1.2122x** | 1,510,403 |
+| g192 base, GCC (master `7970ffd`) | 5.0417 | 2.500x | 1.00x | 1,510,403 |
+| P7 defaults, GCC 16 `-O3` | 4.1616 | 3.028x | 1.2122x | 1,510,403 |
+| **P7 defaults, clang 23 `-O3`** | **3.8873** | **3.282x** | **1.2757x direct** | 1,510,403 |
 
 Cumulative A/B: 5 isolated interleaved rounds, every round 1.1972-1.2181x,
 `wall/user <= 1.002`, full UART sha `0a299bbf...`, halt PC `0x80003aa6`,
 good trap. Second image (`microbench_variant_test4x.bin`, 1,685,195 cycles):
 5.8065 -> 4.7554 s, **1.2190x**, 3 rounds 1.2159-1.2300, UART
 `9a43e64a...`. 200k prefix sha `1d40202d...` on both. Applying the cumulative
-ratio to the Stage 4b 5.024 s reference gives **~4.14 s / 3.04x**.
+ratio to the Stage 4b 5.024 s reference gives **~4.14 s / 3.04x** (GCC).
+
+The clang 23 result is **3.8873 s / 3.282x Verilator (12.76 s) / 0.738x GSIM
+(2.87 s)**. It does **not** meet the pre-registered `< 3.5 s` (>= 3.6x) bar;
+the measured compiler gain is 5.65% on P7, not the 9.49% P6 saw on the
+pre-P7 model. An independent P6 cross-check on the same default model (core
+10, 5 rounds) measured **3.9015 s / 1.0625x (+6.64%)**, so the post-P7 gap is
+5.6-6.6% and every round of both images favours clang. P7's producer-side
+commit removes the branch-heavy 583-entry commit loop, which is precisely the
+code where GCC lost ground; the residual model has a narrower compiler gap
+(P6 1.100x pre-P7 -> 1.0565-1.0625x post-P7). The second image confirms the
+sign and size (1.0674x), so this is not an overfit.
+
+For the baseline decision, P6 separately measures GCC PGO on this same model
+at **2.976 s / 4.29x Verilator**, 23.5% faster than clang plain, but its
+profile is trained on the first 200k cycles of the same workload; it is a
+backup, not the plain default. clang remains the release plain compiler
+(>= 5% over GCC plain on both images).
 
 ## 2. P7-C: settle pass distribution and lazy pre settle
 
@@ -169,11 +190,22 @@ g++ -O3 -std=c++17 -I out/p7/g192/cc out/p7/g192/cc/model.cpp \
     bench/npc_main.cpp -o out/p7/g192/cc/build/npc
 ```
 
-`--lazy-pre` and `--commit-changed` are opt-in flags; with both off the
-default codegen is byte-identical to master (`model.cpp` sha
-`fe2bcd7c...` for g320, and the g192 source matches master's model). The
-measurement-only flags (`--pass-profile`, `--dispatch`, `--group-heat`) do
-not affect the default.
+`--lazy-pre` and `--commit-changed` are now the defaults;
+`--no-lazy-pre` and `--no-commit-changed` restore the previous codegen
+byte-for-byte. With both fallbacks the g192 source is byte-identical to the
+pre-P7 model (`/tmp/opencode/p7_off/model.cpp` cmp with
+`out/p7/g192/base/model.cpp`). The measurement-only flags (`--pass-profile`,
+`--dispatch`, `--group-heat`) do not affect the default.
+
+clang build:
+
+```sh
+clang++ -O3 -std=c++17 -I out/p7/g192/def out/p7/g192/def/model.cpp \
+    bench/npc_main.cpp -o out/p7/g192/def/clang/npc
+```
+
+clang `.text` is 1,071,733 B vs GCC 1,477,337 B (-27.5%); binary 1,086,992 B
+vs 1,496,888 B.
 
 ## 7. Correctness and artifacts
 
@@ -182,8 +214,14 @@ not affect the default.
   `HIT GOOD TRAP` pc `0x80003aa6`, 1,510,403 cycles, 415,168 instructions.
 - Second image: 310 B sha `9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643`,
   1,685,195 cycles.
-- Fixtures: 13/13 PASS with `--dirty-regs --cse-max-ops 0 --lazy-pre
-  --commit-changed`; `bench/results/p7/fixtures-cc.txt`.
+- Fixtures: 13/13 PASS with `--dirty-regs --cse-max-ops 0` (new defaults)
+  and 13/13 PASS with the old explicit flags; `bench/results/p7/
+  fixtures-defaults.txt`, `fixtures-cc.txt`. The `--no-*` fallback generates
+  a byte-identical pre-P7 model.
+- clang A/B: `bench/results/p7/ab-clang-primary-confirm/` (5 rounds,
+  1.0511-1.0659x), `ab-clang-variant/` (3 rounds, 1.0594-1.0700x), and the
+  direct cumulative `ab-clang-cumulative/` (3 rounds, 1.2688-1.2804x,
+  4.9908 -> 3.9123 s).
 - Raw A/B: `bench/results/p7/ab-g192-cumulative/`, `ab-g192-cc/`,
   `ab-g192-variant/`, `ab-g192-heat-confirm/`, `pfx-cc*/`.
 - Pass profile: `bench/results/p7/g192/pp_prefix.err` (base) and

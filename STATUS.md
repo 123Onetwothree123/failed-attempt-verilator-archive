@@ -40,6 +40,24 @@ Kept: `--lazy-pre` and `--commit-changed`. No-go, measured: worklist
 live), switch/computed-goto dispatch (-36% / -6.3%), chunk sizes other than
 4 words/function, activity-heat group reorder (1.0003x on full image).
 
+## P7 defaults and clang (final)
+
+- `--lazy-pre` and `--commit-changed` are now the codegen defaults;
+  `--no-lazy-pre` / `--no-commit-changed` restore the pre-P7 model
+  byte-for-byte. Default g192 source sha `da14bec0...`; 13/13 fixtures pass
+  with no flags.
+- GCC+P7: 5.0417 -> 4.1616 s, **1.2122x** (5 rounds); second image 1.2190x.
+- clang 23 `-O3` on the P7 default model: **3.8873 s**, **1.0565x** over
+  GCC+P7 (5 rounds, 1.0511-1.0659), `.text` 1,071,733 B (-27.5%),
+  binary 1,086,992 B. Second image: **4.4002 s**, **1.0674x**
+  (3 rounds, 1.0594-1.0700), no regression.
+- vs references: 3.282x Verilator (12.76 s), 0.738x GSIM (2.87 s).
+- The `< 3.5 s` (3.6x) bar is not met; the compiler gain on P7 is 5.65%
+  (independent P6 cross-check 1.0625x / 3.9015 s), not the 9.49% measured on
+  the pre-P7 model, because P7 removed the branch-heavy commit loop where GCC
+  lost most. Stable on both images. P6's GCC PGO on the same model is
+  2.976 s / 4.29x but workload-trained.
+
 ## Rules in force
 
 `-j2` builds under `build.lock`; timed runs under `bench.lock` with a
