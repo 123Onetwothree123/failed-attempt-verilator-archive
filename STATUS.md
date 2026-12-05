@@ -6,9 +6,11 @@ Updated: 2026-12-05. Branch `e2-codegen`, worktree
 ## Final candidate (Gate 1/2)
 
 - EIR: E1 `out/eir/npc.eir.json` (M=9324, M_comb=6601, M_state=2717,
-  R=2707, M_sink=6, F=126536).
+  R=2707, M_sink=6, F=126536), sha256
+  `6da3283db3164f872afa6ad1eaae71fccb898a3193a61eba73f9a34de71df5d3`.
 - Groups: E3 `out/eir/g320.json` (518 groups, cap-ops 320, E3 cut_edges
-  23092; leaf-edge count 36144).
+  23092; leaf-edge count 36144), sha256
+  `c152102bf3b211d2bc515e19a34a24af32067bd8bc8850fad40d5598e9132eed`.
 - Codegen: 8-bit active words, inline group bodies in `settle_cN`
   (`--settle-chunk 4`, the default), per-value width classes, compact
   per-class dirty register commit (`--dirty-regs`), CSE disabled
