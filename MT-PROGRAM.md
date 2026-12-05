@@ -20,6 +20,12 @@ Baseline (Stage 3 final A/B, isolated core, 3 rounds):
 | Stage 2 frozen, plain `-O3` | 6.144 | 2.132x | 1,510,403 | golden |
 | Stage 2 PGO | 4.344 | 2.96x | 1,510,403 | golden |
 
+Verilator MT caveat (2026-12-05): the first M1 baseline was built with
+`taskset -c 3,4,5 make`, which clamps the Makefile's `NPROC_MAX` and silently
+built T=4/T=8 with `--threads 3`. Those numbers are invalid for G3. The
+baseline must be rebuilt without `taskset` and verified from the Verilator
+command line (`--threads 4`, `--threads 8`), then run on 4/8 dedicated cores.
+
 Gate:
 
 - **G1** T=2/4/8 bit-identical: UART 513 B sha256
@@ -146,10 +152,16 @@ Rules for every worker:
 - No logic comments in code. Docs/comments explain why, not what.
 - Builds: `-j2`, always under `flock /home/abc/gsim-probe/build.lock`, one
   benchmark at a time; abort a build/run if `free -g` available < 6 GB.
+- Benchmarks: every A/B and any wall-timing run (including prefix/full) must
+  be wrapped in `flock /home/abc/gsim-probe/bench.lock -c 'taskset -c ...'`
+  (2026-12-05 global rule). Build lock and bench lock must not be taken in
+  reverse order; never hold both in one command.
 - CPU: M1/M2/M3 build and analysis on cores 3/4/5. S4 lead owns 6/7; never
   touch them. Single-thread A/B runs use `taskset -c 3` exclusively. MT A/B
   uses `taskset -c 3,4,5,8` for T=4 and `3,4,5,8,9,10,11,12` for T=8, only
-  when those cores are idle (`ps -eo psr,pcpu,comm` and `pgrep` check).
+  when those cores are idle (`ps -eo psr,pcpu,comm` and `pgrep` check). A
+  spinning MT run with more threads than dedicated cores is not a valid
+  measurement; report "blocked" instead.
 - For single-thread runs, accept a measurement only when `wall/user < 1.15`;
   rerun otherwise. For MT, require all assigned cores idle before the run and
   record `user/wall`; rerun if variance > 3%.
@@ -195,12 +207,13 @@ measurements, all reproducible from the worktree:
    If Verilator MT is unusable/broken, say so with the error and keep
    single-thread as the only baseline.
 6. **Partition simulation.** Using the recorded per-cycle activity and
-   activation events, replay candidate contiguous partitions for T=2/4/8:
-   static-ops-balanced, group-count-balanced, and activation-balanced.
-   Report per-cycle: cross-slice activations, passes needed, per-slice active
-   ops balance (max/mean), and predicted wall using the measured per-op cost
-   and barrier cost. Pick one partition rule for M2 and record its expected
-   T=4 wall.
+   activation events, replay candidate partitions for T=2/4/8: static-ops
+   balanced, group-count balanced, activation-balanced, and **block-cyclic /
+   stratified** owner maps (the static contiguous split leaves at least one
+   slice idle on 77.5% of cycles; the oracle per-cycle split is 1.09). Report
+   per-cycle: cross-slice activations, passes needed, per-slice active ops
+   balance (max/mean), and predicted wall using the measured per-op cost and
+   barrier cost. Pick one owner map for M2 and record its expected T=4 wall.
 7. **T=1 invariance.** Confirm which files M2 must not change for the T=1
    path (generated code must be byte-identical for `--threads 1`).
 
