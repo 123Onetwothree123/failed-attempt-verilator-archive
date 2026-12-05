@@ -321,3 +321,23 @@ a T=2 binary.
 7. **Host noise**: other workers (S4 on cores 6/7), background load, thermal
    throttling. Mitigation: exclusive core sets, medians, interleaved rounds,
    contention checks.
+
+## 9. Lead validation of the new baseline (2026-12-06)
+
+Independently regenerated on `mt-lead` after merging `7970ffd`:
+
+```sh
+python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
+  --groups out/eir/npc.groups.g192.json --cap 192 --activation maskor \
+  --dirty-regs --out out/mtlead/base_g192
+g++ -O3 -std=c++17 -I out/mtlead/base_g192 \
+  out/mtlead/base_g192/model.cpp bench/npc_main.cpp -o out/mtlead/npc_base_g192
+```
+
+`model.cpp` sha `3fb68096a45b45fe087ef2925be3d3e8607437e5fda6b0c6315d7b113c82a113`,
+`model.h` sha `c8fdbd920672f1249c8566d3ca5e41e3df53f6f766520ec09db89b5d31d0e1a3`.
+Three full-image runs on core 3 under `bench.lock`: **5.079 / 5.087 / 5.040 s**
+(user 5.006/5.054/4.995), UART sha golden, 1,510,403 cycles, good trap
+`0x80003aa6`. Stats: 795 groups, 100 activity words, M 9,324, 5,201 fields,
+42 inlined. This is the T=1 reference for M2/M3; M1's g320 artifacts are
+superseded.
