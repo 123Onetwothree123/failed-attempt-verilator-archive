@@ -137,9 +137,16 @@ then full A/B.
 
 ### P7-E phase-specific code
 With P7-C the pre path is a cold leftover; specialize it so the post path
-carries no phase branch (already true after P7-C). If P7-C is kept, E reduces
-to keeping the cold pre settle out of the hot text/icache. Measure `.text`
-placement and wall.
+carries no phase branch (already true after P7-C). E also covers the commit
+phase. The g192 profile shows commit evaluates **582.8** dirty regs per step
+to find **24.1** changes, so the commit loop is 583 loads/compares/clears for
+a 4.1% hit rate. `--commit-changed` moves the change test to the producer
+(the reg next assignment, where the value is already in a register), records
+only candidate indices in the existing `dr` list, drops the `dp` dedupe
+array, and has `commit()` re-check only the candidates. Semantics are
+preserved exactly: commit still compares `reg_next` against the current reg
+before applying, so a stale candidate is a no-op. `.text` shrinks 2.4%.
+Measure isolated full-image wall; this is the main E candidate.
 
 ### P7-F hot-group specialization
 Rank groups by executions/step from the pass profile; hoist the top 5% into a

@@ -19,9 +19,9 @@ LOCK = "/home/abc/gsim-probe/bench.lock"
 CPU = "11"
 
 
-def run(binary, tag, outdir, cycles=None):
+def run(binary, tag, outdir, cycles=None, image=IMAGE, golden=GOLDEN):
     uart = outdir / ("%s.uart" % tag)
-    cmd = ["taskset", "-c", CPU, binary, IMAGE]
+    cmd = ["taskset", "-c", CPU, binary, image]
     if cycles:
         cmd.append(str(cycles))
     cmd.extend(["--uart-out", str(uart)])
@@ -35,7 +35,7 @@ def run(binary, tag, outdir, cycles=None):
            (after.ru_stime - before.ru_stime)
     data = uart.read_bytes() if uart.exists() else b""
     sha = hashlib.sha256(data).hexdigest()
-    want = PREFIX if cycles else GOLDEN
+    want = PREFIX if cycles else golden
     ok = sha == want and (bool(cycles) or "HIT GOOD TRAP" in
                           proc.stdout + proc.stderr)
     return {"tag": tag, "wall": wall, "user": user,
@@ -49,6 +49,8 @@ def main():
     ap.add_argument("--rounds", type=int, default=3)
     ap.add_argument("--max-attempts", type=int, default=12)
     ap.add_argument("--cycles", type=int, default=0)
+    ap.add_argument("--image", default=IMAGE)
+    ap.add_argument("--golden", default=GOLDEN)
     ap.add_argument("--out", required=True, type=Path)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -60,9 +62,9 @@ def main():
             while len(clean) < args.rounds and attempts < args.max_attempts:
                 r = len(clean)
                 b = run(args.baseline, "r%d-base-a%d" % (r, attempts),
-                        args.out, args.cycles)
+                        args.out, args.cycles, args.image, args.golden)
                 c = run(args.candidate, "r%d-cand-a%d" % (r, attempts),
-                        args.out, args.cycles)
+                        args.out, args.cycles, args.image, args.golden)
                 attempts += 1
                 ok = (b["ok"] and c["ok"] and b["ratio"] < 1.15 and
                       c["ratio"] < 1.15)
