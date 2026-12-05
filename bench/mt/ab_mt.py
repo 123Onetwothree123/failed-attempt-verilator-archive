@@ -364,7 +364,7 @@ def markdown(payload: dict) -> str:
             parts.append(f"{proto_t1 / median:.3f}x vs proto T=1")
         if thread in verilator_wall:
             parts.append(f"{verilator_wall[thread] / median:.3f}x vs Verilator T={thread}")
-        if thread == 1 and ctx["cycles"] is None:
+        if ctx["cycles"] is None:
             parts.append(
                 f"{ctx['published_t1'] / median:.3f}x vs published "
                 f"{ctx['published_t1']} s"

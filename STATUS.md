@@ -77,7 +77,10 @@ so those waits do not contaminate the numbers; the wait is reported separately.
 
 Self-check conclusions: bench lock, per-T core sets, `taskset`, post-lock
 timing, RSS, golden comparison, variance retry and report generation all
-work.  Verilator build verification accepts exactly T=1/2/4/8 (declared
+work.  The failure paths were exercised too: forcing a `cycles` mismatch made
+`check_mt.py` stop on `full.cycles` with exit 2 and `ab_mt.py` stop on the
+first point with exit 2, and the bisection loop was unit-tested on synthetic
+UART data (first divergent cycle found at 510 of 10,000).  Verilator build verification accepts exactly T=1/2/4/8 (declared
 `--threads` and meta sha match the binaries) and would refuse a mismatched
 build.
 
