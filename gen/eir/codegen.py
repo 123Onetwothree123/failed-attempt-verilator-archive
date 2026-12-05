@@ -776,6 +776,8 @@ class _Model:
         self.n_inbox = (self.n_words + 7) // 8
         self.n_inbox_pad = ((self.n_inbox + 7) // 8) * 8
         self.n_words_pad = ((self.n_words + 7) // 8) * 8
+        self.n_pending = (self.n_groups + 63) // 64
+        self.n_pending_pad = ((self.n_pending + 7) // 8) * 8
 
 
     def _index_regs(self):
@@ -979,6 +981,10 @@ class _Model:
                 "inbox_live": self.inbox_live,
                 "n_inbox_words": self.n_inbox,
                 "n_inbox_pad": self.n_inbox_pad,
+                "n_pending_words": self.n_pending,
+                "n_pending_pad": self.n_pending_pad,
+                "pending_bytes": 2 * self.threads * self.threads *
+                self.n_pending_pad * 8,
             }
 
     def group_of(self, kind, ident):
@@ -1815,9 +1821,10 @@ class _Emitter:
             add("  void mt_poll_one(int q, int p, int w);")
             add("  void mt_poll_block(int q, int w);")
             for q in range(m.threads):
-                add("  void mt_drain_%d();" % q)
+                add("  void mt_drain_%d(int buf);" % q)
                 add("  uint32_t mt_slice_%d();" % q)
-                add("  uint32_t mt_flush_%d();" % q)
+                add("  uint32_t mt_flush_%d(int buf);" % q)
+                add("  void mt_clear_%d(int buf);" % q)
                 for k in range(self._slice_n_chunks(q)):
                     add("  uint32_t settle_s%d_c%d();" % (q, k))
             add("  void commit();")
@@ -1853,6 +1860,9 @@ class _Emitter:
                 % (m.threads, m.n_words_pad))
             add("  alignas(64) uint64_t out_[%d][%d][%d];"
                 % (m.threads, m.threads, m.n_inbox_pad))
+            add("  alignas(64) uint64_t pending_[2][%d][%d][%d];"
+                % (m.threads, m.threads, m.n_pending_pad))
+            add("  std::array<uint32_t, %d> pass_parity_;" % m.threads)
             add("  alignas(64) std::atomic<uint64_t> inbox_[%d][%d][%d];"
                 % (m.threads, m.threads, m.n_inbox_pad))
         else:
@@ -2071,7 +2081,20 @@ class _Emitter:
         add("uint32_t GsimModel::mt_pass(int q) {")
         add("  switch (q) {")
         for q in range(m.threads):
-            add("    case %d: mt_drain_%d(); return mt_slice_%d();" % (q, q, q))
+            add("    case %d: {" % q)
+            add("      uint32_t buf = pass_parity_[%d];" % q)
+            if m.absorb == "bitmap":
+                add("      mt_clear_%d(buf);" % q)
+                add("      mt_drain_%d(buf ^ 1);" % q)
+                add("      uint32_t cross = mt_slice_%d();" % q)
+                add("      cross += mt_flush_%d(buf);" % q)
+                add("      pass_parity_[%d] = buf ^ 1;" % q)
+                add("      return cross;")
+            else:
+                add("      (void)buf;")
+                add("      mt_drain_%d(0);" % q)
+                add("      return mt_slice_%d();" % q)
+            add("    }")
         add("    default: return 0;")
         add("  }")
         add("}")
@@ -2082,22 +2105,49 @@ class _Emitter:
         for q in range(m.threads):
             words = m.slice_words[q]
             live = [p for p in range(m.threads) if m.inbox_live[p][q]]
-            add("void GsimModel::mt_drain_%d() {" % q)
-            for p in live:
-                add("  mt_drain_one(%d, %d);" % (q, p))
+            add("void GsimModel::mt_drain_%d(int buf) {" % q)
+            if m.absorb == "bitmap":
+                for p in range(m.threads):
+                    for w in range(m.n_pending):
+                        add("  { uint64_t v = pending_[buf][%d][%d][%d];"
+                            % (p, q, w))
+                        add("    if (v) mt_merge_words(v, &myact_[%d][%d]); }"
+                            % (q, w * 8))
+            else:
+                for p in live:
+                    add("  (void)buf;")
+                    add("  mt_drain_one(%d, %d);" % (q, p))
+            add("}")
+            add("")
+            add("void GsimModel::mt_clear_%d(int buf) {" % q)
+            if m.absorb == "bitmap":
+                for p in range(m.threads):
+                    for w in range(m.n_pending):
+                        add("  pending_[buf][%d][%d][%d] = 0;"
+                            % (q, p, w))
+            else:
+                add("  (void)buf;")
             add("}")
             add("")
             targets = [p for p in range(m.threads) if m.inbox_live[q][p]]
-            add("uint32_t GsimModel::mt_flush_%d() {" % q)
+            add("uint32_t GsimModel::mt_flush_%d(int buf) {" % q)
             add("  uint32_t n = 0;")
             add("  uint64_t v;")
-            for p in targets:
-                for w in range(m.n_inbox):
-                    add("  v = out_[%d][%d][%d];" % (q, p, w))
-                    add("  if (v) { out_[%d][%d][%d] = 0; "
-                        "inbox_[%d][%d][%d].fetch_or(v, "
-                        "std::memory_order_release); ++n; }"
-                        % (q, p, w, q, p, w))
+            if m.absorb == "bitmap":
+                for p in targets:
+                    for w in range(m.n_pending):
+                        add("  v = out_[%d][%d][%d];" % (q, p, w))
+                        add("  if (v) { out_[%d][%d][%d] = 0; "
+                            "pending_[buf][%d][%d][%d] = v; ++n; }"
+                            % (q, p, w, q, p, w))
+            else:
+                for p in targets:
+                    for w in range(m.n_inbox):
+                        add("  v = out_[%d][%d][%d];" % (q, p, w))
+                        add("  if (v) { out_[%d][%d][%d] = 0; "
+                            "inbox_[%d][%d][%d].fetch_or(v, "
+                            "std::memory_order_release); ++n; }"
+                            % (q, p, w, q, p, w))
             add("  return n;")
             add("}")
             add("")
@@ -2133,7 +2183,7 @@ class _Emitter:
                         add("    }")
                     add("  }")
                 if m.absorb == "poll":
-                    add("  cross += mt_flush_%d();" % q)
+                    add("  cross += mt_flush_%d(0);" % q)
                 add("  return cross;")
                 add("}")
                 add("")
@@ -2141,7 +2191,8 @@ class _Emitter:
             add("  uint32_t cross = 0;")
             for k in range(n_chunks):
                 add("  cross += settle_s%d_c%d();" % (q, k))
-            add("  cross += mt_flush_%d();" % q)
+            if m.absorb != "bitmap":
+                add("  cross += mt_flush_%d(0);" % q)
             add("  return cross;")
             add("}")
             add("")
@@ -2291,6 +2342,8 @@ class _Emitter:
         add("  stop_.store(0, std::memory_order_relaxed);")
         add("  std::memset(myact_, 0, sizeof(myact_));")
         add("  std::memset(out_, 0, sizeof(out_));")
+        add("  std::memset(pending_, 0, sizeof(pending_));")
+        add("  pass_parity_.fill(0);")
         for q in range(m.threads):
             for w in range(m.n_words):
                 n_valid = min(_ACTIVE_WIDTH,
@@ -2997,7 +3050,8 @@ def main(argv=None):
     p.add_argument("--commit-changed", action="store_true")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--partition", default="auto")
-    p.add_argument("--mt-absorb", choices=("defer", "poll"), default="defer")
+    p.add_argument("--mt-absorb", choices=("defer", "poll", "bitmap"),
+                   default="defer")
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,

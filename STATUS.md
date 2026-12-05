@@ -107,11 +107,58 @@ risk #1. Disabling non-class-0 atomics changed nothing (1.523 s), so the
 1017-bit/class-1 atomics are not the measured bottleneck; they remain a
 correctness assumption for any future work.
 
+## Diagnostics requested after the first T=2 result
+
+All prefix diagnostics use the P7 T=2 poll model unless stated; full runs are
+clang on cores `3,4` under `bench.lock`.
+
+| # | diagnostic | result |
+|---|---|---|
+| 1 | barrier time | 1,290,292 calls, 617.5 ms total, 477 ns/call; 3.17 barriers/cycle. Barrier is ~40% of the 1.52 s prefix wall. |
+| 2 | affinity | no pin: main cpu 4, worker cpu 3; `GSIM_MT_PIN=3,4`: main 3, worker 4; no migration. Pin changes prefix 1.524 -> 1.507 s (1.1%). |
+| 3 | `is_lock_free` | `atomic<uint64_t>` 1; `atomic<gs_u128>` 0; `atomic<W3/W4/W16>` 0. Class-1 and all wide atomics use libatomic, not lock-free. |
+| 4 | plain-field full | 9.825 s vs 10.871 s atomic (9.6% faster). Atomics are not the main cost. |
+| 5 | T=2 Pareto full | see below; best is the nearly-unsplit skew map |
+
+T=2 Pareto (full, clang, golden for every point):
+
+| owner map | cross fields | cross pairs | full wall | vs T=1 |
+|---|---:|---:|---:|---:|
+| skew: one group in slice 1 | 26 | 51 | 5.024 s | 0.777x |
+| tail 50: last 50 groups in slice 1 | 447 | 3,254 | 6.518 s | 0.599x |
+| contiguous halves | 2,172 | 16,379 | 9.044 s | 0.431x |
+| M1 K=64 | 2,810 | 17,851 | 10.871 s | 0.359x |
+
+The best real T=2 point is 0.777x (still slower than T=1); no partition reaches
+1.05x, let alone 1.15x.
+
+### 795-bit double-buffered bitmap (defer)
+
+Added `--mt-absorb bitmap`: `pending_[2][T][T][16]` plain, 128 B rows;
+producer accumulates `out_[q][target][word]` and plain-stores it at pass end;
+consumer reads the previous buffer after the pass barrier and merges it into
+`myact_`. No per-word atomics. Source: `/tmp/bm_t2`. Golden full, all three
+runs `0a299b...`.
+
+| build | full wall (runs) | speedup | pass / pending store / pending load |
+|---|---:|---:|---:|
+| T=2 poll atomic | 10.871 s | 0.359x | 2.04 passes/cycle, 14.7 exchange, 22.0 fetch_or/cycle |
+| T=2 bitmap defer | **11.640 s** (11.681/11.617/11.641) | **0.335x** | 2.04 passes/cycle, 13.0 pending stores, 13.0 loads/cycle |
+
+Bitmap removes the atomic RMWs but does not recover the wall; the remaining
+cost is the barrier (~477 ns/call, 40%) plus cross-slice field cache traffic
+(plain-field only saves 9.6%). T=4 was therefore not attempted; T=8 and PGO
+were not reached.
+
+
+
 ## Stop verdict
 
-T=2 poll is **0.36x** against T=1 clang, far below the 1.05x stop threshold.
-Per the milestone rule M2 stops: no T=4, no T=8, no PGO, no parallel commit, no
-TSan. The T=4 barrier budget reference is 215 ns (M1, `3,4,5,8`), unused here.
+T=2 poll is **0.36x**, T=2 bitmap **0.335x**, and the best of any T=2 owner map
+is the nearly-unsplit skew map at **0.777x**, all far below the 1.05x stop
+threshold. Per the milestone rule M2 stops: no T=4, no T=8, no PGO, no parallel
+commit, no TSan. The T=4 barrier budget reference is 215 ns (M1, `3,4,5,8`),
+unused here.
 
 ## Reproduction
 
