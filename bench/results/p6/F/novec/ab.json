@@ -1,0 +1,106 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "baseline": {
+    "tag": "r0-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 4.631206518999534,
+    "cpu_s": 4.627278,
+    "ratio": 1.000848991350754,
+    "rss_kib": 135952,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r0-candidate-a0",
+    "binary": "out/p6/F/clang-novec/npc",
+    "wall_s": 4.661887950001983,
+    "cpu_s": 4.660052,
+    "ratio": 1.0003939762908187,
+    "rss_kib": 136112,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "baseline": {
+    "tag": "r1-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 4.654723896004725,
+    "cpu_s": 4.654249999999999,
+    "ratio": 1.0001018200579526,
+    "rss_kib": 136092,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r1-candidate-a0",
+    "binary": "out/p6/F/clang-novec/npc",
+    "wall_s": 4.6780662829987705,
+    "cpu_s": 4.6777180000000005,
+    "ratio": 1.0000744557493142,
+    "rss_kib": 136100,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "baseline": {
+    "tag": "r2-baseline-a0",
+    "binary": "out/p6/base/clang-o3/npc",
+    "wall_s": 4.670988562000275,
+    "cpu_s": 4.665469999999999,
+    "ratio": 1.001182852317189,
+    "rss_kib": 136116,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r2-candidate-a0",
+    "binary": "out/p6/F/clang-novec/npc",
+    "wall_s": 4.676255031001347,
+    "cpu_s": 4.675739,
+    "ratio": 1.0001103635171567,
+    "rss_kib": 135944,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "10",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "baseline": {
+  "median_s": 4.654723896004725,
+  "min_s": 4.631206518999534,
+  "max_s": 4.670988562000275,
+  "rss_kib": 136116,
+  "all_ok": true,
+  "isolated": true
+ },
+ "candidate": {
+  "median_s": 4.676255031001347,
+  "min_s": 4.661887950001983,
+  "max_s": 4.6780662829987705,
+  "rss_kib": 136112,
+  "all_ok": true,
+  "isolated": true
+ },
+ "speedup_median": 0.9950102487690529,
+ "gain_pct": -0.46256524506431324,
+ "status": "PASS"
+}
