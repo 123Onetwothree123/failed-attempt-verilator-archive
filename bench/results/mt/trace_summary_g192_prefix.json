@@ -1,0 +1,197 @@
+{
+  "first_cycle": 0,
+  "group_eval": {
+    "max": 200003,
+    "mean": 31563.5106918239,
+    "min": 1,
+    "never_evaluated": 0
+  },
+  "last_cycle": 203826,
+  "leftover_total": 0,
+  "mode": "full",
+  "n_cycles": 203827,
+  "n_groups": 795,
+  "n_words": 100,
+  "ops_per_cycle": 19323.972751401925,
+  "pair": {
+    "max": 177949,
+    "nonzero_pairs": 3659,
+    "total": 48650238
+  },
+  "path": "out/mt/g192_trace_prefix_200k.bin",
+  "settle": [
+    {
+      "calls": 203827,
+      "edges_per_call": {
+        "max": 701.0,
+        "mean": 0.003439191078708905,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p99": 0.0
+      },
+      "eval_minus_seed": 0,
+      "eval_per_call": {
+        "max": 795.0,
+        "mean": 0.023436541773170384,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p99": 1.0
+      },
+      "eval_targets_missing": 0,
+      "groups_evaluated": 4777,
+      "leftover_words": 0,
+      "ops_evaluated": 821257,
+      "ops_per_call": {
+        "max": 126536.0,
+        "mean": 4.029186516016034,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p99": 176.0
+      },
+      "ops_share": 0.00020850715160130424,
+      "pass_hist": {
+        "1": 203827
+      },
+      "phase": "pre",
+      "second_pass_edges": 0,
+      "second_pass_records": 0,
+      "seed_groups": {
+        "max": 795.0,
+        "mean": 0.023436541773170384,
+        "p50": 0.0,
+        "p90": 0.0,
+        "p99": 1.0
+      }
+    },
+    {
+      "calls": 203827,
+      "edges_per_call": {
+        "max": 2557.0,
+        "mean": 238.68053300102537,
+        "p50": 116.0,
+        "p90": 445.0,
+        "p99": 1750.0
+      },
+      "eval_minus_seed": 15599802,
+      "eval_per_call": {
+        "max": 611.0,
+        "mean": 123.08582278108396,
+        "p50": 81.0,
+        "p90": 245.0,
+        "p99": 567.0
+      },
+      "eval_targets_missing": 0,
+      "groups_evaluated": 25088214,
+      "leftover_words": 0,
+      "ops_evaluated": 3937926137,
+      "ops_per_call": {
+        "max": 100613.0,
+        "mean": 19319.943564885907,
+        "p50": 12067.0,
+        "p90": 38327.399999999994,
+        "p99": 93666.0
+      },
+      "ops_share": 0.9997914928483987,
+      "pass_hist": {
+        "1": 203827
+      },
+      "phase": "post",
+      "second_pass_edges": 0,
+      "second_pass_records": 0,
+      "seed_groups": {
+        "max": 107.0,
+        "mean": 46.55130085808063,
+        "p50": 45.0,
+        "p90": 79.0,
+        "p99": 90.0
+      }
+    }
+  ],
+  "static_fanout_active": {
+    "top_in": [
+      {
+        "edges": 794922,
+        "group": 673
+      },
+      {
+        "edges": 698503,
+        "group": 144
+      },
+      {
+        "edges": 673049,
+        "group": 668
+      },
+      {
+        "edges": 614843,
+        "group": 136
+      },
+      {
+        "edges": 575580,
+        "group": 74
+      },
+      {
+        "edges": 501127,
+        "group": 663
+      },
+      {
+        "edges": 462056,
+        "group": 781
+      },
+      {
+        "edges": 442040,
+        "group": 671
+      },
+      {
+        "edges": 432392,
+        "group": 30
+      },
+      {
+        "edges": 421878,
+        "group": 720
+      }
+    ],
+    "top_out": [
+      {
+        "edges": 3553769,
+        "group": 200
+      },
+      {
+        "edges": 2422415,
+        "group": 199
+      },
+      {
+        "edges": 2334693,
+        "group": 10
+      },
+      {
+        "edges": 2185085,
+        "group": 198
+      },
+      {
+        "edges": 1518324,
+        "group": 201
+      },
+      {
+        "edges": 1255374,
+        "group": 9
+      },
+      {
+        "edges": 1126732,
+        "group": 202
+      },
+      {
+        "edges": 968146,
+        "group": 29
+      },
+      {
+        "edges": 934103,
+        "group": 144
+      },
+      {
+        "edges": 926401,
+        "group": 74
+      }
+    ]
+  },
+  "total_ops": 3938747394
+}

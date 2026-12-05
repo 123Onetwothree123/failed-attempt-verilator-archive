@@ -1,0 +1,147 @@
+{
+ "n_groups": 795,
+ "n_words": 100,
+ "ops_total": 126536,
+ "value_edges": 4356,
+ "levels": 91,
+ "level_width_max": 26,
+ "level_ops_max": 4352,
+ "components": 2,
+ "chain_ops": 15454,
+ "chain_len": 91,
+ "fanout": {
+  "max": 161,
+  "group": 198,
+  "top": [
+   {
+    "group": 198,
+    "fanout": 161
+   },
+   {
+    "group": 200,
+    "fanout": 159
+   },
+   {
+    "group": 199,
+    "fanout": 132
+   },
+   {
+    "group": 201,
+    "fanout": 82
+   },
+   {
+    "group": 202,
+    "fanout": 79
+   },
+   {
+    "group": 203,
+    "fanout": 74
+   },
+   {
+    "group": 13,
+    "fanout": 56
+   },
+   {
+    "group": 10,
+    "fanout": 54
+   },
+   {
+    "group": 16,
+    "fanout": 47
+   },
+   {
+    "group": 14,
+    "fanout": 42
+   },
+   {
+    "group": 9,
+    "fanout": 38
+   },
+   {
+    "group": 15,
+    "fanout": 37
+   }
+  ]
+ },
+ "fanin": {
+  "max": 36,
+  "group": 656,
+  "top": [
+   {
+    "group": 656,
+    "fanin": 36
+   },
+   {
+    "group": 144,
+    "fanin": 28
+   },
+   {
+    "group": 55,
+    "fanin": 26
+   },
+   {
+    "group": 54,
+    "fanin": 21
+   },
+   {
+    "group": 645,
+    "fanin": 21
+   },
+   {
+    "group": 74,
+    "fanin": 20
+   },
+   {
+    "group": 777,
+    "fanin": 20
+   },
+   {
+    "group": 52,
+    "fanin": 18
+   },
+   {
+    "group": 668,
+    "fanin": 18
+   },
+   {
+    "group": 53,
+    "fanin": 17
+   },
+   {
+    "group": 720,
+    "fanin": 17
+   },
+   {
+    "group": 788,
+    "fanin": 17
+   }
+  ]
+ },
+ "waves": {
+  "none": {
+   "wave_count": 91,
+   "max_load": 4352,
+   "mean_load": 1390.5054945054944
+  },
+  "t2_640": {
+   "wave_count": 219,
+   "max_load": 640,
+   "mean_load": 577.7899543378995
+  },
+  "t4_1280": {
+   "wave_count": 113,
+   "max_load": 1280,
+   "mean_load": 1119.787610619469
+  },
+  "t8_2560": {
+   "wave_count": 91,
+   "max_load": 2556,
+   "mean_load": 1390.5054945054944
+  },
+  "t4_4000": {
+   "wave_count": 91,
+   "max_load": 3942,
+   "mean_load": 1390.5054945054944
+  }
+ }
+}

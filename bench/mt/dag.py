@@ -395,7 +395,8 @@ def main(argv=None) -> int:
                       if k not in ("level_table", "ops", "fields",
                                    "partitions", "cross_level_edges",
                                    "supernodes", "chain_groups",
-                                   "value_leaf_edges")}, indent=1))
+                                   "value_leaf_edges", "value_edge_list")},
+                     indent=1))
     return 0
 
 

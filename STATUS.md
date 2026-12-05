@@ -1,139 +1,76 @@
-# Stage 4b status: maskor default, second image, g192
+# M1 status
 
-Date: 2026-12-06. Worker: S4b lead. Worktree
-`/home/abc/gsim-sv-proto-s4b-lead`, branch `s4b-lead`, base master `b033698`.
+Branch: `m1-design`. Worktree: `/home/abc/gsim-sv-proto-m1`.
+Base `47c82eb`; merged `origin/master` `7970ffd` (Stage 4b maskor + g192).
+Branch HEAD is the last commit (see `git log --oneline -1`), pushed to
+`origin/m1-design`. Current design and measurements: `MT-DESIGN.md` section 0;
+sections 1-13 are the historical g320 study.
 
-## State
+## Delivered
 
-**Complete.** `maskor` is now the default activation; the recommended group
-artifact is g192. Final plain `-O3` gate: **5.024 s, 2.540x Verilator,
-0.571x GSIM**, golden. Commit-path maskor was measured at -20.3% and removed.
+| item | path | state |
+|---|---|---|
+| current design (maskor + g192) | `MT-DESIGN.md` section 0 | complete |
+| T=4 owner map (K=64, 795 entries) | `bench/results/mt/owner_map_t4_k64.{json,txt}`, `bench/mt/partitions.json` | **published** |
+| partition replay + wall model | `bench/mt/sim_partition.py` | g192, block-cyclic K=8..64, commit c1/c4 |
+| profile instrumentation | `gen/eir/codegen.py --profile-mt` | maskor `_t` path verified |
+| maskor vs branch semantics | `bench/mt/compare_traces.py` | PASS, identical count traces |
+| trace parser / DAG / fields | `bench/mt/{trace_active,dag,partition_fields}.py` | g192 outputs `*_g192*` |
+| Verilator MT baseline | `bench/mt/verilator_mt.sh` | T=4 7.01 s (corrected), golden |
+| barrier | `bench/mt/barrier_bench.cpp` | T=4 215.2 ns measured |
+| raw traces / models | `out/mt/*g192*` | ~1.5 GB, gitignored |
+| summaries / CSVs / logs | `bench/results/mt/` | committed |
 
-## Frozen inputs
+## Core numbers (g192 + maskor)
 
-| file | sha256 |
-|---|---|
-| `out/eir/npc.eir.json` | `6da3283d...` |
-| `out/eir/npc.groups.g320.json` | `c152102b...` |
-| `out/eir/npc.groups.g192.json` (new) | `2b112c92...` |
-| `bench/data/microbench_variant_test4x.bin` | `607ab683...` |
-| `bench/data/microbench_variant_test4x.uart` | `9a43e64a...` |
+| quantity | value | source |
+|---|---:|---|
+| T=1 baseline | **5.019 s** same-day (Stage 4b gate 5.024) | `t1_g192.run.csv` |
+| groups / activity words | 795 / 100 | `dag_g192.json` |
+| levels / max width / components | 91 / 26 / 2 (794+1) | same |
+| value edges / max fanout / fanin | 4,356 / 161 (g198) / 36 (g656) | same |
+| profile ops/cycle / active groups | 21,494 / 136.2 | `trace_summary_g192_full.json` |
+| cross-group activations/cycle | 271.3 | same |
+| settle passes | 1 pass 100%, 0 leftover, 0 reverse | same |
+| cross-group (field, consumer) pairs | 14,593 | `dag_g192.json` |
+| maskor vs branch count trace | identical | `compare_traces.py` |
+| barrier T=4 dedicated | 215.2 ns (spin+yield) | `barrier_t4_summary.csv` |
+| Verilator T=4 | 7.01 s (1.80x vs 12.60) | `verilator/t4.run.csv` |
+| **block-cyclic K=64 T=4** | **raw 3.44 s, 1.46x; pre 2.95 s, 1.70x** | `partition_sim.json` |
+| commit4 pre-elided T=4 | 2.53 s, 1.98x | same |
+| K=64 T=2 / T=8 (pre) | 3.08 s (1.63x) / 3.33 s (1.51x) | same |
+| cross fields K=64 T=4 | 3,835 (3,808 <=64, 25 class-1, 2 wide) | `partition_fields_g192.json` |
 
-## 1. Second workload
+## Verdict
 
-Built from a copy of `am-kernels/benchmarks/microbench` (primary image
-untouched): `BENCHMARK_LIST={qsort,queen,fib,15pz}`, `REPEAT=4`,
-`ARCH=riscv64gc-npc`, `mainargs=test`.
+The g192 scan selects **block-cyclic K=64, run r -> slice r%4** (64 runs of
+12-13 groups, slice counts 199/199/199/198, owner SHA
+`ddfdb34a...`). With the measured 215 ns T=4 barrier and a serial commit,
+T=4 is 3.44 s raw (1.46x vs 5.024 s) or 2.95 s with the empty pre settle
+elided (1.70x); a 4-thread commit gives 2.53 s pre-elided (1.98x). G2
+(3.4 s) is met with the pre-elision or parallel commit; the raw serial point
+misses by 1.3%. G3 is met against Verilator T=4 7.01 s.
 
-| image | cycles | instructions | UART |
-|---|---:|---:|---:|
-| primary test (10 benchmarks) | 1,510,403 | 415,168 | 513 B |
-| variant (4 x4) | 1,685,195 | 508,168 | 310 B |
+**M2 should use the owner array** (`bench/mt/partitions.json` or
+`owner_map_t4_k64.json`), not a K number: M2's `--partition blockcyclic`
+interprets its argument as run length, while M1's K is the number of runs.
 
-branch vs maskor on the variant: byte-identical UART (`9a43e64a...`), same
-cycles/instructions/trap.
+## Caveats
 
-Field change-rate (P1 `--profile-nodes`, same EIR/groups):
-
-| image | field evals/cyc | field changes/cyc | rate |
-|---|---:|---:|---:|
-| primary | 1,082.8 | 147.2 | 0.1359 |
-| variant | 1,085.0 | 144.3 | **0.1330** |
-
-Isolated A/B (core 6, `bench.lock`, `wall/user <= 1.08`):
-
-| comparison | rounds | baseline s | maskor s | speedup |
-|---|---:|---:|---:|---:|
-| variant, maskor+g320 vs branch+g320 | 3 | 6.7953 | 5.9880 | 1.1414x |
-| variant, confirmation | 5 | 6.9205 | 6.0919 | 1.1363x |
-| primary, maskor+g192 vs branch+g320 | 3 | 5.9840 | 5.1188 | 1.1626x |
-| variant, maskor+g192 vs branch+g320 | 3 | 6.9926 | 5.8547 | 1.1914x |
-
-## 2. Commit-path maskor (reverted)
-
-`--activation-commit=maskor` made the dirty reg commit branchless. The reg
-change branch is only 5.8-6.0% taken and predictable; the unconditional
-activation loop loses.
-
-| comparison | rounds | baseline s | candidate s | speedup |
-|---|---:|---:|---:|---:|
-| primary, maskor+g320 vs +commit-maskor | 3 | 5.2572 | 6.5993 | **0.7975x** |
-
-Code and flag removed; the negative result is recorded.
-
-## 3. Group rescan under maskor
-
-200k prefix, 3 interleaved rounds:
-
-| cap | prefix s | vs g320 |
-|---|---:|---:|
-| g64 | 0.7906 | 0.9275x |
-| g96 | 0.7804 | 0.9396x |
-| g128 | 0.7181 | 1.0212x |
-| g192 | 0.7003 | 1.0471x |
-| g256 | 0.7653 | 0.9582x |
-| g320 | 0.7333 | 1.0000x |
-
-Full NPC, 3 rounds vs g320:
-
-| cap | baseline s | candidate s | speedup |
-|---|---:|---:|---:|
-| g192 | 5.3729 | 5.1339 | **1.0469x** |
-| g128 | 5.3541 | 5.2699 | 1.0160x |
-
-New metrics (maskor, full image, profile):
-
-| cap | groups | C | A | G checked/active |
-|---|---:|---:|---:|---:|
-| g320 | 518 | 23,092 | 25,082.9 | 194.7 / 103.7 |
-| g192 | 795 | 24,553 | 21,549.8 | 266.0 / 136.5 |
-
-Adopted g192: `out/eir/npc.groups.g192.json`.
-
-## 4. Final gate
-
-`bench/results/stage4b/gate-clean/` (3 rounds, isolated core 6,
-`wall/user <= 1.08`):
-
-| simulator | wall median s | min/max | speedup |
-|---|---:|---:|---:|
-| Verilator | 12.761 | 12.724/12.920 | 1.00x |
-| GSIM | 2.870 | 2.868/2.887 | 4.45x |
-| **maskor+g192** | **5.024** | 5.016/5.060 | **2.540x** |
-
-`.text` 1,457,185 B, model source 8,971,538 B, RSS 136,396 KiB (from the
-Stage 4 build). Correctness: prefix 80 B sha `1d40202d...`, full 513 B sha
-`0a299bbf...`, GOOD TRAP `0x80003aa6`, 1,510,403 cycles.
-
-## 5. Default switch
-
-Conditions met: two images no regression (1.141x/1.191x), full correctness,
-13/13 EIR fixtures PASS, default output equals the maskor+g192 gate model
-(binary sha `55cdbb1b...`) and is golden. `--activation` now defaults to
-`maskor`; `--activation=branch` remains available. Default codegen output is
-no longer byte-identical to Stage 2 `branch` by design.
+- `OP_NS=0.1322`, `PRE_NS=111`, `COMMIT_NS=366` are calibrated to the 5.024 s
+  target; the same-day core-3 T=1 run is **5.019 s** (wall/user 1.013), so the
+  fit is exact within 0.1%.
+- The wall model does not charge cross-slice cache-line traffic. K=64 has
+  3,835 cross fields (vs 1,950 contiguous) and 174.8 cross activations/phase;
+  a 5 ns/edge marginal cost adds ~1.3 s over the image and would erase the G2
+  margin. Prototype one real edge before M2 commits.
+- T=8 needs eight dedicated cores and is extrapolated; T=4 is the best thread
+  count. T=2/T=8 also select K=64 but are slower.
+- The g320 sections in `MT-DESIGN.md` are historical; do not use their
+  numbers for M2.
 
 ## Commands
 
-```sh
-python3 -m gen.eir.group --eir out/eir/npc.eir.json \
-    --out out/eir/npc.groups.g192.json --cap 35 --cap-ops 192
-python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
-    --groups out/eir/npc.groups.g192.json --cap 320 \
-    --out out/stage4b/default-model --dirty-regs
-g++ -O3 -std=c++17 -I out/stage4b/default-model \
-    out/stage4b/default-model/model.cpp bench/npc_main.cpp \
-    -o out/stage4b/npc_default
-python3 bench/s4b_groupscan.py --models 'g64=...,...,g320=...' --rounds 3
-python3 bench/s4_ab_trial.py --baseline ... --candidate ... --rounds 3 --cpu 6
-```
-
-## Raw results
-
-- `bench/results/stage4b/img2-ab/`, `img2-ab-confirm/`
-- `bench/results/stage4b/commit-ab-img1/`
-- `bench/results/stage4b/groupscan/prefix/`, `full-g192/`, `full-g128/`
-- `bench/results/stage4b/cumulative-img1/`, `cumulative-img2/`
-- `bench/results/stage4b/gate-clean/` (final gate)
-- `bench/results/stage4b/gate-matrix/` (contended; kept only as a discarded
-  attempt)
+See `MT-DESIGN.md` section 13 and section 0. Builds under
+`flock /home/abc/gsim-probe/build.lock`, timing under
+`flock /home/abc/gsim-probe/bench.lock`; analysis on core 9.

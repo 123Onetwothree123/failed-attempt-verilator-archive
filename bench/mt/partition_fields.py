@@ -22,9 +22,10 @@ def main(argv=None) -> int:
     ap.add_argument("--groups", type=Path, required=True)
     ap.add_argument("--sim", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--cap", type=int, default=192)
     args = ap.parse_args(argv)
 
-    _obj, eir, _groups, model = load_model(args.eir, args.groups, 320)
+    _obj, eir, _groups, model = load_model(args.eir, args.groups, args.cap)
     (_out, _in, _cc, _pair_readers, _fp, _back, fields) = field_info(
         eir, model, None, None)
 

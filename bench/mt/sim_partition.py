@@ -36,10 +36,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from trace_active import read_trace  # noqa: E402
 
 WORD = 8
-OP_NS = 0.1441
-SERIAL_NS = 452.0
-DEFAULT_BARRIER_NS = {"2": 100.0, "4": 220.0, "8": 420.0}
-BASELINE_WALL = 6.111
+OP_NS = 0.1394
+PRE_NS = 111.0
+COMMIT_NS = 366.0
+DEFAULT_BARRIER_NS = {"2": 100.0, "4": 215.0, "8": 420.0}
+BASELINE_WALL = 5.024
 
 
 def word_boundaries(n, t, weights, cap=None, cross=None):
@@ -420,20 +421,27 @@ def summarize(tr, sl, ops, t_count, mode, phase_cache, with_cp=False,
     }
 
 
-def predict(sim, n_cycles, barrier_ns):
-    serial_ns = n_cycles * SERIAL_NS
-    work_ns = sim["work_slowest_slice_ops_per_cycle"] * n_cycles * OP_NS
+def predict(sim, n_cycles, barrier_ns, op_ns=OP_NS, pre_ns=PRE_NS,
+            commit_ns=COMMIT_NS, commit_threads=1):
+    serial_ns = n_cycles * (pre_ns + commit_ns / commit_threads)
+    work_ns = sim["work_slowest_slice_ops_per_cycle"] * n_cycles * op_ns
     barriers_per_cycle = sim["barrier_passes"] / sim["n_cycles"]
     barrier_s = barriers_per_cycle * n_cycles * barrier_ns / 1e9
     wall = (serial_ns + work_ns) / 1e9 + barrier_s
+    wall_pre = wall - (n_cycles * pre_ns / 1e9) - (
+        n_cycles * barrier_ns / 1e9)
     return {
         "barrier_ns": barrier_ns,
         "barriers_per_cycle": barriers_per_cycle,
         "serial_s": serial_ns / 1e9,
         "work_s": work_ns / 1e9,
         "barrier_s": barrier_s,
+        "commit_threads": commit_threads,
         "predicted_wall_s": wall,
         "speedup_vs_t1": BASELINE_WALL / wall,
+        "predicted_wall_pre_elided_s": wall_pre,
+        "speedup_pre_elided": BASELINE_WALL / wall_pre,
+        "baseline_wall_s": BASELINE_WALL,
     }
 
 
@@ -450,6 +458,9 @@ def main(argv=None) -> int:
                     help="add block-cyclic, stratified and hot partitions")
     ap.add_argument("--barrier-ns", default=None,
                     help="JSON dict of thread count -> ns, or file path")
+    ap.add_argument("--op-ns", type=float, default=None)
+    ap.add_argument("--pre-ns", type=float, default=None)
+    ap.add_argument("--commit-ns", type=float, default=None)
     args = ap.parse_args(argv)
 
     dag = json.loads(args.dag.read_text())
@@ -458,6 +469,9 @@ def main(argv=None) -> int:
     full = read_trace(args.full_trace)
     pre = read_trace(args.prefix_trace, with_edges=True)
 
+    op_ns = OP_NS if args.op_ns is None else args.op_ns
+    pre_ns = PRE_NS if args.pre_ns is None else args.pre_ns
+    commit_ns = COMMIT_NS if args.commit_ns is None else args.commit_ns
     barrier_ns = dict(DEFAULT_BARRIER_NS)
     if args.barrier_ns:
         raw = args.barrier_ns
@@ -504,28 +518,14 @@ def main(argv=None) -> int:
                  rule="min cross weight under a 5% active-ops cap")
 
     if args.extended:
-        for t in (2, 4):
-            for k in (4, 8, 16, 32, 64):
-                add_part(f"blockcyclic_t{t}_k{k}", t,
-                         owner=runs_owner(n, t, k),
-                         rule=f"{k} contiguous runs, run r -> slice r%{t}")
-        for t in (8,):
-            for k in (8, 16, 32):
-                add_part(f"blockcyclic_t{t}_k{k}", t,
-                         owner=runs_owner(n, t, k),
-                         rule=f"{k} contiguous runs, run r -> slice r%{t}")
         for t in (2, 4, 8):
+            for k in (8, 16, 24, 32, 48, 64):
+                add_part(f"blockcyclic_t{t}_k{k}", t,
+                         owner=runs_owner(n, t, k),
+                         rule=f"{k} contiguous runs, run r -> slice r%{t}")
             add_part(f"stratified_word_t{t}", t,
                      owner=stratified_owner(n, t),
                      rule="activity word w -> slice w%T")
-        for t in (2, 4):
-            for k in (8, 16):
-                add_part(f"hot_cons_t{t}_k{k}", t,
-                         owner=hot_owner(n, t, k, edges, True),
-                         rule="135-140 + direct consumers in slice 0; rest block-cyclic")
-                add_part(f"hot6_t{t}_k{k}", t,
-                         owner=hot_owner(n, t, k, edges, False),
-                         rule="135-140 in slice 0; rest block-cyclic")
 
     program = np.arange(args.first_program_cycle, pre.cycles.size)
     if args.all_cycles:
@@ -536,7 +536,7 @@ def main(argv=None) -> int:
     cache = build_phase_cache(pre, cycles)
 
     base_modes = {"static_ops", "group_count", "active_bal"}
-    all_modes = ("optimistic", "defer", "pull", "gates")
+    all_modes = ("optimistic", "defer")
     ext_modes = ("optimistic", "defer")
     results = {}
     for name, part in parts.items():
@@ -565,12 +565,16 @@ def main(argv=None) -> int:
             sim["slice_active_ops"] = [float(active_ops_g[sl == q].sum())
                                        for q in range(t)]
             sim["prediction"] = predict(sim, full.cycles.size,
-                                        barrier_ns[str(t)])
+                                        barrier_ns[str(t)], op_ns, pre_ns,
+                                        commit_ns, 1)
+            sim["prediction_commit4"] = predict(sim, full.cycles.size,
+                                               barrier_ns[str(t)], op_ns,
+                                               pre_ns, commit_ns, 4)
             results[key] = sim
 
     final = {}
     for t in (2, 4, 8):
-        cands = [(sim["prediction"]["speedup_vs_t1"], key)
+        cands = [(sim["prediction"]["speedup_pre_elided"], key)
                  for key, sim in results.items()
                  if sim["t"] == t and key.endswith(":optimistic")]
         if not cands:
@@ -582,6 +586,10 @@ def main(argv=None) -> int:
             "rule": best["rule"],
             "speedup": best["prediction"]["speedup_vs_t1"],
             "wall_s": best["prediction"]["predicted_wall_s"],
+            "speedup_pre_elided": best["prediction"]["speedup_pre_elided"],
+            "wall_pre_elided_s": best["prediction"]["predicted_wall_pre_elided_s"],
+            "prediction": best["prediction"],
+            "prediction_commit4": best["prediction_commit4"],
             "pass_hist_post": best["pass_hist_post"],
             "cross_mean_per_phase": best["cross_mean_per_phase"],
             "imbalance_max_over_mean": best["imbalance_max_over_mean"],
@@ -594,7 +602,7 @@ def main(argv=None) -> int:
         "n_groups": n,
         "sampled_cycles": len(cycles),
         "sample_first": int(cycles[0]) if len(cycles) else None,
-        "params": {"op_ns": OP_NS, "serial_ns": SERIAL_NS,
+        "params": {"op_ns": op_ns, "pre_ns": pre_ns, "commit_ns": commit_ns,
                    "barrier_ns": barrier_ns,
                    "baseline_wall_s": BASELINE_WALL},
         "partitions": {
