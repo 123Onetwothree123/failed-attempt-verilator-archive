@@ -22,9 +22,10 @@ Full NPC `microbench-riscv64gc-npc.bin`: 1,510,403 cycles, UART 513 B sha256
 | Stretch | <= 2.9 s | 4.40x | 2.04x |
 | GSIM | 2.871 s | 4.45x | 2.06x |
 
-Gate A is judged on the **plain `-O3`** build. PGO results are reported
-separately and never substitute for a Gate A pass. Everything must stay
-cycle-identical on the full image and byte-identical on the 200k UART prefix.
+Gate A is judged on the **portable plain `-O3`** build (no `-march=native`,
+no PGO). PGO and native results are reported separately and never substitute
+for a Gate A pass. Everything must stay cycle-identical on the full image and
+byte-identical on the 200k UART prefix.
 
 ## 2. Frozen baseline
 
@@ -85,10 +86,13 @@ nodes actually needing evaluation. Gating cost: one bit test per node
 | 2/3 | 0.5 | 0.8 | ~5.4 s |
 | 5/6 | 0.13 | 0.8 | no-go |
 
-Decision rule for P2: P1's measured `n_eval/n` distribution must predict
-**>= 10% wall** before P2 writes production code; if the prediction is
-5-10% P2 prototypes one variant and measures; `< 5%` is a no-go and P2 is
-cancelled.
+Decision rule for P2 (revised after the P4 screen): if per-node gating cuts
+active ops by **< 20%** (`A_cons / A > 0.8`), cancel P2 immediately. If the
+cut is >= 20%, P2 may start only when the net wall prediction after
+node-dispatch cost is **>= 10%**; a 5-10% net prediction allows one prototype
+variant; `< 5%` net is a no-go. Static group-splitting results already show a
+per-entry cost of roughly 5-15 host cycles, so the dispatch cost must be
+measured, not assumed.
 
 ### 3.2 Ruled out (do not retry)
 
@@ -104,11 +108,13 @@ PRs.
 | H1 | intra-group sub-cone activation: per-node seed bits inside a group, conservative (no compare) propagation, locals stay locals | P2 | 20-40% if n_eval/n <= 0.5 |
 | H2 | activity-aware grouping: DP objective uses measured per-group entry probability and correlation instead of cut edges alone | P2 (after P1 data), P1 supplies data | 5-15% |
 | H3 | EIR algebra: kill ops with measured payoff (`zext(slice)`, `slice(mux)`, `eq(const)`, `mux(const,mux)`), wide-lane specialization | P3 | 5-15% |
-| H4 | build/layout: LTO, PGO, branch hints/expect, hot/cold, alignment, chunk tuning | P4 | plain 2-8%, PGO up to 25% |
+| H4 | build/layout: LTO, PGO, branch hints/expect, hot/cold, alignment, chunk tuning | P4 (minor) | plain ~0.1-0.2x total, PGO appendix; not a main line |
 | H5 | wide-lane overuse (515 wide values, 217 > 128 bit) | P3 | 2-5% |
 
 P1 is read-only instrumentation and is the gate for P2/H1 and H2. P3 and P4
-are independent of P1 and may start once their prerequisites are in place.
+are independent of P1; P4 starts immediately, and P3 starts with the
+read-only census phase in parallel with P1, with its implementation phase
+gated on that census showing a real active-weighted op reduction.
 
 ## 5. Workflows
 
@@ -179,39 +185,66 @@ codegen skeleton P2 owns):
 
 ### P4 `p4-build` / `/home/abc/gsim-sv-proto-p4`
 
-Build/layout only; does not edit `gen/eir/codegen.py` until the lead asks
-(after P2/P3 merge, P4 may carry a small emission-hint patch).
+Build/layout is a minor lever, not the main line. The first screen showed
+plain flags cluster at 2.13-2.14x (`-O3`, LTO, `-fipa-pta`, align32), with a
+best of 2.30-2.32x only for `-fno-plt`/`-march=native`; `-funroll-loops` and
+`-fno-exceptions` regress. Revised scope:
 
-- Deliver `bench/build_matrix.py`: one command that takes a model dir and
-  runs prefix correctness, full-image correctness, and 3-round interleaved
-  A/B, with `.text`, RSS, compile time. This becomes the shared harness.
-- Plain `-O3` matrix: `-O2`, `-O3`, `-flto`, `-fno-plt`, `-fno-exceptions
-  -fno-rtti`, `-march=x86-64-v2/v3`, `-funroll-loops`, `-fipa-pta`,
-  alignment/param sweep. Report plain-only wins separately.
-- PGO: retrain on the first 200k of the same image, with and without LTO,
-  at chunk 4/8. Report PGO-only.
-- Static layout experiments (expect/hot-cold, reordering group bodies by
-  activity) live in a separate patch series on this branch and are reported
-  as plain-build candidates only after the lead integrates them.
+- Deliver and maintain `bench/build_matrix.py`: prefix correctness,
+  full-image correctness, 3-round interleaved A/B, `.text`, RSS, compile
+  time. This is the shared gate harness.
+- Re-test only `-O3` (baseline), `-fno-plt`, and `-flto` on an isolated core
+  with no other job, so the absolute wall is usable. No further flag
+  sweeping.
+- Final-candidate build validation when the lead asks (portable plain build
+  for the gate, plus `-fno-plt`/LTO as a portable option if re-tested
+  clean). PGO stays an appendix.
+- Static layout hints (expect/hot-cold, reordering by activity) remain a
+  separate patch series and are only considered after P2/P3, if at all.
 
 ## 6. Measurement protocol (all workflows)
 
-- Builds `-j2`, inside `flock /home/abc/gsim-probe/build.lock`; one NPC or
-  benchmark at a time; `free -g` before each step; stop if available < 6 GB.
-  Put models/objects under the worktree's `out/`, not `/tmp`.
+### 6.1 CPU isolation (mandatory)
+
+The first P4 screen ran with several workers pinned to the same core:
+`wall ≈ 2 x user` for every simulator in the affected rounds, so absolute
+wall was invalid (ratios stayed roughly comparable). Rules from now on:
+
+- Core ownership: P1 uses `taskset -c 3`, P3 uses `taskset -c 4`, P4 uses
+  `taskset -c 5`. The lead's gate runs use `taskset -c 2` with **all workers
+  idle**.
+- Every build and every model/simulator run goes through
+  `flock /home/abc/gsim-probe/build.lock`, including raw `./npc` and
+  instrumented runs. The lock serializes jobs; the per-workflow core pins
+  keep the shared caches/memory path clear.
+- Before any timed run, check that no other `npc`, `verilator`, `gsim` or
+  benchmark process is running; abort and retry if one appears. After each
+  run, verify `wall/user < 1.15`; discard and re-run any result above it.
+- Counters (A, G, node activity) are contention-immune; walls and cost
+  calibration are not. Re-measure any wall taken during contention.
+- Only isolated runs may feed a Gate or a "winner" claim. Contended runs may
+  only be reported as ratios with an explicit caveat.
+
+### 6.2 Run protocol
+
+- Builds `-j2`, inside the lock; one NPC or benchmark at a time; `free -g`
+  before each step; stop if available < 6 GB. Put models/objects under the
+  worktree's `out/`, not `/tmp`.
 - Candidate: 200k prefix byte-identical to the golden prefix, then full NPC
-  golden checks. Only then a 3-round interleaved A/B (`taskset -c 2`, same
-  image) against Verilator/GSIM plus the Stage 2 baseline binary. Never
-  report a prefix-only number as a result.
+  golden checks. Only then a 3-round interleaved A/B (same image) against
+  Verilator/GSIM plus the Stage 2 baseline binary. Never report a
+  prefix-only number as a result.
 - Report median and min/max, `.text`, RSS, model source size, compile time.
 - A candidate with a reproducible >2% wall regression that cannot be
   reverted is discarded.
-- Machine noise: the host shows 1-2% run-to-run scatter; a claimed win needs
-  >= 2% median movement in all three rounds and a consistent direction.
+- Machine noise: with isolation the host shows ~1% run-to-run scatter; a
+  claimed win needs >= 2% median movement in all three rounds and a
+  consistent direction.
 
 ## 7. Stop rules
 
-- P1 predicted gain < 5% -> cancel P2.
+- P1 active-op reduction < 20% (`A_cons / A > 0.8`) -> cancel P2. If the
+  reduction is >= 20% but the net wall prediction is < 5%, also cancel.
 - If two independent directions both fail to produce > 5% real wall after
   their timebox, stop the program and write the negative result.
 - Any correctness failure on the full image is a hard stop for that
