@@ -19,12 +19,14 @@ from bisect import bisect_left
 #                                 number of merged coarse groups
 #   DP_W_BOUND * boundary_values(S) values in S with a reader outside S,
 #                                 i.e. values that must live in a field
-# The defaults keep cut edges dominant while making a maximally packed group
-# pay for the extra work its activation implies.
+# Measured on the NPC IR: any positive DP_W_AMP shrinks groups below the
+# packing equilibrium and loses wall time (cap 35: 25.9 s versus 24.2 s for
+# the packed layout), so the default keeps amplification at zero. The check
+# and boundary terms shape ties without moving the packing equilibrium.
 DP_W_CUT = 100
 DP_W_CHECK = 20
-DP_W_AMP = 1
-DP_W_BOUND = 40
+DP_W_AMP = 0
+DP_W_BOUND = 10
 
 # Refinement stops after this many passes or when no move has positive gain.
 DP_REFINE_PASSES = 8
@@ -166,6 +168,15 @@ def partition(ir, cap=35):
     for gid, members in enumerate(final_groups):
         for op in members:
             group_of[op] = gid
+
+    for u in opids:
+        gu = group_of[u]
+        for v in succs[u]:
+            gv = group_of[v]
+            if gu > gv:
+                raise AssertionError(
+                    "non-topological grouping: op %d in group %d feeds op %d "
+                    "in group %d" % (u, gu, v, gv))
 
     stats = _stats(final_groups, preds, succs, len(opids))
     return Partition(final_groups, group_of, stats)

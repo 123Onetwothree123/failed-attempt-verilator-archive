@@ -13,6 +13,24 @@ import os
 from . import ir as ir_mod
 from . import group as group_mod
 
+try:
+    from .opt.cost import materialize as _cost_materialize
+except ImportError:
+    _cost_materialize = None
+
+_EXPENSIVE_WIDE = frozenset((
+    "mul", "div", "mod", "shl", "shr", "sar", "concat", "replicate"))
+
+
+def _default_materialize(op, uses, wc, same_group):
+    if uses != 1 or not same_group:
+        return True
+    if op.op in ("var", "mem_read"):
+        return True
+    if wc >= 2 and op.op in _EXPENSIVE_WIDE:
+        return True
+    return False
+
 _CXX_KEYWORDS = {
     "alignas", "alignof", "and", "and_eq", "asm", "auto", "bitand", "bitor",
     "bool", "break", "case", "catch", "char", "char16_t", "char32_t", "class",
@@ -28,13 +46,7 @@ _CXX_KEYWORDS = {
     "void", "volatile", "wchar_t", "while", "xor", "xor_eq",
 }
 
-_ACTIVE_WIDTH = 8
-_U64 = "uint64_t"
-_U128 = "gs_u128"
-_WIDE = "GsimWide"
-_TYPE = {0: _U64, 1: _U128, 2: _WIDE}
-_ARR = {0: "v64", 1: "v128", 2: "vW"}
-_TO = {0: "gs_to_u64", 1: "gs_to_u128", 2: "gs_to_w"}
+_ACTIVE_WIDTH = 64
 
 
 def clsv(width):
@@ -42,7 +54,29 @@ def clsv(width):
         return 0
     if width <= 128:
         return 1
-    return 2
+    return (width + 63) // 64
+
+
+def _type_of(c):
+    if c == 0:
+        return "uint64_t"
+    if c == 1:
+        return "gs_u128"
+    return "GsimWideT<%d>" % c
+
+
+def _arr_of(c):
+    if c == 0:
+        return "v64"
+    if c == 1:
+        return "v128"
+    return "vW%d" % c
+
+
+def _zero_of(c):
+    if c <= 1:
+        return "0"
+    return "GsimWideT<%d>{}" % c
 
 
 def sanitize(name, used):
@@ -94,8 +128,8 @@ def _mask_lit(w):
 
 def _wrap(expr, w):
     if w >= 64:
-        return "(%s)" % expr
-    return "((%s) & 0x%XULL)" % (expr, _mask_lit(w))
+        return "((uint64_t)(%s))" % expr
+    return "((uint64_t)((%s) & 0x%XULL))" % (expr, _mask_lit(w))
 
 
 def _mask_expr(expr, cls, w):
@@ -109,7 +143,15 @@ def _mask_expr(expr, cls, w):
 def _cvt(expr, frm, to):
     if frm == to:
         return expr
-    return "%s(%s)" % (_TO[to], expr)
+    if to == 0:
+        return "gs_to_u64(%s)" % expr
+    if to == 1:
+        return "gs_to_u128(%s)" % expr
+    if frm == 0:
+        return "gs_w_from64<%d>(%s)" % (to, expr)
+    if frm == 1:
+        return "gs_w_from128<%d>(%s)" % (to, expr)
+    return "gs_w_resize<%d>(%s)" % (to, expr)
 
 
 def _finish(expr, dcls, ccls, w):
@@ -127,6 +169,7 @@ class _Model:
         widths = [64] + [v.width for v in ir.vars] + [o.width for o in ir.ops]
         self.max_width = max(widths) if widths else 64
         self.lanes = max(2, (self.max_width + 63) // 64)
+        self.classes = sorted({0, 1} | {clsv(w) for w in widths})
 
         self._collect_unsupported()
 
@@ -149,6 +192,7 @@ class _Model:
         self._build_ports()
         self._build_side_effects()
         self._build_activation()
+        self._build_materialize()
 
     def _collect_unsupported(self):
         for o in self.ir.ops:
@@ -191,7 +235,7 @@ class _Model:
             self.field[oid] = ext or (oid in self.top_output_driver)
 
         self.field_idx = {}
-        counts = {0: 0, 1: 0, 2: 0}
+        counts = {c: 0 for c in self.classes}
         for oid in self.data_op_ids:
             if self.field[oid]:
                 c = self.op_cls[oid]
@@ -202,7 +246,8 @@ class _Model:
     def _build_regs(self):
         reg_ops = sorted((o.id, o.reg) for o in self.ir.ops if o.op == "reg_next")
         self.reg_ops = reg_ops
-        counts = {0: 0, 1: 0, 2: 0}
+        self.reg_op_slot = {opid: i for i, (opid, _reg) in enumerate(reg_ops)}
+        counts = {c: 0 for c in self.classes}
         self.reg_slot = {}
         for _opid, reg in reg_ops:
             c = clsv(self.ir.var(reg).width)
@@ -291,8 +336,46 @@ class _Model:
                     gs.add(sg)
             self.ext_succ_groups[oid] = sorted(gs)
 
+    def _build_materialize(self):
+        sinks = ("reg_next", "mem_write", "fwrite", "display", "finish",
+                 "unsupported")
+        self.uses = {oid: len(self.succ[oid]) for oid in self.data_op_ids}
+        self.same_group = {}
+        for oid in self.data_op_ids:
+            g = self.group_of[oid]
+            self.same_group[oid] = all(
+                self.group_of[s] == g for s in self.succ[oid])
+        self.materialize = {}
+        for oid in self.data_op_ids:
+            o = self.ir.op(oid)
+            if self.field[oid] or o.op in sinks or o.op in ("var", "mem_read"):
+                self.materialize[oid] = True
+            elif self.uses[oid] == 0:
+                self.materialize[oid] = False
+            else:
+                c = self.op_cls[oid]
+                wc = 0 if c == 0 else (1 if c == 1 else 2)
+                if _cost_materialize is not None:
+                    self.materialize[oid] = _cost_materialize(
+                        o, self.uses[oid], wc, self.same_group[oid])
+                else:
+                    self.materialize[oid] = _default_materialize(
+                        o, self.uses[oid], wc, self.same_group[oid])
+        self.n_materialized = sum(
+            1 for oid in self.data_op_ids
+            if self.materialize[oid] and not self.field[oid])
+        self.n_inlined = sum(
+            1 for oid in self.data_op_ids if not self.materialize[oid])
+        self.stats = dict(self.stats)
+        self.stats.update({
+            "n_fields": sum(self.n_fields.values()),
+            "n_materialized": self.n_materialized,
+            "n_inlined": self.n_inlined,
+            "active_words": self.n_words,
+        })
 
-def _lit(value, width, cls, lanes):
+
+def _lit(value, width, cls):
     v = ir_mod.mask_py(value, width)
     if cls == 0:
         if width == 64:
@@ -302,21 +385,23 @@ def _lit(value, width, cls, lanes):
         return "(((gs_u128)0x%016XULL << 64) | (gs_u128)0x%016XULL)" % (
             (v >> 64) & _mask_lit(64), v & _mask_lit(64))
     words = []
-    for i in range(lanes):
+    for i in range(cls):
         words.append("0x%016XULL" % ((v >> (64 * i)) & _mask_lit(64)))
-    return "GsimWide{{%s}}" % ", ".join(words)
+    return "GsimWideT<%d>{{%s}}" % (cls, ", ".join(words))
 
 
-def _const_literal(op, lanes):
-    return _lit(int(op.value or 0), op.width, clsv(op.width), lanes)
+def _const_literal(op):
+    return _lit(int(op.value or 0), op.width, clsv(op.width))
 
 
 _HELPERS = r"""
-static inline bool operator==(const GsimWide& a, const GsimWide& b) {
-  for (int i = 0; i < GSIM_LANES; ++i) if (a.l[i] != b.l[i]) return false;
+template <int L>
+static inline bool operator==(const GsimWideT<L>& a, const GsimWideT<L>& b) {
+  for (int i = 0; i < L; ++i) if (a.l[i] != b.l[i]) return false;
   return true;
 }
-static inline bool operator!=(const GsimWide& a, const GsimWide& b) {
+template <int L>
+static inline bool operator!=(const GsimWideT<L>& a, const GsimWideT<L>& b) {
   return !(a == b);
 }
 
@@ -420,133 +505,157 @@ static inline uint64_t gs_redxor128(gs_u128 a, int w) {
                      __builtin_popcountll((uint64_t)(x >> 64))) & 1);
 }
 
-static inline GsimWide gs_w_zero() {
-  GsimWide r;
-  for (int i = 0; i < GSIM_LANES; ++i) r.l[i] = 0;
+template <int L>
+static inline GsimWideT<L> gs_w_zero() {
+  GsimWideT<L> r;
+  for (int i = 0; i < L; ++i) r.l[i] = 0;
   return r;
 }
-static inline GsimWide gs_w_ones() {
-  GsimWide r;
-  for (int i = 0; i < GSIM_LANES; ++i) r.l[i] = ~0ULL;
+template <int L>
+static inline GsimWideT<L> gs_w_ones() {
+  GsimWideT<L> r;
+  for (int i = 0; i < L; ++i) r.l[i] = ~0ULL;
   return r;
 }
-static inline GsimWide gs_w_from64(uint64_t x) {
-  GsimWide r = gs_w_zero();
+template <int L>
+static inline GsimWideT<L> gs_w_from64(uint64_t x) {
+  GsimWideT<L> r = gs_w_zero<L>();
   r.l[0] = x;
   return r;
 }
-static inline GsimWide gs_w_from128(gs_u128 x) {
-  GsimWide r = gs_w_zero();
+template <int L>
+static inline GsimWideT<L> gs_w_from128(gs_u128 x) {
+  GsimWideT<L> r = gs_w_zero<L>();
   r.l[0] = (uint64_t)x;
   r.l[1] = (uint64_t)(x >> 64);
   return r;
 }
-static inline gs_u128 gs_w_to128(const GsimWide& x) {
+template <int L>
+static inline gs_u128 gs_w_to128(const GsimWideT<L>& x) {
   return (((gs_u128)x.l[1]) << 64) | (gs_u128)x.l[0];
 }
 static inline uint64_t gs_to_u64(uint64_t x) { return x; }
 static inline uint64_t gs_to_u64(gs_u128 x) { return (uint64_t)x; }
-static inline uint64_t gs_to_u64(const GsimWide& x) { return x.l[0]; }
+template <int L>
+static inline uint64_t gs_to_u64(const GsimWideT<L>& x) { return x.l[0]; }
 static inline gs_u128 gs_to_u128(uint64_t x) { return (gs_u128)x; }
 static inline gs_u128 gs_to_u128(gs_u128 x) { return x; }
-static inline gs_u128 gs_to_u128(const GsimWide& x) { return gs_w_to128(x); }
-static inline GsimWide gs_to_w(uint64_t x) { return gs_w_from64(x); }
-static inline GsimWide gs_to_w(gs_u128 x) { return gs_w_from128(x); }
-static inline GsimWide gs_to_w(const GsimWide& x) { return x; }
+template <int L>
+static inline gs_u128 gs_to_u128(const GsimWideT<L>& x) { return gs_w_to128(x); }
+template <int L, int M>
+static inline GsimWideT<L> gs_w_resize(const GsimWideT<M>& x) {
+  GsimWideT<L> r = gs_w_zero<L>();
+  for (int i = 0; i < (L < M ? L : M); ++i) r.l[i] = x.l[i];
+  return r;
+}
 
-static inline GsimWide gs_w_mask(GsimWide x, int w) {
-  if (w <= 0) return gs_w_zero();
+template <int L>
+static inline GsimWideT<L> gs_w_mask(GsimWideT<L> x, int w) {
+  if (w <= 0) return gs_w_zero<L>();
   int full = w / 64;
   int rem = w %% 64;
-  for (int i = 0; i < GSIM_LANES; ++i) {
+  for (int i = 0; i < L; ++i) {
     if (i < full) continue;
     if (i == full && rem > 0) x.l[i] &= ((1ULL << rem) - 1ULL);
     else x.l[i] = 0;
   }
   return x;
 }
-static inline bool gs_w_signbit(const GsimWide& x, int w) {
+template <int L>
+static inline bool gs_w_signbit(const GsimWideT<L>& x, int w) {
   if (w <= 0) return false;
   return ((x.l[(w - 1) / 64] >> ((w - 1) %% 64)) & 1ULL) != 0;
 }
-static inline GsimWide gs_w_sext(GsimWide x, int w) {
+template <int L>
+static inline GsimWideT<L> gs_w_sext(GsimWideT<L> x, int w) {
   x = gs_w_mask(x, w);
-  if (w <= 0 || w >= GSIM_LANES * 64) return x;
+  if (w <= 0 || w >= L * 64) return x;
   int li = (w - 1) / 64;
   int bi = (w - 1) %% 64;
   if ((x.l[li] >> bi) & 1ULL) {
     if (bi < 63) x.l[li] |= (~0ULL) << (bi + 1);
-    for (int i = li + 1; i < GSIM_LANES; ++i) x.l[i] = ~0ULL;
+    for (int i = li + 1; i < L; ++i) x.l[i] = ~0ULL;
   }
   return x;
 }
-static inline int gs_w_cmp_u(const GsimWide& a, const GsimWide& b) {
-  for (int i = GSIM_LANES - 1; i >= 0; --i) {
+template <int L>
+static inline int gs_w_cmp_u(const GsimWideT<L>& a, const GsimWideT<L>& b) {
+  for (int i = L - 1; i >= 0; --i) {
     if (a.l[i] != b.l[i]) return a.l[i] < b.l[i] ? -1 : 1;
   }
   return 0;
 }
-static inline int gs_w_cmp_s(const GsimWide& a, const GsimWide& b,
+template <int L>
+static inline int gs_w_cmp_s(const GsimWideT<L>& a, const GsimWideT<L>& b,
                              int wa, int wb) {
-  GsimWide sa = gs_w_sext(a, wa);
-  GsimWide sb = gs_w_sext(b, wb);
-  bool na = (sa.l[GSIM_LANES - 1] >> 63) & 1ULL;
-  bool nb = (sb.l[GSIM_LANES - 1] >> 63) & 1ULL;
+  GsimWideT<L> sa = gs_w_sext(a, wa);
+  GsimWideT<L> sb = gs_w_sext(b, wb);
+  bool na = (sa.l[L - 1] >> 63) & 1ULL;
+  bool nb = (sb.l[L - 1] >> 63) & 1ULL;
   if (na != nb) return na ? -1 : 1;
   return gs_w_cmp_u(sa, sb);
 }
-static inline bool gs_w_nonzero(const GsimWide& a) {
-  for (int i = 0; i < GSIM_LANES; ++i) if (a.l[i]) return true;
+template <int L>
+static inline bool gs_w_nonzero(const GsimWideT<L>& a) {
+  for (int i = 0; i < L; ++i) if (a.l[i]) return true;
   return false;
 }
-static inline GsimWide gs_w_add(const GsimWide& a, const GsimWide& b) {
-  GsimWide r;
+template <int L>
+static inline GsimWideT<L> gs_w_add(const GsimWideT<L>& a, const GsimWideT<L>& b) {
+  GsimWideT<L> r;
   uint64_t carry = 0;
-  for (int i = 0; i < GSIM_LANES; ++i) {
+  for (int i = 0; i < L; ++i) {
     gs_u128 s = (gs_u128)a.l[i] + b.l[i] + carry;
     r.l[i] = (uint64_t)s;
     carry = (uint64_t)(s >> 64);
   }
   return r;
 }
-static inline GsimWide gs_w_sub(const GsimWide& a, const GsimWide& b) {
-  GsimWide r;
+template <int L>
+static inline GsimWideT<L> gs_w_sub(const GsimWideT<L>& a, const GsimWideT<L>& b) {
+  GsimWideT<L> r;
   uint64_t borrow = 0;
-  for (int i = 0; i < GSIM_LANES; ++i) {
+  for (int i = 0; i < L; ++i) {
     gs_u128 d = (gs_u128)a.l[i] - b.l[i] - borrow;
     r.l[i] = (uint64_t)d;
     borrow = (d >> 64) ? 1 : 0;
   }
   return r;
 }
-static inline GsimWide gs_w_and(const GsimWide& a, const GsimWide& b) {
-  GsimWide r;
-  for (int i = 0; i < GSIM_LANES; ++i) r.l[i] = a.l[i] & b.l[i];
+template <int L>
+static inline GsimWideT<L> gs_w_and(const GsimWideT<L>& a, const GsimWideT<L>& b) {
+  GsimWideT<L> r;
+  for (int i = 0; i < L; ++i) r.l[i] = a.l[i] & b.l[i];
   return r;
 }
-static inline GsimWide gs_w_or(const GsimWide& a, const GsimWide& b) {
-  GsimWide r;
-  for (int i = 0; i < GSIM_LANES; ++i) r.l[i] = a.l[i] | b.l[i];
+template <int L>
+static inline GsimWideT<L> gs_w_or(const GsimWideT<L>& a, const GsimWideT<L>& b) {
+  GsimWideT<L> r;
+  for (int i = 0; i < L; ++i) r.l[i] = a.l[i] | b.l[i];
   return r;
 }
-static inline GsimWide gs_w_xor(const GsimWide& a, const GsimWide& b) {
-  GsimWide r;
-  for (int i = 0; i < GSIM_LANES; ++i) r.l[i] = a.l[i] ^ b.l[i];
+template <int L>
+static inline GsimWideT<L> gs_w_xor(const GsimWideT<L>& a, const GsimWideT<L>& b) {
+  GsimWideT<L> r;
+  for (int i = 0; i < L; ++i) r.l[i] = a.l[i] ^ b.l[i];
   return r;
 }
-static inline GsimWide gs_w_not(const GsimWide& a) {
-  GsimWide r;
-  for (int i = 0; i < GSIM_LANES; ++i) r.l[i] = ~a.l[i];
+template <int L>
+static inline GsimWideT<L> gs_w_not(const GsimWideT<L>& a) {
+  GsimWideT<L> r;
+  for (int i = 0; i < L; ++i) r.l[i] = ~a.l[i];
   return r;
 }
-static inline GsimWide gs_w_neg(const GsimWide& a) {
-  return gs_w_sub(gs_w_zero(), a);
+template <int L>
+static inline GsimWideT<L> gs_w_neg(const GsimWideT<L>& a) {
+  return gs_w_sub(gs_w_zero<L>(), a);
 }
-static inline GsimWide gs_w_mul(const GsimWide& a, const GsimWide& b) {
-  GsimWide r = gs_w_zero();
-  for (int i = 0; i < GSIM_LANES; ++i) {
+template <int L>
+static inline GsimWideT<L> gs_w_mul(const GsimWideT<L>& a, const GsimWideT<L>& b) {
+  GsimWideT<L> r = gs_w_zero<L>();
+  for (int i = 0; i < L; ++i) {
     uint64_t carry = 0;
-    for (int j = 0; i + j < GSIM_LANES; ++j) {
+    for (int j = 0; i + j < L; ++j) {
       gs_u128 cur = (gs_u128)a.l[i] * b.l[j] + r.l[i + j] + carry;
       r.l[i + j] = (uint64_t)cur;
       carry = (uint64_t)(cur >> 64);
@@ -554,17 +663,19 @@ static inline GsimWide gs_w_mul(const GsimWide& a, const GsimWide& b) {
   }
   return r;
 }
-static inline uint64_t gs_w_shift_count(const GsimWide& b) {
-  for (int i = 1; i < GSIM_LANES; ++i) if (b.l[i]) return ~0ULL;
+template <int L>
+static inline uint64_t gs_w_shift_count(const GsimWideT<L>& b) {
+  for (int i = 1; i < L; ++i) if (b.l[i]) return ~0ULL;
   return b.l[0];
 }
-static inline GsimWide gs_w_shl(const GsimWide& a, const GsimWide& b, int w) {
+template <int L>
+static inline GsimWideT<L> gs_w_shl(const GsimWideT<L>& a, const GsimWideT<L>& b, int w) {
   uint64_t n = gs_w_shift_count(b);
-  if (n >= (uint64_t)w) return gs_w_zero();
+  if (n >= (uint64_t)w) return gs_w_zero<L>();
   int ws = (int)(n / 64);
   int bs = (int)(n %% 64);
-  GsimWide r = gs_w_zero();
-  for (int i = 0; i < GSIM_LANES; ++i) {
+  GsimWideT<L> r = gs_w_zero<L>();
+  for (int i = 0; i < L; ++i) {
     int src = i - ws;
     uint64_t v = src >= 0 ? a.l[src] : 0;
     uint64_t lo = src >= 1 ? a.l[src - 1] : 0;
@@ -572,36 +683,40 @@ static inline GsimWide gs_w_shl(const GsimWide& a, const GsimWide& b, int w) {
   }
   return gs_w_mask(r, w);
 }
-static inline GsimWide gs_w_shr(const GsimWide& a, const GsimWide& b, int w) {
+template <int L>
+static inline GsimWideT<L> gs_w_shr(const GsimWideT<L>& a, const GsimWideT<L>& b, int w) {
   uint64_t n = gs_w_shift_count(b);
-  if (n >= (uint64_t)w) return gs_w_zero();
+  if (n >= (uint64_t)w) return gs_w_zero<L>();
   int ws = (int)(n / 64);
   int bs = (int)(n %% 64);
-  GsimWide r = gs_w_zero();
-  for (int i = 0; i < GSIM_LANES; ++i) {
+  GsimWideT<L> r = gs_w_zero<L>();
+  for (int i = 0; i < L; ++i) {
     int src = i + ws;
-    uint64_t v = src < GSIM_LANES ? a.l[src] : 0;
-    uint64_t hi = src + 1 < GSIM_LANES ? a.l[src + 1] : 0;
+    uint64_t v = src < L ? a.l[src] : 0;
+    uint64_t hi = src + 1 < L ? a.l[src + 1] : 0;
     r.l[i] = bs == 0 ? v : ((v >> bs) | (hi << (64 - bs)));
   }
   return gs_w_mask(r, w);
 }
-static inline GsimWide gs_w_shl_const(const GsimWide& a, int n, int w) {
+template <int L>
+static inline GsimWideT<L> gs_w_shl_const(const GsimWideT<L>& a, int n, int w) {
   if (n <= 0) return gs_w_mask(a, w);
-  if (n >= w) return gs_w_zero();
-  return gs_w_shl(a, gs_w_from64((uint64_t)n), w);
+  if (n >= w) return gs_w_zero<L>();
+  return gs_w_shl(a, gs_w_from64<L>((uint64_t)n), w);
 }
-static inline GsimWide gs_w_shr_const(const GsimWide& a, int n, int w) {
+template <int L>
+static inline GsimWideT<L> gs_w_shr_const(const GsimWideT<L>& a, int n, int w) {
   if (n <= 0) return gs_w_mask(a, w);
-  if (n >= w) return gs_w_zero();
-  return gs_w_shr(a, gs_w_from64((uint64_t)n), w);
+  if (n >= w) return gs_w_zero<L>();
+  return gs_w_shr(a, gs_w_from64<L>((uint64_t)n), w);
 }
-static inline GsimWide gs_w_sar(const GsimWide& a, const GsimWide& b, int aw) {
+template <int L>
+static inline GsimWideT<L> gs_w_sar(const GsimWideT<L>& a, const GsimWideT<L>& b, int aw) {
   bool neg = gs_w_signbit(a, aw);
   uint64_t n = gs_w_shift_count(b);
   if (n >= (uint64_t)aw)
-    return gs_w_mask(neg ? gs_w_ones() : gs_w_zero(), aw);
-  GsimWide r = gs_w_shr(a, gs_w_from64(n), aw);
+    return gs_w_mask(neg ? gs_w_ones<L>() : gs_w_zero<L>(), aw);
+  GsimWideT<L> r = gs_w_shr(a, gs_w_from64<L>(n), aw);
   if (neg) {
     int start = (int)(aw - n);
     for (int p = start; p < aw; ++p)
@@ -631,75 +746,84 @@ static inline void gs_ws_sub(uint64_t* a, const uint64_t* b, int n) {
     borrow = (d >> 64) ? 1 : 0;
   }
 }
-static inline void gs_w_udivmod(const GsimWide& a, const GsimWide& b, int w,
-                                GsimWide* q, GsimWide* m) {
-  uint64_t r[GSIM_LANES + 1];
-  uint64_t bd[GSIM_LANES + 1];
-  for (int i = 0; i < GSIM_LANES + 1; ++i) {
+template <int L>
+static inline void gs_w_udivmod(const GsimWideT<L>& a, const GsimWideT<L>& b, int w,
+                                GsimWideT<L>* q, GsimWideT<L>* m) {
+  uint64_t r[L + 1];
+  uint64_t bd[L + 1];
+  for (int i = 0; i < L + 1; ++i) {
     r[i] = 0;
-    bd[i] = i < GSIM_LANES ? b.l[i] : 0;
+    bd[i] = i < L ? b.l[i] : 0;
   }
-  GsimWide qq = gs_w_zero();
+  GsimWideT<L> qq = gs_w_zero<L>();
   bool zero = true;
-  for (int i = 0; i < GSIM_LANES; ++i) if (b.l[i]) zero = false;
+  for (int i = 0; i < L; ++i) if (b.l[i]) zero = false;
   if (!zero) {
     for (int i = w - 1; i >= 0; --i) {
-      gs_ws_shl1(r, GSIM_LANES + 1);
+      gs_ws_shl1(r, L + 1);
       if ((a.l[i / 64] >> (i %% 64)) & 1ULL) r[0] |= 1ULL;
-      if (gs_ws_cmp(r, bd, GSIM_LANES + 1) >= 0) {
-        gs_ws_sub(r, bd, GSIM_LANES + 1);
+      if (gs_ws_cmp(r, bd, L + 1) >= 0) {
+        gs_ws_sub(r, bd, L + 1);
         qq.l[i / 64] |= 1ULL << (i %% 64);
       }
     }
   }
   if (q) *q = gs_w_mask(qq, w);
   if (m) {
-    GsimWide rr;
-    for (int i = 0; i < GSIM_LANES; ++i) rr.l[i] = r[i];
+    GsimWideT<L> rr;
+    for (int i = 0; i < L; ++i) rr.l[i] = r[i];
     *m = gs_w_mask(rr, w);
   }
 }
-static inline GsimWide gs_w_udiv(const GsimWide& a, const GsimWide& b, int w) {
-  GsimWide q;
+template <int L>
+static inline GsimWideT<L> gs_w_udiv(const GsimWideT<L>& a, const GsimWideT<L>& b, int w) {
+  GsimWideT<L> q;
   gs_w_udivmod(a, b, w, &q, nullptr);
   return q;
 }
-static inline GsimWide gs_w_umod(const GsimWide& a, const GsimWide& b, int w) {
-  GsimWide m;
+template <int L>
+static inline GsimWideT<L> gs_w_umod(const GsimWideT<L>& a, const GsimWideT<L>& b, int w) {
+  GsimWideT<L> m;
   gs_w_udivmod(a, b, w, nullptr, &m);
   return m;
 }
-static inline GsimWide gs_w_negmask(const GsimWide& a, int w) {
+template <int L>
+static inline GsimWideT<L> gs_w_negmask(const GsimWideT<L>& a, int w) {
   return gs_w_mask(gs_w_neg(gs_w_mask(a, w)), w);
 }
-static inline GsimWide gs_w_sdiv(const GsimWide& a, const GsimWide& b, int w) {
+template <int L>
+static inline GsimWideT<L> gs_w_sdiv(const GsimWideT<L>& a, const GsimWideT<L>& b, int w) {
   bool na = gs_w_signbit(a, w);
   bool nb = gs_w_signbit(b, w);
-  GsimWide ma = na ? gs_w_negmask(a, w) : gs_w_mask(a, w);
-  GsimWide mb = nb ? gs_w_negmask(b, w) : gs_w_mask(b, w);
-  GsimWide q = gs_w_udiv(ma, mb, w);
+  GsimWideT<L> ma = na ? gs_w_negmask(a, w) : gs_w_mask(a, w);
+  GsimWideT<L> mb = nb ? gs_w_negmask(b, w) : gs_w_mask(b, w);
+  GsimWideT<L> q = gs_w_udiv(ma, mb, w);
   if (na != nb) q = gs_w_negmask(q, w);
   return gs_w_mask(q, w);
 }
-static inline GsimWide gs_w_smod(const GsimWide& a, const GsimWide& b, int w) {
+template <int L>
+static inline GsimWideT<L> gs_w_smod(const GsimWideT<L>& a, const GsimWideT<L>& b, int w) {
   bool na = gs_w_signbit(a, w);
   bool nb = gs_w_signbit(b, w);
-  GsimWide ma = na ? gs_w_negmask(a, w) : gs_w_mask(a, w);
-  GsimWide mb = nb ? gs_w_negmask(b, w) : gs_w_mask(b, w);
-  GsimWide m = gs_w_umod(ma, mb, w);
+  GsimWideT<L> ma = na ? gs_w_negmask(a, w) : gs_w_mask(a, w);
+  GsimWideT<L> mb = nb ? gs_w_negmask(b, w) : gs_w_mask(b, w);
+  GsimWideT<L> m = gs_w_umod(ma, mb, w);
   if (na) m = gs_w_negmask(m, w);
   return gs_w_mask(m, w);
 }
-static inline uint64_t gs_w_redand(const GsimWide& a, int w) {
-  return gs_w_cmp_u(gs_w_mask(a, w), gs_w_mask(gs_w_ones(), w)) == 0 ? 1 : 0;
+template <int L>
+static inline uint64_t gs_w_redand(const GsimWideT<L>& a, int w) {
+  return gs_w_cmp_u(gs_w_mask(a, w), gs_w_mask(gs_w_ones<L>(), w)) == 0 ? 1 : 0;
 }
-static inline uint64_t gs_w_redor(const GsimWide& a, int w) {
+template <int L>
+static inline uint64_t gs_w_redor(const GsimWideT<L>& a, int w) {
   return gs_w_nonzero(gs_w_mask(a, w)) ? 1 : 0;
 }
-static inline uint64_t gs_w_redxor(const GsimWide& a, int w) {
-  GsimWide x = gs_w_mask(a, w);
+template <int L>
+static inline uint64_t gs_w_redxor(const GsimWideT<L>& a, int w) {
+  GsimWideT<L> x = gs_w_mask(a, w);
   int p = 0;
-  for (int i = 0; i < GSIM_LANES; ++i)
+  for (int i = 0; i < L; ++i)
     p ^= __builtin_popcountll(x.l[i]) & 1;
   return (uint64_t)p;
 }
@@ -760,7 +884,7 @@ static std::string gs_fmt(const char* fmt, const uint64_t* vals,
 """
 
 
-def _helpers(lanes):
+def _helpers():
     return _HELPERS.replace("%%", "%")
 
 
@@ -771,7 +895,7 @@ def activate_groups(group_ids):
         by_word[gid // _ACTIVE_WIDTH] |= (1 << (gid % _ACTIVE_WIDTH))
     out = []
     for w in sorted(by_word):
-        out.append("active_[%d] |= 0x%02Xu;" % (w, by_word[w]))
+        out.append("active_[%d] |= 0x%XULL;" % (w, by_word[w]))
     return out
 
 
@@ -796,7 +920,7 @@ def _generate_header(m):
     add("using gs_u128 = unsigned __int128;")
     add("using gs_s128 = __int128;")
     add("static constexpr int GSIM_LANES = %d;" % m.lanes)
-    add("struct GsimWide { uint64_t l[GSIM_LANES]; };")
+    add("template <int L> struct GsimWideT { uint64_t l[L]; };")
     add("")
     add("/// GSIM-style 2-state execution model. See docs/CODEGEN.md for the ABI.")
     add("class GsimModel {")
@@ -828,26 +952,31 @@ def _generate_header(m):
     add("  void settle();")
     add("  void commit();")
     for gid in range(m.n_groups):
-        add("  inline void g%d(uint8_t& f);" % gid)
+        add("  inline void g%d(uint64_t& f);" % gid)
     add("")
-    for c in (0, 1, 2):
-        add("  std::array<%s, %d> %s;" % (_TYPE[c], m.n_fields[c], _ARR[c]))
-    for c in (0, 1, 2):
-        add("  std::array<%s, %d> reg%d_;" % (_TYPE[c], m.n_regs[c], c))
-        add("  std::array<%s, %d> reg_next_buf%d_;" % (_TYPE[c], m.n_regs[c], c))
-    add("  std::array<uint8_t, %d> active_;" % m.n_words)
+    for c in m.classes:
+        add("  std::array<%s, %d> %s;"
+            % (_type_of(c), m.n_fields.get(c, 0), _arr_of(c)))
+    for c in m.classes:
+        add("  std::array<%s, %d> reg%d_;" % (_type_of(c), m.n_regs.get(c, 0), c))
+        add("  std::array<%s, %d> reg_next_buf%d_;"
+            % (_type_of(c), m.n_regs.get(c, 0), c))
+    add("  std::array<uint64_t, %d> active_;" % m.n_words)
     for v in m.top_inputs:
-        add("  %s in_%s;" % (_TYPE[m.input_cls[v.id]], m.input_cname[v.id]))
+        add("  %s in_%s;" % (_type_of(m.input_cls[v.id]), m.input_cname[v.id]))
     add("  std::array<uint64_t, %d> mem_write_en_;" % m.n_mem_writes)
     add("  std::array<uint64_t, %d> mem_write_addr_;" % m.n_mem_writes)
-    for c in (0, 1, 2):
+    for c in m.classes:
         add("  std::array<%s, %d> mem_write_data%d_;"
-            % (_TYPE[c], m.n_mem_writes, c))
+            % (_type_of(c), m.n_mem_writes, c))
     add("  std::array<std::string, %d> side_buf_;" % m.n_side_effects)
     add("  std::array<uint8_t, %d> side_en_;" % m.n_side_effects)
+    add("  std::array<uint32_t, %d> dirty_regs_;" % len(m.reg_ops))
+    add("  uint32_t n_dirty_;")
+    add("  std::array<uint8_t, %d> dirty_pending_;" % len(m.reg_ops))
     for v in m.mem_vars:
         add("  std::vector<%s> mem_%s;"
-            % (_TYPE[m.mem_cls[v.id]], m.mem_cname[v.id]))
+            % (_type_of(m.mem_cls[v.id]), m.mem_cname[v.id]))
     add("  uint64_t cycle_;")
     add("  bool finished_;")
     if m.profile:
@@ -889,19 +1018,28 @@ def _generate_source(m):
     add("#include <vector>")
     add("#include <array>")
     add("")
-    add(_helpers(m.lanes).rstrip("\n"))
+    add(_helpers().rstrip("\n"))
     add("")
+
+    inline_memo = {}
 
     def read(oid):
         o = ir.op(oid)
         if o.is_const:
-            return _const_literal(o, m.lanes)
+            return _const_literal(o)
         if o.op == "unsupported":
-            return _lit(0, o.width, m.op_cls[oid], m.lanes)
+            return _lit(0, o.width, m.op_cls[oid])
         if m.field[oid]:
             c, idx = m.field_idx[oid]
-            return "%s[%d]" % (_ARR[c], idx)
-        return "l%d" % oid
+            return "%s[%d]" % (_arr_of(c), idx)
+        if m.materialize[oid]:
+            return "l%d" % oid
+        return inline(oid)
+
+    def inline(oid):
+        if oid not in inline_memo:
+            inline_memo[oid] = compute_expr(ir.op(oid))
+        return inline_memo[oid]
 
     def activate_in_group(gid, succ_groups):
         same = []
@@ -918,19 +1056,19 @@ def _generate_source(m):
             mask = 0
             for sg in same:
                 mask |= (1 << (sg % _ACTIVE_WIDTH))
-            out.append("f |= 0x%02Xu;" % mask)
+            out.append("f |= 0x%XULL;" % mask)
         for sw in sorted(later):
             mask = 0
             for sg in later[sw]:
                 mask |= (1 << (sg % _ACTIVE_WIDTH))
-            out.append("active_[%d] |= 0x%02Xu;" % (sw, mask))
+            out.append("active_[%d] |= 0x%XULL;" % (sw, mask))
         return out
 
     def emit_field_op(oid, expr):
         c, fi = m.field_idx[oid]
-        arr = _ARR[c]
+        arr = _arr_of(c)
         add("  { %s _n = %s; if (_n != %s[%d]) { %s[%d] = _n;"
-            % (_TYPE[c], expr, arr, fi, arr, fi))
+            % (_type_of(c), expr, arr, fi, arr, fi))
         for s in activate_in_group(m.group_of[oid], m.ext_succ_groups[oid]):
             add("    %s" % s)
         add("  } }")
@@ -953,7 +1091,7 @@ def _generate_source(m):
             return _finish(expr, dcls, ccls, w)
 
         def bool_expr(cond):
-            return "((%s) ? 1ULL : 0ULL)" % cond
+            return "((uint64_t)((%s) ? 1ULL : 0ULL))" % cond
 
         if name == "not":
             if dcls == 0:
@@ -1006,8 +1144,7 @@ def _generate_source(m):
                 fn = "gs_shl128" if name == "shl" else "gs_shr128"
                 return finish("%s((%s), (%s), 128)" % (fn, arg(0), arg(1)))
             fn = "gs_w_shl" if name == "shl" else "gs_w_shr"
-            return finish("%s((%s), (%s), GSIM_LANES * 64)"
-                          % (fn, arg(0), arg(1)))
+            return finish("%s((%s), (%s), %d)" % (fn, arg(0), arg(1), w))
         if name == "sar":
             aw = argw[0]
             if dcls == 0:
@@ -1016,14 +1153,14 @@ def _generate_source(m):
                 return finish("gs_sar128((%s), (%s), %d)" % (arg(0), arg(1), aw))
             return finish("gs_w_sar((%s), (%s), %d)" % (arg(0), arg(1), aw))
         if name in ("eq", "ne"):
-            if dcls == 2:
+            if dcls >= 2:
                 cmp = "gs_w_cmp_u(%s, %s)" % (arg(0), arg(1))
                 return bool_expr(cmp + (" == 0" if name == "eq" else " != 0"))
             opstr = "==" if name == "eq" else "!="
             return bool_expr("(%s) %s (%s)" % (arg(0), opstr, arg(1)))
         if name in ("lt", "le", "gt", "ge"):
             opstr = {"lt": "<", "le": "<=", "gt": ">", "ge": ">="}[name]
-            if dcls == 2:
+            if dcls >= 2:
                 cmp = "gs_w_cmp_s(%s, %s, %d, %d)" % (
                     arg(0), arg(1), argw[0], argw[1])
                 return bool_expr(cmp + " " + opstr + " 0")
@@ -1039,7 +1176,7 @@ def _generate_source(m):
                                  % (x, opstr, y))
             return bool_expr("(%s) %s (%s)" % (arg(0), opstr, arg(1)))
         if name in ("logand", "logor"):
-            if dcls == 2:
+            if dcls >= 2:
                 nz = ["gs_w_nonzero(%s)" % arg(i) for i in (0, 1)]
             else:
                 nz = ["(%s) != 0" % arg(i) for i in (0, 1)]
@@ -1047,14 +1184,14 @@ def _generate_source(m):
             return bool_expr(" && ".join(nz) if name == "logand"
                              else " || ".join(nz))
         if name == "lognot":
-            if dcls == 2:
+            if dcls >= 2:
                 return bool_expr("!gs_w_nonzero(%s)" % arg(0))
             return bool_expr("(%s) == 0" % arg(0))
         if name in ("redand", "redor", "redxor"):
             aw = argw[0]
             ac = argc[0]
             x = read(o.args[0])
-            if ac == 2:
+            if ac >= 2:
                 return "%s(%s, %d)" % ("gs_w_" + name, x, aw)
             if ac == 1:
                 return "%s(%s, %d)" % ("gs_" + name + "128", x, aw)
@@ -1062,7 +1199,7 @@ def _generate_source(m):
                 return bool_expr("(%s) == 0x%XULL" % (x, _mask_lit(aw)))
             if name == "redor":
                 return bool_expr("(%s) != 0" % x)
-            return "((__builtin_popcountll(%s) & 1ULL))" % x
+            return "((uint64_t)(__builtin_popcountll(%s) & 1ULL))" % x
         if name == "mux":
             cc = argc[0]
             dcls = max([ccls, argc[1], argc[2]])
@@ -1091,7 +1228,7 @@ def _generate_source(m):
                                  % (val, offset, total))
             if len(terms) == 1:
                 expr = terms[0]
-            elif ccls == 2:
+            elif ccls >= 2:
                 expr = terms[0]
                 for term in terms[1:]:
                     expr = "gs_w_or(%s, %s)" % (expr, term)
@@ -1139,7 +1276,7 @@ def _generate_source(m):
                     terms.append("gs_w_shl_const(%s, %d, %d)"
                                  % (val, offset, total))
             expr = terms[0] if len(terms) == 1 else " | ".join(terms)
-            if ccls == 2 and len(terms) > 1:
+            if ccls >= 2 and len(terms) > 1:
                 expr = terms[0]
                 for term in terms[1:]:
                     expr = "gs_w_or(%s, %s)" % (expr, term)
@@ -1151,17 +1288,17 @@ def _generate_source(m):
         return int(value) if value is not None else 0
 
     for gid, members in enumerate(m.groups):
-        add("inline void GsimModel::g%d(uint8_t& f) {" % gid)
+        add("inline void GsimModel::g%d(uint64_t& f) {" % gid)
         add("  (void)f;")
         local_ops = []
         for oid in members:
             o = ir.op(oid)
             if o.op in ("reg_next", "mem_write", "fwrite", "display", "finish"):
                 continue
-            if not m.field[oid]:
+            if not m.field[oid] and m.materialize[oid] and m.uses[oid] > 0:
                 local_ops.append(oid)
         for oid in local_ops:
-            add("  %s l%d;" % (_TYPE[m.op_cls[oid]], oid))
+            add("  %s l%d;" % (_type_of(m.op_cls[oid]), oid))
         for oid in members:
             o = ir.op(oid)
             name = o.op
@@ -1186,6 +1323,9 @@ def _generate_source(m):
                 arg = read(o.args[0])
                 ac = m.op_cls[o.args[0]]
                 expr = _cvt(_mask_expr(arg, ac, rv.width), ac, rc)
+                ri = m.reg_op_slot[oid]
+                add("  if (!dirty_pending_[%d]) { dirty_pending_[%d] = 1; "
+                    "dirty_regs_[n_dirty_++] = %d; }" % (ri, ri, ri))
                 add("  reg_next_buf%d_[%d] = %s;" % (c, idx, expr))
             elif name == "mem_read":
                 mv = ir.var(o.mem)
@@ -1193,7 +1333,7 @@ def _generate_source(m):
                 depth = mv.array.get("depth", 0) if mv.array else 0
                 addr = read(o.args[0])
                 add("  { uint64_t _a%d = gs_to_u64(%s);" % (oid, addr))
-                zero = {0: "0ULL", 1: "(gs_u128)0", 2: "gs_w_zero()"}[mc]
+                zero = _zero_of(mc)
                 val = "((_a%d < %d) ? mem_%s[_a%d] : %s)" % (
                     oid, depth, m.mem_cname[o.mem], oid, zero)
                 expr = _cvt(_mask_expr(val, mc, o.width), mc, m.op_cls[oid])
@@ -1250,6 +1390,9 @@ def _generate_source(m):
             elif name == "finish":
                 add("  finished_ = true;")
             else:
+                if not m.field[oid] and not (
+                        m.materialize[oid] and m.uses[oid] > 0):
+                    continue
                 expr = compute_expr(o)
                 if m.field[oid]:
                     emit_field_op(oid, expr)
@@ -1260,35 +1403,53 @@ def _generate_source(m):
 
     add("void GsimModel::settle() {")
     for w in range(m.n_words):
-        if w * _ACTIVE_WIDTH >= m.n_groups:
-            break
         n_valid = min(_ACTIVE_WIDTH, m.n_groups - w * _ACTIVE_WIDTH)
+        if n_valid <= 0:
+            break
         if m.profile:
-            add("  if (active_[%d]) { profile_groups_checked_ += %d;" % (w, n_valid))
+            add("  if (active_[%d]) { profile_groups_checked_ += %d;"
+                % (w, n_valid))
         else:
             add("  if (active_[%d]) {" % w)
-        add("    uint8_t f = active_[%d];" % w)
+        add("    uint64_t f = active_[%d];" % w)
         add("    active_[%d] = 0;" % w)
+        add("    while (f) {")
+        add("      switch (__builtin_ctzll(f)) {")
         for b in range(n_valid):
             gid = w * _ACTIVE_WIDTH + b
+            low = 0 if b == 63 else ((1 << (b + 1)) - 1)
+            mask = (~low) & ((1 << 64) - 1)
             if m.profile:
-                add("    if (f & 0x%02Xu) { profile_groups_active_++; "
-                    "profile_ops_evaluated_ += %d; g%d(f); }"
-                    % (1 << b, len(m.groups[gid]), gid))
+                add("        case %d: f &= f - 1; profile_groups_active_++; "
+                    "profile_ops_evaluated_ += %d; g%d(f); f &= 0x%XULL; break;"
+                    % (b, len(m.groups[gid]), gid, mask))
             else:
-                add("    if (f & 0x%02Xu) g%d(f);" % (1 << b, gid))
+                add("        case %d: f &= f - 1; g%d(f); f &= 0x%XULL; break;"
+                    % (b, gid, mask))
+        add("        default: f = 0; break;")
+        add("      }")
+        add("    }")
         add("  }")
     add("}")
     add("")
 
     add("void GsimModel::commit() {")
-    for _opid, reg in m.reg_ops:
+    add("  for (uint32_t _di = 0; _di < n_dirty_; ++_di) {")
+    add("    switch (dirty_regs_[_di]) {")
+    for ri, (_opid, reg) in enumerate(m.reg_ops):
         c, idx = m.reg_slot[reg]
-        add("  { %s _nv = reg_next_buf%d_[%d]; if (_nv != reg%d_[%d]) { "
-            "reg%d_[%d] = _nv;" % (_TYPE[c], c, idx, c, idx, c, idx))
+        add("      case %d: {" % ri)
+        add("        dirty_pending_[%d] = 0;" % ri)
+        add("        %s _nv = reg_next_buf%d_[%d];" % (_type_of(c), c, idx))
+        add("        if (_nv != reg%d_[%d]) {" % (c, idx))
+        add("          reg%d_[%d] = _nv;" % (c, idx))
         for s in activate_groups(m.reg_reader_groups.get(reg, [])):
-            add("    %s" % s)
-        add("  } }")
+            add("          %s" % s)
+        add("        }")
+        add("      } break;")
+    add("    }")
+    add("  }")
+    add("  n_dirty_ = 0;")
     for v in m.mem_vars:
         add("  bool _mw_%d = false;" % v.id)
     for wi, oid in enumerate(m.mem_write_ops):
@@ -1298,9 +1459,8 @@ def _generate_source(m):
         depth = mv.array.get("depth", 0) if mv.array else 0
         add("  if (mem_write_en_[%d]) { uint64_t _a = mem_write_addr_[%d];"
             % (wi, wi))
-        add("    if (_a < %d) mem_%s[_a] = gs_to_%s(mem_write_data%d_[%d]);"
-            % (depth, m.mem_cname[o.mem], {0: "u64", 1: "u128", 2: "w"}[mc],
-               mc, wi))
+        add("    if (_a < %d) mem_%s[_a] = mem_write_data%d_[%d];"
+            % (depth, m.mem_cname[o.mem], mc, wi))
         add("    _mw_%d = true; }" % o.mem)
     for v in m.mem_vars:
         add("  if (_mw_%d) {" % v.id)
@@ -1337,32 +1497,30 @@ def _generate_source(m):
         add("  std::abort();")
     add("  cycle_ = 0;")
     add("  finished_ = false;")
-    for c in (0, 1, 2):
-        add("  %s.fill(%s);" % (_ARR[c], {0: "0", 1: "0", 2: "GsimWide{}"}[c]))
-    for c in (0, 1, 2):
-        add("  reg%d_.fill(%s);" % (c, {0: "0", 1: "0", 2: "GsimWide{}"}[c]))
-        add("  reg_next_buf%d_.fill(%s);"
-            % (c, {0: "0", 1: "0", 2: "GsimWide{}"}[c]))
-        add("  mem_write_data%d_.fill(%s);"
-            % (c, {0: "0", 1: "0", 2: "GsimWide{}"}[c]))
+    for c in m.classes:
+        add("  %s.fill(%s);" % (_arr_of(c), _zero_of(c)))
+    for c in m.classes:
+        add("  reg%d_.fill(%s);" % (c, _zero_of(c)))
+        add("  reg_next_buf%d_.fill(%s);" % (c, _zero_of(c)))
+        add("  mem_write_data%d_.fill(%s);" % (c, _zero_of(c)))
     add("  active_.fill(0xFF);")
+    add("  n_dirty_ = 0;")
+    add("  dirty_pending_.fill(0);")
     add("  mem_write_en_.fill(0);")
     add("  mem_write_addr_.fill(0);")
     add("  side_en_.fill(0);")
     for v in m.top_inputs:
         add("  in_%s = %s;" % (m.input_cname[v.id],
-                              {0: "0", 1: "0", 2: "GsimWide{}"}[
-                                  m.input_cls[v.id]]))
+                              _zero_of(m.input_cls[v.id])))
     for _opid, reg in m.reg_ops:
         rv = ir.var(reg)
         c, idx = m.reg_slot[reg]
         add("  reg%d_[%d] = %s;"
-            % (c, idx, _lit(int(rv.init or 0), rv.width, c, m.lanes)))
+            % (c, idx, _lit(int(rv.init or 0), rv.width, c)))
     for v in m.mem_vars:
         depth = v.array.get("depth", 0) if v.array else 0
         add("  mem_%s.assign(%d, %s);"
-            % (m.mem_cname[v.id], depth,
-               {0: "0", 1: "0", 2: "GsimWide{}"}[m.mem_cls[v.id]]))
+            % (m.mem_cname[v.id], depth, _zero_of(m.mem_cls[v.id])))
     if m.profile:
         add("  profile_groups_checked_ = 0;")
         add("  profile_groups_active_ = 0;")
@@ -1374,28 +1532,14 @@ def _generate_source(m):
     add("bool GsimModel::finished() const { return finished_; }")
     add("")
 
-    def emit_return_value(expr, cls):
-        if cls == 0:
-            add("  return %s;" % expr)
-        elif cls == 1:
-            add("  gs_u128 _x = %s;" % expr)
-            add("  std::array<uint64_t, GSIM_LANES> r{};")
-            add("  r[0] = (uint64_t)_x; r[1] = (uint64_t)(_x >> 64);")
-            add("  return r;")
-        else:
-            add("  GsimWide _x = %s;" % expr)
-            add("  std::array<uint64_t, GSIM_LANES> r{};")
-            add("  for (int i = 0; i < GSIM_LANES; ++i) r[i] = _x.l[i];")
-            add("  return r;")
-
     def emit_port_value(expr, vc):
         add("  std::array<uint64_t, GSIM_LANES> r{};")
         if vc == 1:
             add("  gs_u128 _x = %s;" % expr)
             add("  r[0] = (uint64_t)_x; r[1] = (uint64_t)(_x >> 64);")
-        elif vc == 2:
-            add("  GsimWide _x = %s;" % expr)
-            add("  for (int i = 0; i < GSIM_LANES; ++i) r[i] = _x.l[i];")
+        elif vc >= 2:
+            add("  GsimWideT<%d> _x = %s;" % (vc, expr))
+            add("  for (int i = 0; i < %d; ++i) r[i] = _x.l[i];" % vc)
         add("  return r;")
 
     for v in m.top_inputs:
@@ -1420,8 +1564,8 @@ def _generate_source(m):
             if vc == 1:
                 add("  gs_u128 val = (((gs_u128)v[1]) << 64) | v[0];")
             else:
-                add("  GsimWide val = gs_w_zero();")
-                add("  for (int i = 0; i < GSIM_LANES; ++i) val.l[i] = v[i];")
+                add("  GsimWideT<%d> val = gs_w_zero<%d>();" % (vc, vc))
+                add("  for (int i = 0; i < %d; ++i) val.l[i] = v[i];" % vc)
             add("  val = %s;" % _mask_expr("val", vc, v.width))
             add("  if (val != in_%s) {" % ic)
             add("    in_%s = val;" % ic)
