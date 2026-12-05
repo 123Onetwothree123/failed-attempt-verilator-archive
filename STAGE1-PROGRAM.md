@@ -237,6 +237,20 @@ it at checkpoints and does not poll.
 - Merge order: N1 (IR reduction) -> N2 (patterns + bit-level) -> N3 (codegen).
   The lead reruns `tests/run_all.py`, `tests/diff/run_diff.py` and
   `ir/validate.py` at each merge.
+- Final pipeline (lead-owned, reproducible):
+
+  ```sh
+  python3 -m gen.opt.run_opt --ir out/m2/npc.ir.json \
+      --out out/stage1/npc.ir.json \
+      --passes fold,simplify,alias,cse,patterns,bits,dce
+  python3 -m gen.codegen --ir out/stage1/npc.ir.json \
+      --out out/stage1/model --max-supernode <best from N3>
+  g++ -O3 -std=c++17 -I out/stage1/model out/stage1/model/model.cpp \
+      bench/npc_main.cpp -o out/stage1/npc_proto
+  ```
+
+  The pass order may gain a second round (`fold` again after `patterns`), but
+  the exact order used for the final result must be written in the report.
 - Optimized IR must remain valid v1 (`docs/IR.md`); no schema bump in Stage 1
   unless the lead explicitly approves it. `fwrite` enable stays optional.
 - The lead owns `STAGE1-PROGRAM.md`, `STATUS.md`, final artifacts under
