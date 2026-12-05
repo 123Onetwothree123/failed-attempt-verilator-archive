@@ -1,7 +1,8 @@
 # P6 report: compiler, code layout and state storage
 
 Date: 2026-12-06. Branch `p6` at `/home/abc/gsim-sv-proto-p6`.
-Base: `7970ffd` (Stage 4b: `maskor` default, g192 product groups).
+Base: `7970ffd` (Stage 4b: `maskor` default, g192 product groups); late
+compiler cross-validation merged to `ed41747` (P7 lazy-pre + commit-changed).
 All runs: whole-trial `flock /home/abc/gsim-probe/bench.lock`,
 `taskset -c 9/10`, `wall/user < 1.15`, full-image UART golden
 `0a299bbf...`, `HIT GOOD TRAP` at 1,510,403 cycles.
@@ -13,6 +14,10 @@ than GCC 16 `-O3`** on the same model, with 28.6% smaller `.text` and 3.6x
 lower compile CPU. GCC PGO adds another **12.7% over GCC plain** (and 3.6%
 over clang) but needs workload-specific training. Every codegen, layout and
 state-storage item in P6-B..F measured negative or below the 1% gate.
+
+After the P7 merge the plain gap narrows to **+6.64%** (still >=5%, so clang
+stays the release compiler), while GCC PGO becomes much stronger:
+**2.976 s / 4.29x Verilator**, 23.5% faster than clang plain.
 
 | build | wall median s | vs Verilator | vs GSIM | `.text` B | RSS KiB | compile CPU s |
 |---|---:|---:|---:|---:|---:|---:|
@@ -26,6 +31,36 @@ Plain clang vs GCC: 5-round interleaved A/B, median ratio **1.1000x**
 `bench/data/microbench_variant_test4x.bin`: **1.1039x (+9.44%)**, so the
 compiler gap is workload-stable. GCC PGO vs clang: 5 rounds **1.0404x
 (+3.60%)**; variant image 3 rounds **1.0365x (+3.65%)**.
+
+## P7 cross-validation update (`ed41747`, late addition)
+
+P7 changes the commit path (`--lazy-pre` + `--commit-changed`), so the P6
+compiler result was re-checked on the P7 default model
+(`out/p6/base-p7/model`, byte-identical to P7's `out/p7/g192/cc` model,
+model.cpp sha `da14bec0...`). One 5-round isolated A/B per comparison, same
+golden, core 10, no code changes.
+
+| build | wall s | vs Verilator | vs GSIM | `.text` B | RSS KiB | compile CPU s |
+|---|---:|---:|---:|---:|---:|---:|
+| GCC 16 `-O3` (P7 base) | 4.1788 | 3.056x | 0.681x | 1,421,000 | 136,408 | 49.6 |
+| **clang 23 `-O3`** | **3.9015** | **3.273x** | **0.730x** | 1,017,687 | 136,084 | 13.9 |
+| **GCC PGO `-O3`** | **2.9758** | **4.292x** | **0.957x** | 1,451,865 | 136,520 | 147.9 |
+
+- Plain clang is **+6.64%** over GCC (median ratio 1.0625; every round
+  1.057-1.080). It is still above the 5% release threshold, so **clang
+  remains the release plain compiler**.
+- The advantage shrank from +9.49% (g192/maskor) to +6.64%: P7 moved the
+  branchy 583-reg scan out of `commit()` into the producer, which was one of
+  the shapes where clang beat GCC most. The remaining gap is still large
+  enough to keep clang.
+- GCC PGO is now **23.5% faster than clang plain** (1.3037x), far above the
+  previous +3.6%. P7's producer candidate list is much more PGO-friendly
+  than the old commit scan. PGO remains a backup, not the plain default; its
+  profile is still workload-specific (trained on the first 200k cycles).
+- `.text`: clang is 28.4% smaller than GCC plain; PGO is 2.2% larger than
+  GCC plain. RSS is within 0.4 MB across builds.
+- Verilator/GSIM ratios use the reference medians measured in the plain
+  trial (12.771 / 2.848 s); the PGO A/B ran immediately after without refs.
 
 ## P6-A compiler comparison
 
@@ -173,8 +208,8 @@ python3 bench/p6_ab.py --baseline out/p6/base/clang-o3/npc \
 
 | lever | measured | status |
 |---|---:|---|
-| clang `-O3` (plain) | +9.5% vs GCC, variant +9.4% | **KEEP** |
-| GCC PGO (workload-specific) | +12.7% vs GCC, +3.6% vs clang | **KEEP, separate** |
+| clang `-O3` (plain) | +9.5% on P6; +6.64% on P7, variant stable | **KEEP** |
+| GCC PGO (workload-specific) | +12.7% vs GCC on P6; +23.5% vs clang on P7 | **KEEP, separate** |
 | clang `-march=native` | +1.0% (3r), +0.8% (5r) | reject, below gate and host-specific |
 | clang PGO | +0.24% | revert |
 | field-width compaction | -3.6% / -21.5% | revert |
@@ -190,6 +225,8 @@ python3 bench/p6_ab.py --baseline out/p6/base/clang-o3/npc \
 ## Gate
 
 - Per-item keep threshold >=1%: only the compiler/PGO lever passes.
-- Plain cumulative gate >=3%: **PASS at +9.49%** with clang `-O3`.
+- Plain cumulative gate >=3%: **PASS**, +9.49% on g192; **+6.64%** after
+  the P7 merge (`ed41747`), still above the 5% release threshold.
 - Best plain portable: clang 23 `-O3 -std=c++17`.
-- Best PGO: GCC 16 `-O3` plus the 200k-cycle GCC profile.
+- Best PGO: GCC 16 `-O3` plus the 200k-cycle GCC profile; on P7 it is
+  **2.976 s / 4.29x Verilator**, 23.5% faster than clang plain.
