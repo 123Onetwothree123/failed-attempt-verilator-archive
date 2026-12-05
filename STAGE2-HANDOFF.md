@@ -1,8 +1,10 @@
 # Stage 2 handoff (from Stage 1)
 
-Frozen Stage 1 point: **`f98969a`** on `master` (pushed to
-`origin/master`). Stage 2 should branch from this commit. Do not rewrite the
-Stage 1 branches/worktrees; they are evidence.
+Frozen Stage 1 **code** point: **`f98969a`** on `master` (pushed to
+`origin/master`). This handoff is the docs-only commit on top of it
+(`6e7a5d3`); Stage 2 may branch from `f98969a` and cherry-pick the docs, or
+branch from `6e7a5d3` (no code difference). Do not rewrite the Stage 1
+branches/worktrees; they are evidence.
 
 ## 1. Where Stage 1 ended
 
@@ -111,8 +113,8 @@ Make the expression tree the IR contract:
 | `master` | `f98969a` | frozen Stage 1, pushed |
 | `n1-reduce` | `d80d383` | complete: passes + tests + census |
 | `n4-bench` | `4262e14` | complete: harness + timeout fix |
-| `n3-codegen` | `34606e6` + uncommitted | grouping committed; 8-bit fusion variant in worktree, validated at 19.348 s single run, tests pending |
-| `n2-expr` | `ba49b5e` + uncommitted | patterns/cost/bits experimental; `bits` does not boot, not accepted |
+| `n3-codegen` | `3471f25` | grouping + 64-bit/fusion history; 8-bit fusion variant committed as WIP, full NPC 19.348 s single run, fixture tests pending |
+| `n2-expr` | `6bc65d8` | patterns/cost/bits committed as WIP; `bits` does not boot, not accepted |
 
 Do not delete these branches or worktrees. Stage 2 branches from `f98969a`.
 
