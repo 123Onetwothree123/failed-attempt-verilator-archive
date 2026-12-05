@@ -126,6 +126,7 @@ class Interp:
         self.vals = {}
         self.finished = False
         self.output_lines = []
+        self.cycle = 0
 
         for o in ir.ops:
             if o.op == "unsupported":
@@ -185,6 +186,7 @@ class Interp:
         self._settle()
         self._commit()
         self._settle()
+        self.cycle += 1
 
     def _settle(self):
         for op in self.ir.ops:
@@ -292,7 +294,7 @@ class Interp:
         if name == "shr":
             return m(a(0) >> a(1), w)
         if name == "sar":
-            return _sar(a(0), a(1), ir.op(op.args[0]).width)
+            return m(_sar(a(0), a(1), ir.op(op.args[0]).width), w)
         if name == "eq":
             return 1 if a(0) == a(1) else 0
         if name == "ne":

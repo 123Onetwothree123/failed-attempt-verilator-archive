@@ -20,7 +20,7 @@ class Partition:
 
 
 def _data_op_ids(ir):
-    return [o.id for o in ir.ops if not o.is_const]
+    return [o.id for o in ir.ops if not o.is_const and o.op != "unsupported"]
 
 
 def partition(ir, cap=35):

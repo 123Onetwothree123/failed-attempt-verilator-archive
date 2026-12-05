@@ -192,6 +192,16 @@ class _Model:
         for v in self.top_outputs_reg:
             self.port_cname[v.id] = sanitize(v.name, used)
 
+        self.ports = []
+        for vid in self.ir.outputs:
+            v = self.ir.var(vid)
+            if v.kind == "input":
+                self.ports.append((v, "input"))
+            elif v.kind == "output":
+                self.ports.append((v, "output"))
+            elif v.kind == "reg":
+                self.ports.append((v, "reg"))
+
     def _build_side_effects(self):
         self.side_effect_ops = sorted(
             o.id for o in self.ir.ops if o.op in ("fwrite", "display"))
@@ -283,7 +293,7 @@ def _compute_expr(op, ir, read):
     if name == "shr":
         return _wrap("(((%s) >= 64) ? 0ULL : ((%s) >> (%s)))" % (a(1), a(0), a(1)), w)
     if name == "sar":
-        return "gs_sar((%s), (%s), %d)" % (a(0), a(1), w)
+        return _wrap("gs_sar((%s), (%s), %d)" % (a(0), a(1), ir.op(op.args[0]).width), w)
     if name == "eq":
         return "(((%s) == (%s)) ? 1ULL : 0ULL)" % (a(0), a(1))
     if name == "ne":
@@ -388,6 +398,17 @@ def _generate_header(m):
         add("  uint64_t profile_groups_active_;")
         add("  uint64_t profile_ops_evaluated_;")
     add("};")
+    add("")
+    add("/// Number of top-level ports (inputs then outputs).")
+    add("int gsim_port_count();")
+    add("/// Name of port i.")
+    add("const char* gsim_port_name(int i);")
+    add("/// True when port i is a top-level input.")
+    add("bool gsim_port_is_input(int i);")
+    add("/// Current value of port i.")
+    add("uint64_t gsim_port_get(const GsimModel& m, int i);")
+    add("/// Set top-level input port i; outputs are ignored.")
+    add("void gsim_port_set(GsimModel& m, int i, uint64_t v);")
     return "\n".join(lines) + "\n"
 
 
@@ -664,8 +685,13 @@ def _generate_source(m):
         add("  bool _mw_%d = false;" % v.id)
     for wi, oid in enumerate(m.mem_write_ops):
         o = ir.op(oid)
-        add("  if (mem_write_en_[%d]) { mem_%s[mem_write_addr_[%d]] = mem_write_data_[%d]; _mw_%d = true; }"
-            % (wi, m.mem_cname[o.mem], wi, wi, o.mem))
+        mv = ir.var(o.mem)
+        depth = mv.array.get("depth", 0) if mv.array else 0
+        add("  if (mem_write_en_[%d]) { uint64_t _a = mem_write_addr_[%d];"
+            % (wi, wi))
+        add("    if (_a < %d) mem_%s[_a] = mem_write_data_[%d] & 0x%XULL;"
+            % (depth, m.mem_cname[o.mem], wi, _mask_lit(mv.width)))
+        add("    _mw_%d = true; }" % o.mem)
     for v in m.mem_vars:
         add("  if (_mw_%d) {" % v.id)
         for s in activate_groups(m.mem_reader_groups.get(v.id, [])):
@@ -694,7 +720,8 @@ def _generate_source(m):
     add("GsimModel::GsimModel() {")
     if m.unsupported_reasons:
         for reason in m.unsupported_reasons:
-            add("  fprintf(stderr, \"unsupported: %s\\n\", %s);" % cxx_string(reason))
+            add("  fprintf(stderr, \"%%s\\n\", %s);"
+                % cxx_string("unsupported: " + reason))
         add("  std::abort();")
     add("  cycle_ = 0;")
     add("  finished_ = false;")
@@ -741,11 +768,15 @@ def _generate_source(m):
         add("uint64_t GsimModel::get_%s() const { return in_%s; }" % (c, ic))
     for v in m.top_outputs_comb:
         c = m.port_cname[v.id]
-        drv = self._const_literal_if_const(ir, ir.drivers[v.id])
+        drvid = ir.drivers.get(v.id)
+        if drvid is None:
+            add("uint64_t GsimModel::get_%s() const { return 0; }" % c)
+            continue
+        drv = _const_literal_if_const(ir, drvid)
         if drv is not None:
             add("uint64_t GsimModel::get_%s() const { return %s; }" % (c, drv))
         else:
-            fi = m.field_idx[ir.drivers[v.id]]
+            fi = m.field_idx[drvid]
             add("uint64_t GsimModel::get_%s() const { return v[%d]; }" % (c, fi))
     for v in m.top_outputs_reg:
         c = m.port_cname[v.id]
@@ -755,6 +786,36 @@ def _generate_source(m):
         add("uint64_t GsimModel::profile_groups_checked() const { return profile_groups_checked_; }")
         add("uint64_t GsimModel::profile_groups_active() const { return profile_groups_active_; }")
         add("uint64_t GsimModel::profile_ops_evaluated() const { return profile_ops_evaluated_; }")
+    add("")
+    add("int gsim_port_count() { return %d; }" % len(m.ports))
+    add("const char* gsim_port_name(int i) {")
+    add("  static const char* const names[%d] = {%s};"
+        % (len(m.ports), ", ".join(cxx_string(v.name) for v, _k in m.ports)))
+    add("  return (i >= 0 && i < %d) ? names[i] : \"\";" % len(m.ports))
+    add("}")
+    add("bool gsim_port_is_input(int i) {")
+    add("  static const bool inputs[%d] = {%s};"
+        % (len(m.ports), ", ".join("true" if k == "input" else "false"
+                                   for _v, k in m.ports)))
+    add("  return (i >= 0 && i < %d) ? inputs[i] : false;" % len(m.ports))
+    add("}")
+    add("uint64_t gsim_port_get(const GsimModel& m, int i) {")
+    add("  switch (i) {")
+    for i, (v, k) in enumerate(m.ports):
+        add("    case %d: return m.get_%s();" % (i, m.port_cname[v.id]))
+    add("    default: return 0;")
+    add("  }")
+    add("}")
+    add("void gsim_port_set(GsimModel& m, int i, uint64_t x) {")
+    add("  switch (i) {")
+    for i, (v, k) in enumerate(m.ports):
+        if k == "input":
+            add("    case %d: m.set_%s(x); break;" % (i, m.port_cname[v.id]))
+        else:
+            add("    case %d: (void)x; break;" % i)
+    add("    default: break;")
+    add("  }")
+    add("}")
 
     return "\n".join(lines) + "\n"
 
@@ -764,6 +825,13 @@ def _const_literal(op):
     if op.width == 64:
         return "0x%016XULL" % v
     return "0x%XULL" % v
+
+
+def _const_literal_if_const(ir, oid):
+    op = ir.op(oid)
+    if op.is_const:
+        return _const_literal(op)
+    return None
 
 
 def generate(ir, out_dir, cap=35, profile=False):
