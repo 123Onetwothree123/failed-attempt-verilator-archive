@@ -1,58 +1,43 @@
-# P6 status: compiler wins, codegen/layout/storage negative
+# Status: P6 (clang) + P7 (commit-changed) merged
 
-Date: 2026-12-06. Branch `p6`, worktree `/home/abc/gsim-sv-proto-p6`.
-Base `7970ffd` (Stage 4b: maskor default, g192 default). Full details and
-reproduction commands: `P6-REPORT.md`.
+Two independent wins, both bit-identical, both measured under the shared
+bench lock. Details: `P6-REPORT.md`, `P7-REPORT.md`.
 
-## Result
+| lever | wall (GCC plain) | effect | status |
+|---|---:|---:|---|
+| P7 `--lazy-pre` | 5.0555 -> 4.9570 | 1.0172x | kept, opt-in |
+| P7 `--commit-changed` | 4.9064 -> 4.1779 | 1.1732x | kept, opt-in |
+| P7 cumulative | 5.0417 -> 4.1616 | 1.2122x | 3.028x Verilator |
+| P6 clang 23 `-O3` | 5.063 -> 4.583 | 1.0949x | plain best |
+| P6 GCC PGO | 5.063 -> 4.460 | 1.1272x | PGO best |
 
-Plain **clang 23 `-O3`** is the only kept lever: **4.583 s**, **2.787x
-Verilator**, **0.625x GSIM**, +9.49% over GCC `-O3` on the primary image and
-+9.44% on `microbench_variant_test4x`. `.text` 1,040,743 B (-28.6%), compile
-CPU 13.9 s (-3.6x), RSS 136,108 KiB.
+P7 core finding: the pre-edge settle is a pure empty scan (0.019 live words,
+0.023 groups per step) and commit evaluates 582.8 dirty regs to find 24.1
+changes (4.13%). Moving the compare to the producer is the single largest
+Stage 5 lever. No fixed-point loop exists: one post-edge pass drains.
 
-Separately, **GCC PGO** (200k-cycle workload-specific training) reaches
-**4.460 s / 2.885x Verilator / 0.649x GSIM**, +12.7% over GCC plain and
-+3.60% over clang plain (+3.65% on the variant image).
+P6 core finding: compiler choice beats every code/layout/storage experiment;
+clang also cuts `.text` 28.6% and compile CPU 3.6x.
 
-All P6-B..F codegen, layout and storage items are NO-GO:
+Correctness: 200k prefix `1d40202d...`, full UART `0a299bbf...` (513 B,
+1,510,403 cycles, GOOD TRAP), second image `9a43e64a...`, fixtures 13/13.
 
-| item | measured | status |
-|---|---:|---|
-| BOLT | tools not installed | skipped |
-| field-width compaction | -3.60% (g320), -21.49% (g192) | revert |
-| huge pages (`MADV_HUGEPAGE`) on mem vectors | -0.97% / -1.19% | revert |
-| state THP on heap arena | +1.29% vs heap, -0.26% vs stack | revert |
-| state THP on stack object | -1.62% | revert |
-| chunk prefetch | -0.30% | revert |
-| hot sections (`hot` on settle) | -0.18% | revert |
-| group order, hot first | -0.95% | revert |
-| group order, cold first | -0.90% | revert |
-| explicit SIMD / no-vector ablation | <=0.46% headroom | no change |
-| clang PGO | +0.24% | revert |
-| clang `-march=native` | +1.00% (3r), +0.84% (5r) | below gate, host-specific |
-| `-fno-pie/-fno-stack-protector/-fno-plt` | -0.39% to +0.83% | revert |
-| `-fno-exceptions -fno-rtti [-fno-unwind-tables]` | +0.01% / +0.09% | revert |
+## P6 summary
 
-## Correctness
+All P6-B..F items are NO-GO: field-width compaction (-21.49%), huge pages
+(-1.19% / -1.62%), chunk prefetch (-0.30%), hot sections (-0.18%), group
+order hot/cold (-0.95% / -0.90%), explicit SIMD (<=0.46% headroom), clang
+PGO (+0.24%), `-march=native` (+1.00%, host-specific), BOLT (tools absent).
 
-Every measured binary: full-image UART sha `0a299bbf...`, `HIT GOOD TRAP`,
-1,510,403 cycles, 415,168 instructions; 200k prefix sha `1d40202d...`.
-No isolated trial had `wall/user >= 1.15` in the reported rounds.
+## P7 summary
 
-## Gate
+Kept: `--lazy-pre` and `--commit-changed`. No-go, measured: worklist
+(1,770 maintenance ops vs 200 checks), 8-word cluster skip (95% clusters
+live), switch/computed-goto dispatch (-36% / -6.3%), chunk sizes other than
+4 words/function, activity-heat group reorder (1.0003x on full image).
 
-- Per-item >=1%: clang and GCC PGO pass; everything else fails.
-- Plain cumulative >=3%: **PASS, +9.49%** (clang `-O3`).
-- Best plain portable: `clang++ -O3 -std=c++17`.
-- Best PGO: `g++ -O3 -std=c++17` + 200k-cycle GCC profile.
-- Time box: within 3 days.
+## Rules in force
 
-## Artifacts
-
-- `P6-PROGRAM.md`, `P6-REPORT.md`, this file.
-- `bench/p6_build.py` (plain/PGO build wrapper, build lock, metrics).
-- `bench/p6_ab.py` (whole-trial bench lock, core pin, golden check, RSS).
-- `bench/p6-negative-options.patch` (default-off codegen experiments used
-  for P6-C/D/E/F; final tree is unchanged from `7970ffd` codegen).
-- Raw rounds: `bench/results/p6/` (`ab.json` per comparison).
+`-j2` builds under `build.lock`; timed runs under `bench.lock` with a
+dedicated core; discard `wall/user >= 1.15`; stop below 6 GB free.
+Correctness bit-identical; >=1% per item; >=3% cumulative.
