@@ -18,6 +18,19 @@ Updated: 2026-12-05.
 - G2: synthetic M1, then NPC codegen.
 - Lead: integrated synthetic off/on, then NPC A/B.
 
+## Integration risks / current blockers
+
+- G2's codegen currently aborts on any value wider than 64 bits. The NPC graph
+  has ~571 wide ops (max 1017 bits), including the 128-bit MDU product, 65-bit
+  DIV remainder/divisor, 1017-bit MDU instruction queues, and 71/138-bit queue
+  memories. This is the M2 blocker and needs a G2-side wide path (cpp_int or
+  lane lowering); the lead copy's experimental wide patch is not a deliverable.
+- G1's earlier NPC run had 22k unsupported ops, mostly missing child output-pin
+  drivers. It is being fixed; verify `bench/check_npc_ir.py` reports zero
+  unsupported before M2.
+- G3/G4 are integrated and green on fixtures; G4's checker already validates
+  the Verilator-vs-GSIM baseline logs (`MATCH`).
+
 ## Session map
 
 G1 `ses_dbaecb370ffeIV9Erv01nN0CwH` (`g1-graph`),
