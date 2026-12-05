@@ -155,10 +155,10 @@ activation.
 
 `input` nodes are always-available leaves and MUST NOT be group members; input
 changes activate the groups of their direct consumers. `node_group` may still
-assign them a group id for convenience, but group member lists exclude them.
-`reg` nodes are group members because their next-state trees must be
-evaluated. A `mem_read` node is a group member; memory-write commit activates
-all `mem_read` groups of that memory.
+assign them a group id for convenience, but group member lists exclude them. `reg` nodes are group
+members because their next-state trees must be evaluated. A `mem_read` node is
+a group member; memory-write commit activates all `mem_read` groups of that
+memory.
 
 ## 7. Execution semantics (normative)
 
@@ -227,3 +227,89 @@ every fixture and on the NPC prefix. This is the Stage 2 equivalence contract.
 - `A`: profile primitive ops evaluated per cycle (each evaluated node counts
   its tree ops; each evaluated sink counts its trees).
 - `G`: profile groups checked / active per cycle.
+
+## 10. Builder details (`gen/eir/build.py`)
+
+This section records implementation choices; it does not change sections 1-9.
+
+### 10.1 Driver authority
+
+The v1 `drivers` list is the authority for variable drivers. It is not always
+true that `driver.var == op.dst`: the N1 NPC IR drives four top outputs from
+ops without a `dst` (three `var` reads and one `slice`). The builder therefore
+builds `driver_of_var`, `driver_vars_of_op`, and forces every pure op that
+drives a top output. A `comb`/`mem_read` node takes its `var` from the driver
+map, preferring `op.dst` when the op drives several variables.
+
+Top-output drivers that do not produce a value node get a comb alias node:
+
+- a `var` driver becomes `{"kind": "comb", "var": <output>, "expr":
+  {"node": <state node>}}`;
+- a `const` driver becomes a comb node with a const leaf;
+- a pure/`mem_read` driver reuses its normal node when that node already carries
+  the output var, otherwise an alias comb node `{"node": <driver node>}` is
+  appended after all op roots.
+
+Aliases depend only on existing nodes, so appending them after the op roots
+keeps node ids topological. The alias count is `stats.synthetic_outputs`.
+
+### 10.2 Materialization policies
+
+For a pure op `v` let `uses(v)` be its reference count (including `fmt_args`,
+`enable`, and `reg_next` operands) and `size(v)` be the op count of its fully
+fused cone with the current materialization decisions (materialized children
+contribute one leaf and zero op count).
+
+- `none`: materialize every pure op with `uses(v) > 1`; single-use ops fuse.
+- `cheap`: as `none`, but inline a multi-use op when `uses(v) <= 3`,
+  `size(v) <= 2`, and the op is in the builder's cheap-op set.
+- `cost`: inline a multi-use op when `uses(v) <= 8` and
+  `(uses(v) - 1) * size(v) <= 6` (defaults; the budget is recorded in
+  `stats.params`).
+
+Dead pure ops (`uses == 0`) are materialized so every v1 op is accounted for.
+`--extract` forces additional pure ops to become nodes.
+
+`--max-expr-ops` (default 64) is enforced while fusing: whenever a cone's op
+count would exceed the cap, the largest inlined direct child cone is promoted
+to a node (ties broken by smaller op id) until the cap holds. Promotions are
+recorded as `stats.cap_promoted` and are deterministic. Node ids are assigned
+after all decisions: input nodes first in var-id order, then roots in v1 op-id
+order, then output aliases in `(driver op id, var id)` order.
+
+### 10.3 Accounting
+
+`stats.accounting` counts every v1 op exactly once as `const`, `var`,
+`reg_next`, `mem_read`, `sink`, `pure_node`, or `pure_inline`.
+`stats.represented_ops` equals `stats.v1_ops`; `stats.F` is the number of
+primitive op instances in all trees, and
+`stats.extra_inline_instances = F - v1_pure_ops` is the number of recomputed
+instances created by multi-use inlining.
+
+## 11. Flatten details (`gen/eir/flatten.py`)
+
+- One `var` op is emitted for every `input`/`reg` node (shared by all tree
+  leaves that read it).
+- Tree ops are emitted in postorder before the consuming op; const leaves are
+  deduplicated by `(value, width, signed)`.
+- A comb node whose expression is a bare leaf is lowered through a same-width
+  `zext` identity op so the node's driver var is still driven.
+- `sext` is emitted with `"signed": true`; v1 fixtures omit the field while the
+  semantics sign-extend by op name, and the v1 validator requires the flag.
+- Wire variables whose driver was fused away are dropped from the lowered
+  `vars`; top output variables are always driven by a node or alias, so they
+  are preserved. Variables are renumbered densely and `outputs` is remapped.
+- The lowered document carries the `stats` fields required by
+  `ir/validate.py` (`n_vars`, `n_ops`, `n_regs`, `n_mems`, `op_hist`,
+  `max_width`).
+
+## 12. Census details (`gen/eir/census.py`)
+
+`F`, `M`, `M_comb`, `M_state`, `R`, `M_sink`, tree size/depth histograms, node
+fanout histograms, and width histograms follow section 9. `C` counts every
+`{"node": comb_or_mem_read}` leaf whose consumer's group differs; `C_state`
+does the same for register leaves; `C_input` counts input leaves and is not a
+group edge because input nodes are not group members. The fallback grouping
+is deterministic: input nodes are excluded, and the remaining nodes in id order
+followed by sinks in id order are packed contiguously into groups of `cap`
+members. `--groups-out` writes the group artifact shape of section 6.
