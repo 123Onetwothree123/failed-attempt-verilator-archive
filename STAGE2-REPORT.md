@@ -155,7 +155,7 @@ g++ -O3 -std=c++17 -fprofile-use=<pgo-dir> -fprofile-correction ... -o npc_pgo
 ## 7. Reproduce the primary result
 
 Run from the mainline integration tree `/home/abc/gsim-sv-proto` (branch
-`master` @ `129fcea`).
+`master`; Stage 2 code freeze `129fcea`, docs/status commits on top).
 
 ```sh
 cd /home/abc/gsim-sv-proto
@@ -206,7 +206,7 @@ Artifacts on mainline `/home/abc/gsim-sv-proto`:
 
 | branch | worktree | HEAD | state |
 |---|---|---|---|
-| `master` (mainline) | `/home/abc/gsim-sv-proto` | `129fcea` | frozen Stage 2 integration |
+| `master` (mainline) | `/home/abc/gsim-sv-proto` | `129fcea` + docs | frozen Stage 2 integration |
 | `s2-lead` | `/home/abc/gsim-sv-proto-s2lead` | `129fcea` | E1+E2+E3+E4 merged, report/logs |
 | `e1-eir` | `/home/abc/gsim-sv-proto-s2e1` | `f919d66` | EIR schema/builder/flatten/census, equivalence |
 | `e2-codegen` | `/home/abc/gsim-sv-proto-s2e2` | `f6b9511` | fused codegen, compact dirty, fixtures |

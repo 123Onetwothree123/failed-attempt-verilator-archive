@@ -67,7 +67,7 @@ model source 8,365,868 B, max RSS 136,436 KiB, G=194.7 checked / 103.7 active.
 
 | branch | HEAD | state |
 |---|---|---|
-| `master` (mainline) | `129fcea` | frozen Stage 2 |
+| `master` (mainline) | `129fcea` + docs | frozen Stage 2 |
 | `s2-lead` | `129fcea` | integration mirror |
 | `e1-eir` | `f919d66` | EIR schema/build/flatten/census |
 | `e2-codegen` | `f6b9511` | fused codegen, compact dirty |
@@ -78,7 +78,7 @@ Stage 1 branches/worktrees are untouched.
 
 ## Tests
 
-- `tests/run_all.py`: run on mainline after the merge (G2 fixtures).
+- `tests/run_all.py`: PASS 13 fixtures on mainline after the merge.
 - `tests/eir/run_tests.py`: 13 fixtures x policies/caps PASS (E1).
 - `tests/eir_codegen/run_tests.py --e1-fixtures --dirty-regs --cse-max-ops 0`:
   14/14 PASS (E2).
