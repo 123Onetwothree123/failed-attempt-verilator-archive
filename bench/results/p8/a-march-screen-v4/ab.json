@@ -1,0 +1,10 @@
+{
+ "rounds": [],
+ "baseline_median": null,
+ "candidate_median": null,
+ "speedup_median": null,
+ "all_ok": true,
+ "isolated": false,
+ "attempts": 12,
+ "wall_user_max": null
+}

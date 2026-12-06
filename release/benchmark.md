@@ -1,10 +1,11 @@
 # Release benchmark tables
 
-Final gate on frozen master `2fa3411`. All wall times are seconds on one
-pinned core (core 7), interleaved inside a single `bench.lock` trial, with
-`wall/user < 1.15` on every run. Ratios are `reference / prototype`, so
-larger is faster for the prototype. Every cell is a 3-round median
-(`min, max` in brackets).
+Final gate on frozen master `2fa3411` plus the P8 build configurations.
+Product source is unchanged (`model.cpp` sha `da14bec0...`). All wall times
+are seconds on one pinned core (core 7), interleaved inside a single
+`bench.lock` trial, with `wall/user < 1.15` on every run. Ratios are
+`reference / prototype`, so larger is faster for the prototype. Every cell is
+a 5-round median (`min, max` in brackets).
 
 Host: Intel Core Ultra 9 275HX, 24 cores, WSL2 kernel 6.18.33.1.
 Compilers: clang 23.1.5, GCC 16.2.1.
@@ -13,17 +14,21 @@ Compilers: clang 23.1.5, GCC 16.2.1.
 
 | build | compiler | flags | `.text` B | binary B | compile CPU s | RSS KiB |
 |---|---|---|---:|---:|---:|---:|
-| release plain | clang++ 23.1.5 | `-O3 -std=c++17` | 1,017,687 | 1,086,992 | 13.95 | 136,064-136,084 |
-| release PGO, train A | g++ 16.2.1 | `-O3 -std=c++17`, 200k A profile | 1,451,865 | 1,536,784 | ~147 | 136,456 |
-| release PGO, train B | g++ 16.2.1 | `-O3 -std=c++17`, 200k B profile | 1,452,649 | 1,536,784 | ~147 | 136,508 |
-| release PGO, train C | g++ 16.2.1 | `-O3 -std=c++17`, 200k C profile | 1,459,481 | 1,540,968 | ~147 | 136,396 |
+| release plain | clang++ 23.1.5 | `-O3 -flto -std=c++17` | 1,004,785 | 1,071,792 | ~18 | 136,076 |
+| release PGO, train A | clang++ 23.1.5 | `-O3 -std=c++17 -march=x86-64-v3`, 200k A profile | 1,433,305 | 1,521,936 | ~46 | 136,320 |
+| release PGO, train B | clang++ 23.1.5 | same, 200k B profile | 1,257,913 | 1,345,808 | ~46 | 136,340 |
+| release PGO, train C | clang++ 23.1.5 | same, 200k C profile | 1,293,657 | 1,378,576 | ~46 | 136,372 |
+| GCC PGO backup | g++ 16.2.1 | `-O3 -std=c++17`, 200k profile (no march) | 1,451,865 | 1,536,784 | ~147 | 136,456 |
 | GCC plain (reference) | g++ 16.2.1 | `-O3 -std=c++17` | 1,421,000 | 1,496,888 | 48.8 | 136,352-136,416 |
 | Verilator GCC (prebuilt) | g++ 16.2.1 | NPC build, `-O3` | 1,853,308 | 2,458,248 | not measured | 139,256-139,336 |
-| Verilator clang (fair) | clang++ 23.1.5 | model sources `-O3 -std=c++20`, GCC harness objects | 1,601,025 | 2,213,160 | 32.2 | 138,996-139,060 |
-| GSIM | prebuilt | -- | -- | 878,064 | -- | 37,508-37,564 |
+| Verilator clang (fair) | clang++ 23.1.5 | model sources `-O3 -std=c++20`, GCC harness objects | 1,601,025 | 2,213,160 | 32.2 | 138,996-139,090 |
+| GSIM | prebuilt | -- | -- | 878,064 | -- | 37,568 |
 
 A = primary microbench, B = variant 4x, C = CoreMark 5. Each PGO build is
-trained on the first 200,000 cycles of its own image.
+trained on the first 200,000 cycles of its own image. Clang PGO:
+`-fprofile-instr-generate` -> train -> `llvm-profdata merge` ->
+`-fprofile-instr-use`. GCC PGO: `-fprofile-generate` -> train ->
+`-fprofile-use -fprofile-correction`.
 
 Default model source: `model.cpp` 8,978,182 B, sha256
 `da14bec0626b4ed05affd2c5a65f5eda5bdbe364a67603aad1ab4d2400b32398`
@@ -31,10 +36,10 @@ Default model source: `model.cpp` 8,978,182 B, sha256
 
 Release binary sha256:
 
-- clang plain `b5bf25fdeefe92b5c7ef1b36d5b979faad7ff17d7453681d06e58cd2db9a2149`
-- PGO A `87ac0e244b459f09b14d0fce2f6a620121f777660467a363e72f56f37f697939`
-- PGO B `bca27f1b49c68f0908aa8a933d112537ddbc4286ca5a25d90b55a02b34222a83`
-- PGO C `d6a61294bee0779b6a19db9cf339b4266af072ad8db9729d878e9097babb9577`
+- plain LTO `a185cec5f6534633894870bf2ab52a6c9e90e47550b2e4b048e92a83352eb1ad`
+- clang PGO A `a153d65afb783b0b6b2ca36cb96b950a0e9be17dc489aedc721c22821a75de1d`
+- clang PGO B `cafefbd2814ebdb26964a05ed7412899c3713f036434c3b797fd1c36e06a9ec5`
+- clang PGO C `25d87e49aafbee95d1ecc49d9f87342c0352010bc65f3ef7db6c2517137d84c9`
 
 ## Image A: microbench
 
@@ -44,12 +49,11 @@ Release binary sha256:
 
 | build | wall s | min/max | vs V-GCC | vs V-clang | vs GSIM | correctness |
 |---|---:|---|---:|---:|---:|---|
-| Verilator GCC | 12.5687 | 12.5514/12.5987 | 1.000x | 0.790x | 0.225x | PASS |
-| Verilator clang | 9.9288 | 9.9029/9.9404 | 1.266x | 1.000x | 0.285x | PASS |
-| GSIM | 2.8268 | 2.8199/2.8413 | 4.447x | 3.513x | 1.000x | PASS |
-| **release clang plain** | **3.8809** | 3.8661/3.8905 | **3.239x** | **2.558x** | **0.728x** | PASS |
-| release GCC plain | 4.0934 | 4.0906/4.0949 | 3.070x | 2.426x | 0.691x | PASS |
-| **release GCC PGO (A)** | **2.9688** | 2.9657/2.9763 | **4.234x** | **3.344x** | **0.952x** | PASS |
+| Verilator GCC | 12.7857 | 12.7137/12.9285 | 1.000x | 0.784x | 0.226x | PASS |
+| Verilator clang | 10.0221 | 10.0067/10.1272 | 1.276x | 1.000x | 0.288x | PASS |
+| GSIM | 2.8844 | 2.8520/2.9197 | 4.433x | 3.475x | 1.000x | PASS |
+| **release plain LTO** | **3.8888** | 3.8601/3.8939 | **3.288x** | **2.577x** | **0.742x** | PASS |
+| **release clang PGO+v3 (A)** | **2.9266** | 2.9179/2.9347 | **4.369x** | **3.424x** | **0.986x** | PASS |
 
 ## Image B: microbench variant 4x
 
@@ -59,12 +63,11 @@ Release binary sha256:
 
 | build | wall s | min/max | vs V-GCC | vs V-clang | vs GSIM | correctness |
 |---|---:|---|---:|---:|---:|---|
-| Verilator GCC | 13.9453 | 13.9349/13.9593 | 1.000x | 0.788x | 0.225x | PASS |
-| Verilator clang | 10.9937 | 10.9493/10.9945 | 1.269x | 1.000x | 0.286x | PASS |
-| GSIM | 3.1443 | 3.1314/3.1586 | 4.435x | 3.496x | 1.000x | PASS |
-| **release clang plain** | **4.3740** | 4.3671/4.3772 | **3.188x** | **2.513x** | **0.719x** | PASS |
-| release GCC plain | 4.6629 | 4.6462/4.6816 | 2.991x | 2.358x | 0.674x | PASS |
-| **release GCC PGO (B)** | **3.4051** | 3.3847/3.4069 | **4.095x** | **3.229x** | **0.923x** | PASS |
+| Verilator GCC | 14.2873 | 14.0332/14.7759 | 1.000x | 0.783x | 0.224x | PASS |
+| Verilator clang | 11.1907 | 11.0330/11.2690 | 1.277x | 1.000x | 0.286x | PASS |
+| GSIM | 3.1952 | 3.1503/3.2256 | 4.471x | 3.502x | 1.000x | PASS |
+| **release plain LTO** | **4.4294** | 4.3084/4.4487 | **3.226x** | **2.526x** | **0.721x** | PASS |
+| **release clang PGO+v3 (B)** | **3.3462** | 3.2944/3.3720 | **4.270x** | **3.344x** | **0.955x** | PASS |
 
 ## Image C: CoreMark 5 iterations
 
@@ -75,30 +78,40 @@ Release binary sha256:
 
 | build | wall s | min/max | vs V-GCC | vs V-clang | vs GSIM | correctness |
 |---|---:|---|---:|---:|---:|---|
-| Verilator GCC | 48.4187 | 48.2574/48.4865 | 1.000x | 0.787x | 0.221x | PASS |
-| Verilator clang | 38.1082 | 38.0594/38.1781 | 1.271x | 1.000x | 0.281x | PASS |
-| GSIM | 10.7010 | 10.6788/10.7195 | 4.525x | 3.561x | 1.000x | PASS |
-| **release clang plain** | **14.6650** | 14.6438/14.6800 | **3.302x** | **2.599x** | **0.730x** | PASS |
-| release GCC plain | 15.3364 | 15.3354/15.3910 | 3.157x | 2.485x | 0.698x | PASS |
-| **release GCC PGO (C)** | **11.0642** | 11.0455/11.1608 | **4.376x** | **3.444x** | **0.967x** | PASS |
+| Verilator GCC | 49.0245 | 48.3910/49.3606 | 1.000x | 0.785x | 0.220x | PASS |
+| Verilator clang | 38.4791 | 38.0869/38.7077 | 1.274x | 1.000x | 0.281x | PASS |
+| GSIM | 10.8036 | 10.7034/10.8234 | 4.538x | 3.562x | 1.000x | PASS |
+| **release plain LTO** | **14.6358** | 14.4842/14.7477 | **3.350x** | **2.629x** | **0.738x** | PASS |
+| **release clang PGO+v3 (C)** | **10.9538** | 10.9089/11.0073 | **4.476x** | **3.513x** | **0.986x** | PASS |
 
-## PGO gain against plain builds
+## PGO gain and regression check
 
-| image | PGO vs clang plain | PGO vs GCC plain |
-|---|---:|---:|
-| A primary | 23.50% | 27.47% |
-| B variant | 22.15% | 26.97% |
-| C CoreMark 5 | 24.55% | 27.86% |
+| image | PGO vs plain LTO |
+|---|---:|
+| A primary | 24.74% |
+| B variant | 24.45% |
+| C CoreMark 5 | 25.16% |
 
-No image x config combination regressed: clang plain is 0.5-1.5% faster than
-the previous P5 gate numbers, and PGO is within 0.9% (CoreMark +0.3%) of the
-previous PGO gate numbers.
+P8 measured the same configurations at 3.7841 s and 2.8703 s on a faster host
+state (core 13, 5 rounds); the plain binary is byte-identical. On the final
+gate host both references and configs are 1-2% slower; absolute walls are not
+comparable across sessions (frozen non-LTO clang measured 3.9589 s here,
+3.8809 s in the prior gate, and Verilator GCC 12.7857 vs 12.5687 s).
+Direct same-host A/B (5 rounds):
 
-## PGO cross-training matrix
+| comparison | baseline s | candidate s | speedup |
+|---|---:|---:|---:|
+| plain LTO vs frozen clang `-O3` | 3.9589 | 3.8912 | 1.0173x (+1.71%) |
+| clang PGO+v3 vs GCC PGO | 3.0450 | 2.9352 | 1.0374x (+3.61%) |
 
-Each PGO binary is trained on the first 200,000 cycles of one image and run on
-all three. A = primary microbench, B = variant, C = CoreMark 5. Cell values are
-wall seconds with the gain against the GCC plain build of that test image.
+No image x config regressed by more than 3%; no cell failed golden.
+
+## PGO cross-training matrix (GCC PGO, frozen model)
+
+Each GCC PGO binary is trained on the first 200,000 cycles of one image and
+run on all three. A = primary microbench, B = variant, C = CoreMark 5. Cell
+values are wall seconds with the gain against the GCC plain build of that test
+image.
 
 | train \ test | A | B | C |
 |---|---:|---:|---:|
@@ -110,54 +123,10 @@ GCC plain reference in that experiment: A 4.1108, B 4.6580, C 15.3602 s.
 Against clang plain the cells gain 22.0-25.3%. No cell regressed or fell below
 5%; see `release/known-limitations.md` for the weak workload-specific label.
 
-## Multi-threading (opt-in)
-
-MT is not part of the default benchmark claim. It is built with
-`release/build.sh --threads N`, which writes `model_tN` / `npc_tN` and links
-with `-pthread -latomic`. For NPC, T=2 uses
-`bench/mt/owner_map_t2_skew.json` and `--mt-absorb poll`. The merged-codegen
-T=2 binary has `.text` 1,049,879 B (same as the MT report) and passes the full
-golden image.
-
-Primary image, same-thread comparison. GSIM walls are 3-round medians from
-`MT-REPORT.md` / the release gate; Verilator walls are the isolated MT
-baseline:
-
-| T | GSIM wall s | Verilator same T s | ratio (Verilator / GSIM) |
-|---|---:|---:|---:|
-| 1 | 3.904 | 12.76 | 3.27x |
-| 2 | 5.002 | 9.68 | 1.94x |
-| 2 vs Verilator T=4 | 5.002 | 7.01 | 1.40x |
-
-T=2 is 0.780x of its own T=1, so MT loses to the single-thread release on this
-design; it still beats Verilator at the same thread count and at T=4. NPC T=4
-and T=8 were not covered (stop rule after T=2), and T=4 has no validated owner
-map. See `MT-REPORT.md` sections 4, 9 and 10 and `release/known-limitations.md`.
-
-### Synthetic parallel design (design-effect evidence)
-
-NPC's negative result is design-dependent. `SYNTH-MT.md` builds 32 independent
-clocked banks (1024 levels each, no cross-bank value edges, 40,960 ops/cycle,
-`cross_fields = 0`) and checks every output every cycle:
-
-| T | cores | wall s | speedup | efficiency |
-|---|---|---|---:|---:|---:|
-| 1 | 3 | 0.7636 | 1.00x | 1.000 |
-| 2 | 3,4 | 0.4420 | 1.73x | 0.864 |
-| 4 | 3,4,5,8 | **0.2675** | **2.85x** | 0.714 |
-| 8 | 3,4,5,8,9,10,11,12 | 0.2485 | 3.07x | 0.384 |
-
-All T produce identical checksums (`0f9e4800`, stream `869527b47deb2583`,
-final `d81edf40`). The g192 grouping gives 2.83x / 3.15x; a 1536-level variant
-(61,440 ops/cycle) gives 3.09x / 4.02x. T=8 at 1024 levels is sync-bound
-(0.95 us of work per slice); the larger variant confirms it. This is evidence
-for the execution model, not a performance claim about NPC.
-
 ## Raw data
 
-- `bench/results/p5/final2-primary/ab.json`
-- `bench/results/p5/final2-variant/ab.json`
-- `bench/results/p5/final2-coremark5/ab.json`
+- `bench/results/p5/p8-gate3-{primary,variant,coremark5}/ab.json`
+- `bench/results/p5/p8-delta-{plain,pgo}/ab.json`
 - `bench/results/p5/pgo-matrix-{primary,variant,coremark5}/ab.json`
 
 Each directory keeps every round's stdout, stderr and UART file.

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Reproducible release build for the GSIM-style NPC model.
 #
-# Default: clang++ -O3, P7 model (g192, maskor, lazy-pre, commit-changed).
-# Backup: GCC -O3 plain, or GCC PGO trained on the first 200k cycles.
+# Default: clang++ -O3 -flto, P7 model (g192, maskor, lazy-pre,
+# commit-changed).  Portable PGO backup: clang PGO (no -LTO, generic ISA), or
+# GCC PGO.  Host-specific PGO: clang PGO with --march=x86-64-v3.
 #
 # Multi-threading is opt-in with --threads N (N > 1).  T=1 keeps the exact
 # release layout: $OUT/model and $OUT/npc.  An MT build uses $OUT/model_t$N
@@ -23,6 +24,9 @@ BUILD_LOCK=${BUILD_LOCK:-}
 KIND=clang
 CXX=clang++
 FLAGS="-O3 -std=c++17"
+PGO=0
+LTO=auto
+MARCH=
 REGEN=0
 THREADS=1
 PARTITION=auto
@@ -33,11 +37,18 @@ AUTOTUNE_BUDGET=${AUTOTUNE_BUDGET:-600}
 
 usage() {
   cat <<EOF
-usage: $0 [--pgo|--gcc|--clang] [--threads N] [--partition FILE] [--pin LIST]
+usage: $0 [--pgo] [--gcc|--clang] [--lto|--no-lto] [--march ISA]
+          [--threads N] [--partition FILE] [--pin LIST]
           [--regenerate] [--out DIR] [--model DIR] [--autotune] [--budget S]
-  --pgo          GCC -O3 + profile-generate/train/profile-use (workload-specific)
-  --gcc          GCC -O3 plain
-  --clang        clang++ -O3 plain (default)
+  --pgo          profile-guided build; compiler selected by --gcc/--clang
+                 clang PGO uses -fprofile-instr-generate/use + llvm-profdata
+                 GCC PGO uses -fprofile-generate/use (no-v3 backup)
+  --gcc          GCC compiler (plain by default)
+  --clang        clang compiler (plain by default)
+  --lto          force link-time optimization on
+  --no-lto       disable link-time optimization
+                 default: clang plain T=1 uses -flto; PGO and MT do not
+  --march ISA    append -march=ISA, e.g. x86-64-v3 (host-specific)
   --autotune     codegen parameter autotune (P10); see AUTOTUNE.md
   --budget S     autotune wall-clock budget in seconds (default 600)
   --threads N    opt-in MT build, 1..8 (default: 1)
@@ -58,9 +69,13 @@ EOF
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --pgo) KIND=gcc-pgo; CXX=g++; shift ;;
-    --gcc) KIND=gcc; CXX=g++; shift ;;
-    --clang) KIND=clang; CXX=clang++; shift ;;
+    --pgo) PGO=1; shift ;;
+    --gcc) CXX=g++; shift ;;
+    --clang) CXX=clang++; shift ;;
+    --lto) LTO=1; shift ;;
+    --no-lto) LTO=0; shift ;;
+    --march) MARCH=$2; shift 2 ;;
+    --march=*) MARCH=${1#--march=}; shift ;;
     --autotune) AUTOTUNE=1; shift ;;
     --budget) AUTOTUNE_BUDGET=$2; shift 2 ;;
     --threads) THREADS=$2; shift 2 ;;
@@ -88,6 +103,22 @@ if [ "$THREADS" -lt 1 ] || [ "$THREADS" -gt 8 ]; then
 fi
 MT=0
 if [ "$THREADS" -gt 1 ]; then MT=1; fi
+
+case "$(basename "$CXX")" in
+  g++|gcc|*-g++|*-gcc) COMPILER=gcc ;;
+  *) COMPILER=clang ;;
+esac
+if [ "$PGO" = 1 ]; then
+  if [ "$COMPILER" = gcc ]; then KIND=gcc-pgo; else KIND=clang-pgo; fi
+else
+  KIND=$COMPILER
+fi
+if [ "$LTO" = auto ]; then
+  if [ "$KIND" = clang ] && [ "$MT" = 0 ]; then LTO=1; else LTO=0; fi
+fi
+if [ "$LTO" = 1 ]; then FLAGS="$FLAGS -flto"; fi
+if [ -n "$MARCH" ]; then FLAGS="$FLAGS -march=$MARCH"; fi
+LLVM_PROFDATA=${LLVM_PROFDATA:-llvm-profdata}
 
 # Model and binary layout: T=1 is unchanged; each MT thread count has its own
 # directory and binary so a previous T=1 build is never overwritten.
@@ -256,6 +287,31 @@ case "$KIND" in
       exit 1
     fi
     compile "-fprofile-use=$PROFILE" -fprofile-correction
+    ;;
+  clang-pgo)
+    if [ "$MT" = 1 ]; then
+      PROFILE=$OUT/pgo-profile-t$THREADS
+    else
+      PROFILE=$OUT/pgo-profile
+    fi
+    rm -rf "$PROFILE"
+    mkdir -p "$PROFILE"
+    compile "-fprofile-instr-generate=$PROFILE/npc.profraw"
+    # The training run is expected to stop at the cycle cap (exit 1).
+    if [ "$MT" = 1 ]; then
+      locked env GSIM_MT_PIN="$TRAIN_CPUS" taskset -c "$TRAIN_CPUS" \
+        "$BIN" "$TRAIN_IMAGE" "$TRAIN_CYCLES" >/dev/null 2>&1 || true
+    else
+      locked taskset -c "${TRAIN_CPU:-2}" "$BIN" "$TRAIN_IMAGE" \
+        "$TRAIN_CYCLES" >/dev/null 2>&1 || true
+    fi
+    if [ ! -f "$PROFILE/npc.profraw" ]; then
+      echo "PGO training produced no $PROFILE/npc.profraw" >&2
+      exit 1
+    fi
+    "$LLVM_PROFDATA" merge -o "$PROFILE/npc.profdata" \
+      "$PROFILE/npc.profraw"
+    compile "-fprofile-instr-use=$PROFILE/npc.profdata"
     ;;
 esac
 
