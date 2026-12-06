@@ -119,7 +119,8 @@ base P13 `8799d57`. Full report: `P14-REPORT.md`.
 | P14-A+B | -4.2% vs B2 | - | - | not shipped |
 | P14-C | no candidates | - | - | negative |
 
-B2 on the frozen N1 IR: v1 98,475 -> 74,809 ops; EIR F 126,536 -> 79,531
+B2 on the frozen N1 IR: v1 98,475 -> 74,809 ops (vars 23,013 -> 19,082);
+EIR F 126,536 -> 79,531
 (-37.1%); M 9,324 -> 9,208; groups 795 -> 525; cut 24,553 -> 22,972;
 `.text` 1,004,785 -> 906,337. Casefold removes 3,906 identity casez chains
 (23,436 eq/mux ops); DCE drops 3,931 case wires.
