@@ -1,8 +1,8 @@
 # P14b: rescan codegen parameters on the P14 casefold model
 
 Date: 2026-12-06. Branch `p14b`, worktree
-`/home/abc/gsim-sv-proto-p14b`, base master `e3f6540` (P14 merged). The P14
-artifacts and P14 gate results were not modified or re-run.
+`/home/abc/gsim-sv-proto-p14b`, base master `a9a0ab7` (P14 and the P14b
+g128 default merged). The P14 g192 gate results were not modified.
 
 ## TL;DR
 
@@ -16,12 +16,14 @@ selects **g128 / settle-chunk 4 / maskor**:
 | full NPC, plain LTO | 5 | **1.0233** (min 1.0204, max 1.0267) | yes |
 | full NPC, clang PGO retrained | 5 | **1.0222** (min 1.0121, max 1.0249) | yes |
 
-The PGO candidate measured **2.7003 s** (same-session g192 PGO baseline
-2.7541 s; P14 release-table baseline 2.7797 s). Scaling the measured ratio
-to the 2.780 s reference gives about **2.720 s, -2.2%**. A same-binary PGO
-control was 1.0014x, so the effect is outside the harness bias. Chunk 8 won
-the plain screen but lost after PGO retraining (1.0035x); chunk 2 PGO was
-1.0134x. Branch activation and caps >= 224 regressed and were not promoted.
+The final same-session gate then ran GSIM against the g128 binaries:
+PGO **2.6588 s** vs GSIM 2.8286 s (**1.0639x, 6.0% less wall**, disjoint
+5-round intervals); BOLT g128 **2.7682 s** (**1.0218x**, also disjoint);
+plain 3.4900 s (0.8105x). PGO g128 is therefore confirmed faster than GSIM
+in one interleaved gate, not by cross-session projection. A same-binary PGO
+control was 1.0014x. Chunk 8 won the plain screen but lost after PGO
+retraining (1.0035x); chunk 2 PGO was 1.0134x. Branch activation and caps
+>= 224 regressed and were not promoted.
 
 Release default is updated to g128 / chunk 4 / maskor. The full image,
 200k prefix, variant 4x and CoreMark 5 UART outputs of the PGO candidate are
@@ -151,7 +153,9 @@ both plain and PGO builds, so it is the release default.
 
 Absolute reference: P14 release table reported PGO g192 at 2.7797 s. This
 session's g192 PGO measured 2.7541 s in the same A/B; applying the measured
-1.0222x ratio to the 2.7797 s reference gives 2.7196 s.
+1.0222x ratio to the 2.7797 s reference gave a 2.7196 s projection. The
+final gate below replaced that projection with a direct same-session
+measurement (2.6588 s vs GSIM 2.8286 s).
 
 ## Correctness
 
@@ -168,13 +172,46 @@ The group cap only changes partitioning and code layout, not the EIR or the
 evaluated operations, so the bit-identical result is expected; it was still
 checked on every measured run rather than assumed.
 
+## Final gate (g128 vs GSIM)
+
+Same harness as P14: one `bench.lock` per image, core 23, `memguard.sh 6`,
+`wall/user < 1.15`, every run checked for UART, halt PC/code and cycles.
+Primary used 5 interleaved rounds over GSIM/plain/BOLT/PGO; variant and
+CoreMark used 3 interleaved rounds over GSIM/BOLT/PGO. The BOLT binary was
+built from the g128 model with `-Wl,--emit-relocs`, a fresh 15-run / 50 kHz
+profile of that binary (2.80 M samples), and `ext-tsp + hfsort +
+split-all-cold`; the profile files were deleted after the gate.
+
+| image | build | wall s | min/max | vs GSIM |
+|---|---|---:|---|---:|
+| primary | GSIM | 2.8286 | 2.7980/2.8617 | 1.000x |
+| primary | plain g128 | 3.4900 | 3.4479/3.5004 | 0.8105x |
+| primary | BOLT g128 | 2.7682 | 2.7550/2.7723 | 1.0218x |
+| primary | PGO g128 | **2.6588** | 2.6293/2.6867 | **1.0639x** |
+| variant 4x | GSIM | 3.1733 | 3.1705/3.1845 | 1.000x |
+| variant 4x | BOLT g128 | 3.1748 | 3.1725/3.1821 | 0.9995x |
+| variant 4x | PGO g128 | **3.0538** | 3.0250/3.0613 | **1.0391x** |
+| CoreMark 5 | GSIM | 10.6945 | 10.6707/10.7712 | 1.000x |
+| CoreMark 5 | BOLT g128 | **10.5145** | 10.5128/10.5472 | **1.0171x** |
+| CoreMark 5 | PGO g128 | **10.0053** | 9.9745/10.0577 | **1.0689x** |
+
+Primary: PGO 2.6293-2.6867 and BOLT 2.7550-2.7723 are both disjoint from
+GSIM 2.7980-2.8617. PGO is 6.0% less wall than GSIM (1.0639x) and BOLT 2.1%
+less (1.0218x). Variant: PGO is disjoint at 1.0391x; BOLT ties GSIM
+(0.9995x, overlapping intervals). CoreMark: both disjoint, PGO 1.0689x and
+BOLT 1.0171x. This is a same-session confirmation that PGO g128 beats GSIM;
+no cross-session projection is needed.
+
 ## Decision
 
 - Ship **g128 / settle-chunk 4 / maskor**.
+- Current best remains **clang PGO g128**: 2.6588 s primary, 1.0639x vs GSIM
+  (6.0% less wall), 5-round intervals disjoint. BOLT g128 is 1.0218x and
+  also disjoint; plain g128 is 0.8105x.
 - `release/build.sh` now defaults `GROUP_FILE` to
   `out/eir/npc.groups.g128.json` and codegen to `--cap 128`.
 - The g192 group file stays for P14 reproduction but is not the default.
-- P14 results and the P14 gate were left untouched.
+- P14 g192 results and gate were left untouched.
 - No change to `gen/eir/*` defaults, `--autotune` calibration, or the
   codegen source: this is a parameter/default-only change, not a new pass.
 
@@ -187,8 +224,10 @@ checked on every measured run rather than assumed.
 - `out/p14b/pair2-maskor/pair.json` (clean prefix screen)
 - `out/p14b/pair-full/pair.json` (plain full A/B)
 - `out/p14b/pair-pgo/pair.json`, `out/p14b/pair-pgo-c2/pair.json` (PGO)
+- `out/p14b/gate/bolt-g128/npc` (BOLT binary, sha256 `28cf69b9...f3411`)
+- `out/p14b/gate/{primary,variant,coremark5}/gate.json`
 - `bench/p14b_build.py`, `bench/p14b_pair.py`, `bench/p14b_screen.py`,
-  `bench/p14b_pgo.py`
+  `bench/p14b_pgo.py`, `bench/p14b_gate.py`
 - `model.cpp` g128/4: 5,762,548 B, sha256 `65183ac3...27c847e`
 
 ## Reproduce
@@ -216,6 +255,26 @@ python3 bench/p14b_pair.py \
   --base /home/abc/gsim-sv-proto-p14/out/pgo-casefold/npc \
   --candidates out/p14b/pgo-candidates.json --activation maskor \
   --rounds 5 --full --out out/p14b/pair-pgo
+
+# BOLT g128: relocatable rebuild + fresh profile of THIS binary, then delete it
+B=out/p14b/gate/bolt-g128
+IMG=/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin
+clang++ -O3 -std=c++17 -flto -Wl,--emit-relocs \
+  -I out/p14b/sweep/models/g128-c4-maskor/model \
+  out/p14b/sweep/models/g128-c4-maskor/model/model.cpp bench/npc_main.cpp \
+  -o $B/npc.emitrelocs
+sudo perf record -e cycles:u -F 50000 -o $B/perf.data -- bash -c \
+  'for _ in $(seq 1 15); do taskset -c 23 "$1" "$2" >/dev/null 2>&1 || true; done' \
+  _ $B/npc.emitrelocs "$IMG"
+perf2bolt $B/npc.emitrelocs -p $B/perf.data -o $B/bolt.fdata -ba --strict=0
+llvm-bolt $B/npc.emitrelocs -data $B/bolt.fdata -reorder-blocks=ext-tsp \
+  -reorder-functions=hfsort -split-functions -split-all-cold -o $B/npc
+rm -f $B/perf.data $B/bolt.fdata $B/npc.emitrelocs
+
+# final gate (primary; variant/CoreMark use --names gsim,pgo,bolt --rounds 3)
+python3 bench/p14b_gate.py --rounds 5 --image "$IMG" \
+  --golden 0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e \
+  --cycles 1510403 --out out/p14b/gate/primary
 ```
 
 ## Memory

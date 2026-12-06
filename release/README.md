@@ -126,8 +126,8 @@ See `release/benchmark.md`. Headline (primary image, 1,510,403 cycles):
 
 | build | wall s | vs Verilator GCC | vs Verilator clang | vs GSIM |
 |---|---:|---:|---:|---:|
-| release plain LTO (clang) | 3.5140 | 3.657x | 2.854x | 0.817x |
-| release PGO (clang + v3) | 2.7003 | 4.759x | 3.714x | 1.064x |
+| release plain LTO (clang) | 3.4900 | 3.682x | 2.874x | 0.810x |
+| release PGO (clang + v3) | 2.6588 | 4.834x | 3.772x | 1.064x |
 
 The Verilator clang baseline is a fair-compiler rebuild of the Verilator
 generated C++ model with `clang++ -O3`; see `release/verilator_clang.sh`.

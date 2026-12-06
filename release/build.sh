@@ -3,8 +3,9 @@
 #
 # Default model: P14 casefold EIR/groups (g128, maskor, lazy-pre,
 # commit-changed).  Default compiler: clang++ -O3 -flto (portable).
-# Fastest measured: --pgo --march=x86-64-v3 (2.700 s primary microbench);
-# BOLT tie with GSIM: --bolt (2.875 s).  See RELEASE.md and P14B-REPORT.md.
+# Fastest measured: --pgo --march=x86-64-v3 (2.659 s primary microbench,
+# 1.064x vs GSIM in the P14b g128 gate); BOLT 2.768 s (1.022x).
+# See RELEASE.md and P14B-REPORT.md.
 # Portable PGO backup: clang PGO (no -LTO, generic ISA), or GCC PGO.
 #
 # Multi-threading is opt-in with --threads N (N > 1).  T=1 keeps the exact

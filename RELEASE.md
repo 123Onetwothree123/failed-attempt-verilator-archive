@@ -1,13 +1,15 @@
 # RELEASE: GSIM-style NPC model (single-thread default, MT opt-in)
 
 Status: P14b kept the P14 casefold model source and re-scanned codegen on it.
-The release default is now **g128 / settle-chunk 4 / maskor**; P14's g192 is
+The release default is **g128 / settle-chunk 4 / maskor**; P14's g192 is
 2.2% slower on the full image (plain and PGO). The portable default build is
-`clang++ -O3 -flto` on the casefold EIR; the fastest measured configuration
-is clang PGO + x86-64-v3 (2.700 s primary, vs 2.780 s for PGO g192). No
-upstream Verilator change and no PR. The default binary, model source and
-performance claim are single-threaded; `release/build.sh --threads N` is an
-extra, opt-in build.
+`clang++ -O3 -flto` on the casefold EIR. The fastest measured configuration
+is clang PGO + x86-64-v3: in the final interleaved g128 gate it ran 2.6588 s
+against GSIM 2.8286 s (**1.0639x, 6.0% less wall**, disjoint 5-round
+intervals). BOLT g128 ran 2.7682 s (**1.0218x**, also disjoint); plain g128
+ran 3.4900 s (0.8105x). No upstream Verilator change and no PR. The default
+binary, model source and performance claim are single-threaded;
+`release/build.sh --threads N` is an extra, opt-in build.
 
 ## P14b update (current default)
 
@@ -33,7 +35,37 @@ P14b build metrics (clang 23.1.5):
 | build | flags | `.text` B | binary B | sha256 |
 |---|---|---:|---:|---|
 | plain g128/4/maskor | `-O3 -flto -std=c++17` | 950,743 | 1,018,488 | `96a32146...` |
+| BOLT g128/4/maskor | plain LTO + `-Wl,--emit-relocs` + fresh BOLT | 557,050 hot + 415,402 cold + 950,743 old | 6,316,880 | `28cf69b9...` |
 | PGO g128/4/maskor | `-O3 -std=c++17 -march=x86-64-v3` + 200k profile | 1,103,081 | 1,190,112 | `8cbd3a09...` |
+
+### Final gate: g128 vs GSIM
+
+Primary image: 5 interleaved rounds; variant and CoreMark: 3 interleaved
+rounds. One `bench.lock` per image, core 23, `memguard.sh 6`, every run
+`wall/user < 1.15`. Ratios are `GSIM / config`, so larger is faster for the
+config. Every cell matched UART, halt PC/code and cycle count (the harness
+extracts GSIM's UART too).
+
+| image | build | wall s | min/max | vs GSIM |
+|---|---|---:|---|---:|
+| primary | GSIM | 2.8286 | 2.7980/2.8617 | 1.000x |
+| primary | plain g128 | 3.4900 | 3.4479/3.5004 | 0.8105x |
+| primary | BOLT g128 | **2.7682** | 2.7550/2.7723 | **1.0218x** |
+| primary | PGO g128 | **2.6588** | 2.6293/2.6867 | **1.0639x** |
+| variant 4x | GSIM | 3.1733 | 3.1705/3.1845 | 1.000x |
+| variant 4x | BOLT g128 | 3.1748 | 3.1725/3.1821 | 0.9995x |
+| variant 4x | PGO g128 | **3.0538** | 3.0250/3.0613 | **1.0391x** |
+| CoreMark 5 | GSIM | 10.6945 | 10.6707/10.7712 | 1.000x |
+| CoreMark 5 | BOLT g128 | **10.5145** | 10.5128/10.5472 | **1.0171x** |
+| CoreMark 5 | PGO g128 | **10.0053** | 9.9745/10.0577 | **1.0689x** |
+
+Primary: PGO 2.6293-2.6867 vs GSIM 2.7980-2.8617, BOLT 2.7550-2.7723 vs
+GSIM: both intervals are disjoint from GSIM. PGO is 6.0% less wall than GSIM
+(1.0639x throughput) and BOLT 2.1% less (1.0218x). Variant: PGO is disjoint
+(1.0391x); BOLT is a statistical tie (0.9995x, intervals overlap). CoreMark:
+both are disjoint, PGO 1.0689x and BOLT 1.0171x. The BOLT profile was
+resampled on this g128 binary (15 runs, 50 kHz, 2.80 M samples) and deleted
+after the gate; the g192 BOLT profile was not reused.
 
 ## Model source (P14b)
 
@@ -60,17 +92,17 @@ longer the build default.
 ## Configurations
 
 - **plain + casefold** (portable default build): `clang++ -O3 -flto
-  -std=c++17`; no profile, no `-march`. 3.5140 s primary (P14b g128). The
-  4.175 s / 13.959 s variant/CoreMark cells were not remeasured after the
-  cap change.
+  -std=c++17`; no profile, no `-march`. 3.4900 s primary (P14b g128 gate).
+  Plain variant/CoreMark were not retimed after the cap change.
 - **clang PGO + casefold** (current best): `clang++ -O3 -std=c++17
   -march=x86-64-v3` plus a 200k clang profile trained on the primary
-  microbench image. 2.7003 s primary (P14b g128, 5-round median); the
-  variant/CoreMark PGO cells are the P14 g192 cross-image numbers and were
-  not retimed. Host-specific ISA and workload-specific profile.
-- **plain + casefold + BOLT** (tie with GSIM): the plain LTO binary with
-  `-Wl,--emit-relocs`, a fresh 15-run / 50 kHz profile of the new binary, and
-  BOLT `ext-tsp + hfsort + split-all-cold`. 2.875 s / 3.263 s / 10.860 s.
+  microbench image. 2.6588 s / 3.0538 s / 10.0053 s in the g128 gate
+  (primary measured, variant/CoreMark cross-image). Host-specific ISA and
+  workload-specific profile.
+- **plain + casefold + BOLT**: the plain LTO binary with
+  `-Wl,--emit-relocs`, a fresh 15-run / 50 kHz profile of the *g128* binary,
+  and BOLT `ext-tsp + hfsort + split-all-cold`. 2.7682 s / 3.1748 s /
+  10.5145 s. The profile was deleted after the gate.
 - **GCC PGO backup** (not remeasured with P14): `g++ -O3 -std=c++17` plus a
   200k GCC profile, no `-march`.
 
@@ -80,10 +112,8 @@ primary new binary and also used cross-image.
 
 ## Final gate (P14, historical)
 
-The table below is the P14 casefold gate on g192, kept for history. P14b
-re-ran the primary-image A/B only (table above) and rechecked variant and
-CoreMark correctness with the g128 PGO binary; those two images were not
-retimed.
+The table below is the P14 casefold gate on g192, kept for history. The
+current g128 gate is above; P14b retimed all three images for that gate.
 
 P14 protocol: primary image 5 interleaved rounds under one `bench.lock`,
 core 23, `memguard.sh 6`, every run `wall/user < 1.15`. Variant/CoreMark: 3

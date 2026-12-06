@@ -21,6 +21,30 @@ but fell to 1.0035x after PGO retraining; `chunk 2` PGO was 1.0134x.
 Branch activation and caps >= 224 were slower and were not promoted. Full
 detail is in `P14B-REPORT.md`.
 
+### Final gate vs GSIM (g128)
+
+Primary: 5 interleaved rounds; variant/CoreMark: 3 rounds. Same lock/core/
+memguard discipline, `wall/user < 1.15`. Ratios are `GSIM / config`.
+
+| image | build | wall s | min/max | vs GSIM |
+|---|---|---:|---|---:|
+| primary | GSIM | 2.8286 | 2.7980/2.8617 | 1.000x |
+| primary | plain g128 | 3.4900 | 3.4479/3.5004 | 0.8105x |
+| primary | BOLT g128 | 2.7682 | 2.7550/2.7723 | 1.0218x |
+| primary | PGO g128 | **2.6588** | 2.6293/2.6867 | **1.0639x** |
+| variant 4x | GSIM | 3.1733 | 3.1705/3.1845 | 1.000x |
+| variant 4x | BOLT g128 | 3.1748 | 3.1725/3.1821 | 0.9995x |
+| variant 4x | PGO g128 | **3.0538** | 3.0250/3.0613 | **1.0391x** |
+| CoreMark 5 | GSIM | 10.6945 | 10.6707/10.7712 | 1.000x |
+| CoreMark 5 | BOLT g128 | **10.5145** | 10.5128/10.5472 | **1.0171x** |
+| CoreMark 5 | PGO g128 | **10.0053** | 9.9745/10.0577 | **1.0689x** |
+
+Primary PGO and BOLT intervals are both disjoint from GSIM. PGO is 6.0%
+less wall (1.0639x). On the variant BOLT ties GSIM (overlapping intervals)
+while PGO is disjoint at 1.0391x; on CoreMark both are disjoint. The BOLT
+profile was resampled on the g128 binary (15 runs, 50 kHz, 2.80 M samples)
+and deleted after the gate.
+
 ## P14 (historical): casefold gate on g192
 
 P14 made `casefold` the default model source and re-ran the release gate on
