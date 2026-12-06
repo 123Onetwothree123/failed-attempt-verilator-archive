@@ -1,4 +1,27 @@
-# Release benchmark tables (P14 casefold)
+# Release benchmark tables (P14 casefold; P14b g128 default)
+
+## P14b: group-cap rescan on the casefold model
+
+P14b re-scanned group cap / settle-chunk / activation after the casefold
+model shrank from F=126,536 to 79,531. The selected point is
+**g128 / chunk 4 / maskor** (761 groups, 25,034 cut edges, `.text` 950,743
+plain). Measurements are primary-image, interleaved under one `bench.lock`,
+core 23, `memguard.sh 6`, `wall/user < 1.12`; every run bit-identical.
+
+| build | rounds | base wall s | candidate wall s | speedup |
+|---|---:|---:|---:|---:|
+| plain LTO, full image | 5 | 3.5957 | 3.5140 | 1.0233 |
+| clang PGO + v3, full image | 5 | 2.7541 | 2.7003 | 1.0222 |
+| 200k prefix, clean paired | 4 | 0.5418 | 0.5274 | 1.0275 |
+
+The PGO baseline in the A/B is the P14 g192 binary (same-session median
+2.7541 s; P14's release-table median was 2.7797 s). The same-binary control
+measured 1.0014x. `chunk 8` won the prefix/plain screen (1.0252 full plain)
+but fell to 1.0035x after PGO retraining; `chunk 2` PGO was 1.0134x.
+Branch activation and caps >= 224 were slower and were not promoted. Full
+detail is in `P14B-REPORT.md`.
+
+## P14 (historical): casefold gate on g192
 
 P14 made `casefold` the default model source and re-ran the release gate on
 the new EIR/groups. `model.cpp` is 5,574,220 B,

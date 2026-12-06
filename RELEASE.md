@@ -1,38 +1,73 @@
 # RELEASE: GSIM-style NPC model (single-thread default, MT opt-in)
 
-Status: P14 casefold normalization is the default model source. The portable
-default build is `clang++ -O3 -flto` on the new EIR; the fastest measured
-configuration is clang PGO + x86-64-v3. No upstream Verilator change and no
-PR. The default binary, model source and performance claim are single-threaded;
-`release/build.sh --threads N` is an extra, opt-in build.
+Status: P14b kept the P14 casefold model source and re-scanned codegen on it.
+The release default is now **g128 / settle-chunk 4 / maskor**; P14's g192 is
+2.2% slower on the full image (plain and PGO). The portable default build is
+`clang++ -O3 -flto` on the casefold EIR; the fastest measured configuration
+is clang PGO + x86-64-v3 (2.700 s primary, vs 2.780 s for PGO g192). No
+upstream Verilator change and no PR. The default binary, model source and
+performance claim are single-threaded; `release/build.sh --threads N` is an
+extra, opt-in build.
 
-## Model source (P14)
+## P14b update (current default)
+
+P14 merged as `e3f6540` with the casefold model (`F=79,531`, `M=9,208`) but
+kept the codegen constants tuned on the old 126,536-op model. P14b re-ran the
+group-cap / settle-chunk / activation scan on the casefold shape and selected
+**g128 / chunk 4 / maskor**:
+
+| comparison | rounds | speedup vs g192 default | bit-identical |
+|---|---:|---:|---|
+| 200k prefix, clean paired | 4 | 1.0275 (min 1.0194) | yes |
+| full NPC, plain LTO | 5 | 1.0233 (min 1.0204) | yes |
+| full NPC, clang PGO retrained | 5 | 1.0222 (min 1.0121) | yes |
+
+The PGO control (same g192 binary on both sides) measured 1.0014x, and
+`chunk 8` lost its plain-LTO advantage after retraining (1.0035x), so chunk 4
+is the shipped point. See `P14B-REPORT.md` for the full 36-point screen,
+negative results (branch activation, caps >= 224), and the three-image
+correctness check.
+
+P14b build metrics (clang 23.1.5):
+
+| build | flags | `.text` B | binary B | sha256 |
+|---|---|---:|---:|---|
+| plain g128/4/maskor | `-O3 -flto -std=c++17` | 950,743 | 1,018,488 | `96a32146...` |
+| PGO g128/4/maskor | `-O3 -std=c++17 -march=x86-64-v3` + 200k profile | 1,103,081 | 1,190,112 | `8cbd3a09...` |
+
+## Model source (P14b)
 
 `release/build.sh` regenerates the model from
-`out/eir/npc.eir.json` + `out/eir/npc.groups.g192.json` with
-`--dirty-regs --activation=maskor --lazy-pre --commit-changed`. The P14
-`casefold` pass is applied to the frozen Stage 1 N1 IR before the EIR is
-built; the frozen IR is `out/stage1/npc-n1-casefold.ir.json`.
+`out/eir/npc.eir.json` + `out/eir/npc.groups.g128.json` with
+`--dirty-regs --activation=maskor --lazy-pre --commit-changed
+--settle-chunk 4`. The P14 `casefold` pass is applied to the frozen Stage 1
+N1 IR before the EIR is built; the frozen IR is
+`out/stage1/npc-n1-casefold.ir.json`.
 
 ```
-model.cpp 5,574,220 B
-sha256 09339be580e469d97b86c40965089d2c91b8097af7020272b097df6b1bb9337c
+model.cpp 5,762,548 B
+sha256 65183ac370c989c51322695a526a4664fb49a1da42d87b35b45448e6a27c847e
 EIR F=79,531 M=9,208 (M_comb 6,485, M_state 2,717)
-groups 525 (cap 35 nodes / 192 ops, 22,972 cut edges)
+groups 761 (cap 35 nodes / 128 ops, 25,034 cut edges)
 v1 74,809 ops / 19,082 vars (from 98,475 / 23,013)
 ```
 
-The previous frozen model was `da14bec0...` (8,978,182 B, 795 groups). The
-casefold freeze is a deliberate model-source change, not a build-flag change.
+The previous frozen model was P14 g192: 525 groups, 22,972 cut edges,
+`model.cpp` 5,574,220 B, `.text` 906,337 B. The g192 file stays in the tree
+as `out/eir/npc.groups.g192.json` for historical reproduction; it is no
+longer the build default.
 
 ## Configurations
 
 - **plain + casefold** (portable default build): `clang++ -O3 -flto
-  -std=c++17`; no profile, no `-march`. 3.661 s / 4.175 s / 13.959 s.
+  -std=c++17`; no profile, no `-march`. 3.5140 s primary (P14b g128). The
+  4.175 s / 13.959 s variant/CoreMark cells were not remeasured after the
+  cap change.
 - **clang PGO + casefold** (current best): `clang++ -O3 -std=c++17
   -march=x86-64-v3` plus a 200k clang profile trained on the primary
-  microbench image. 2.780 s / 3.157 s / 10.480 s. Host-specific ISA and
-  workload-specific profile.
+  microbench image. 2.7003 s primary (P14b g128, 5-round median); the
+  variant/CoreMark PGO cells are the P14 g192 cross-image numbers and were
+  not retimed. Host-specific ISA and workload-specific profile.
 - **plain + casefold + BOLT** (tie with GSIM): the plain LTO binary with
   `-Wl,--emit-relocs`, a fresh 15-run / 50 kHz profile of the new binary, and
   BOLT `ext-tsp + hfsort + split-all-cold`. 2.875 s / 3.263 s / 10.860 s.
@@ -43,13 +78,18 @@ The PGO numbers on the variant and CoreMark images are **cross-image**: the
 profile is always the primary microbench 200k profile. BOLT is trained on the
 primary new binary and also used cross-image.
 
-## Final gate
+## Final gate (P14, historical)
 
-Primary image: 5 interleaved rounds under one `bench.lock`, core 23,
-`memguard.sh 6`, every run `wall/user < 1.15`. Variant/CoreMark: 3 interleaved
-rounds. Median (min/max) wall seconds; ratios are `reference / config`, so
-larger is faster for the config. All cells passed UART, halt PC/code and
-cycle checks.
+The table below is the P14 casefold gate on g192, kept for history. P14b
+re-ran the primary-image A/B only (table above) and rechecked variant and
+CoreMark correctness with the g128 PGO binary; those two images were not
+retimed.
+
+P14 protocol: primary image 5 interleaved rounds under one `bench.lock`,
+core 23, `memguard.sh 6`, every run `wall/user < 1.15`. Variant/CoreMark: 3
+interleaved rounds. Median (min/max) wall seconds; ratios are
+`reference / config`, so larger is faster for the config. All cells passed
+UART, halt PC/code and cycle checks.
 
 | image | build | wall s | min/max | vs V-GCC | vs V-clang | vs GSIM |
 |---|---|---:|---|---:|---:|---:|
@@ -177,8 +217,11 @@ the same build reaches 2.85x at T=4 and 3.07x at T=8 with bit-identical output
 
 - `RELEASE.md` (this file), `release/benchmark.md`
 - `release/build.sh`, `release/run.sh`, `release/verilator_clang.sh`
-- `P14-REPORT.md`, `STATUS.md`
+- `P14-REPORT.md`, `P14B-REPORT.md`, `STATUS.md`
 - `bench/results/p14/gate-{primary,variant,coremark5}/gate.json`
 - `bench/results/p14/final*-*/ab.json`, `census-*.json`, `metrics-*.json`
+- `bench/p14b_build.py`, `bench/p14b_pair.py`, `bench/p14b_screen.py`,
+  `bench/p14b_pgo.py`
 - `out/stage1/npc-n1-casefold.ir.json`, `out/eir/npc.eir.json`,
-  `out/eir/npc.groups.g192.json`
+  `out/eir/npc.groups.g128.json` (default), `out/eir/npc.groups.g192.json`
+  (P14 historical)

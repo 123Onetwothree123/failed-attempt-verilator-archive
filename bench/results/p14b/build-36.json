@@ -1,0 +1,869 @@
+{
+ "eir": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/model.eir.json",
+ "points": [
+  {
+   "cap_ops": 96,
+   "chunk": 2,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c2-maskor/model",
+   "codegen": {
+    "wall_s": 0.503,
+    "user_s": 0.48,
+    "maxrss_kb": 110788,
+    "min_avail_gb": 17.48
+   },
+   "compile": {
+    "wall_s": 19.023,
+    "user_s": 18.877,
+    "maxrss_kb": 412796,
+    "min_avail_gb": 15.18
+   },
+   "text": 994407,
+   "F": 79531,
+   "M": 9208,
+   "groups": 1008,
+   "cut_edges": 25581,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c2-maskor/npc"
+  },
+  {
+   "cap_ops": 96,
+   "chunk": 2,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c2-branch/model",
+   "codegen": {
+    "wall_s": 0.555,
+    "user_s": 0.479,
+    "maxrss_kb": 108696,
+    "min_avail_gb": 15.14
+   },
+   "compile": {
+    "wall_s": 19.121,
+    "user_s": 18.939,
+    "maxrss_kb": 365504,
+    "min_avail_gb": 13.91
+   },
+   "text": 950983,
+   "F": 79531,
+   "M": 9208,
+   "groups": 1008,
+   "cut_edges": 25581,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c2-branch/npc"
+  },
+  {
+   "cap_ops": 96,
+   "chunk": 4,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c4-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.488,
+    "maxrss_kb": 110740,
+    "min_avail_gb": 14.54
+   },
+   "compile": {
+    "wall_s": 17.004,
+    "user_s": 16.861,
+    "maxrss_kb": 413080,
+    "min_avail_gb": 14.27
+   },
+   "text": 966567,
+   "F": 79531,
+   "M": 9208,
+   "groups": 1008,
+   "cut_edges": 25581,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c4-maskor/npc"
+  },
+  {
+   "cap_ops": 96,
+   "chunk": 4,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c4-branch/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.502,
+    "maxrss_kb": 108728,
+    "min_avail_gb": 14.62
+   },
+   "compile": {
+    "wall_s": 16.753,
+    "user_s": 16.624,
+    "maxrss_kb": 365536,
+    "min_avail_gb": 14.46
+   },
+   "text": 904455,
+   "F": 79531,
+   "M": 9208,
+   "groups": 1008,
+   "cut_edges": 25581,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c4-branch/npc"
+  },
+  {
+   "cap_ops": 96,
+   "chunk": 8,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c8-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.509,
+    "maxrss_kb": 110924,
+    "min_avail_gb": 14.68
+   },
+   "compile": {
+    "wall_s": 19.068,
+    "user_s": 18.934,
+    "maxrss_kb": 410636,
+    "min_avail_gb": 14.39
+   },
+   "text": 966855,
+   "F": 79531,
+   "M": 9208,
+   "groups": 1008,
+   "cut_edges": 25581,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c8-maskor/npc"
+  },
+  {
+   "cap_ops": 96,
+   "chunk": 8,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c8-branch/model",
+   "codegen": {
+    "wall_s": 0.553,
+    "user_s": 0.483,
+    "maxrss_kb": 108676,
+    "min_avail_gb": 14.61
+   },
+   "compile": {
+    "wall_s": 17.859,
+    "user_s": 17.68,
+    "maxrss_kb": 362024,
+    "min_avail_gb": 14.32
+   },
+   "text": 904855,
+   "F": 79531,
+   "M": 9208,
+   "groups": 1008,
+   "cut_edges": 25581,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g96-c8-branch/npc"
+  },
+  {
+   "cap_ops": 128,
+   "chunk": 2,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c2-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.498,
+    "maxrss_kb": 110052,
+    "min_avail_gb": 14.53
+   },
+   "compile": {
+    "wall_s": 16.552,
+    "user_s": 16.434,
+    "maxrss_kb": 404696,
+    "min_avail_gb": 14.25
+   },
+   "text": 954503,
+   "F": 79531,
+   "M": 9208,
+   "groups": 761,
+   "cut_edges": 25034,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c2-maskor/npc"
+  },
+  {
+   "cap_ops": 128,
+   "chunk": 2,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c2-branch/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.511,
+    "maxrss_kb": 108264,
+    "min_avail_gb": 14.61
+   },
+   "compile": {
+    "wall_s": 16.048,
+    "user_s": 15.903,
+    "maxrss_kb": 361624,
+    "min_avail_gb": 14.37
+   },
+   "text": 895575,
+   "F": 79531,
+   "M": 9208,
+   "groups": 761,
+   "cut_edges": 25034,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c2-branch/npc"
+  },
+  {
+   "cap_ops": 128,
+   "chunk": 4,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c4-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.503,
+    "maxrss_kb": 110096,
+    "min_avail_gb": 14.57
+   },
+   "compile": {
+    "wall_s": 17.004,
+    "user_s": 16.875,
+    "maxrss_kb": 403400,
+    "min_avail_gb": 14.29
+   },
+   "text": 950743,
+   "F": 79531,
+   "M": 9208,
+   "groups": 761,
+   "cut_edges": 25034,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c4-maskor/npc"
+  },
+  {
+   "cap_ops": 128,
+   "chunk": 4,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c4-branch/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.486,
+    "maxrss_kb": 108332,
+    "min_avail_gb": 14.55
+   },
+   "compile": {
+    "wall_s": 16.804,
+    "user_s": 16.669,
+    "maxrss_kb": 362780,
+    "min_avail_gb": 14.32
+   },
+   "text": 897079,
+   "F": 79531,
+   "M": 9208,
+   "groups": 761,
+   "cut_edges": 25034,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c4-branch/npc"
+  },
+  {
+   "cap_ops": 128,
+   "chunk": 8,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c8-maskor/model",
+   "codegen": {
+    "wall_s": 0.553,
+    "user_s": 0.505,
+    "maxrss_kb": 110236,
+    "min_avail_gb": 14.52
+   },
+   "compile": {
+    "wall_s": 19.67,
+    "user_s": 19.546,
+    "maxrss_kb": 401412,
+    "min_avail_gb": 14.26
+   },
+   "text": 952407,
+   "F": 79531,
+   "M": 9208,
+   "groups": 761,
+   "cut_edges": 25034,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c8-maskor/npc"
+  },
+  {
+   "cap_ops": 128,
+   "chunk": 8,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c8-branch/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.495,
+    "maxrss_kb": 107916,
+    "min_avail_gb": 14.52
+   },
+   "compile": {
+    "wall_s": 19.069,
+    "user_s": 18.919,
+    "maxrss_kb": 361420,
+    "min_avail_gb": 14.28
+   },
+   "text": 895847,
+   "F": 79531,
+   "M": 9208,
+   "groups": 761,
+   "cut_edges": 25034,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g128-c8-branch/npc"
+  },
+  {
+   "cap_ops": 160,
+   "chunk": 2,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c2-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.503,
+    "maxrss_kb": 109524,
+    "min_avail_gb": 14.47
+   },
+   "compile": {
+    "wall_s": 15.999,
+    "user_s": 15.852,
+    "maxrss_kb": 375424,
+    "min_avail_gb": 14.27
+   },
+   "text": 922471,
+   "F": 79531,
+   "M": 9208,
+   "groups": 631,
+   "cut_edges": 23618,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c2-maskor/npc"
+  },
+  {
+   "cap_ops": 160,
+   "chunk": 2,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c2-branch/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.513,
+    "maxrss_kb": 107688,
+    "min_avail_gb": 14.53
+   },
+   "compile": {
+    "wall_s": 15.649,
+    "user_s": 15.492,
+    "maxrss_kb": 358244,
+    "min_avail_gb": 14.3
+   },
+   "text": 874535,
+   "F": 79531,
+   "M": 9208,
+   "groups": 631,
+   "cut_edges": 23618,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c2-branch/npc"
+  },
+  {
+   "cap_ops": 160,
+   "chunk": 4,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c4-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.515,
+    "maxrss_kb": 109520,
+    "min_avail_gb": 14.47
+   },
+   "compile": {
+    "wall_s": 16.956,
+    "user_s": 16.827,
+    "maxrss_kb": 372988,
+    "min_avail_gb": 14.26
+   },
+   "text": 919719,
+   "F": 79531,
+   "M": 9208,
+   "groups": 631,
+   "cut_edges": 23618,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c4-maskor/npc"
+  },
+  {
+   "cap_ops": 160,
+   "chunk": 4,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c4-branch/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.506,
+    "maxrss_kb": 107708,
+    "min_avail_gb": 14.47
+   },
+   "compile": {
+    "wall_s": 16.854,
+    "user_s": 16.742,
+    "maxrss_kb": 356656,
+    "min_avail_gb": 14.28
+   },
+   "text": 876343,
+   "F": 79531,
+   "M": 9208,
+   "groups": 631,
+   "cut_edges": 23618,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c4-branch/npc"
+  },
+  {
+   "cap_ops": 160,
+   "chunk": 8,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c8-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.511,
+    "maxrss_kb": 109468,
+    "min_avail_gb": 14.49
+   },
+   "compile": {
+    "wall_s": 19.97,
+    "user_s": 19.842,
+    "maxrss_kb": 370228,
+    "min_avail_gb": 14.33
+   },
+   "text": 923047,
+   "F": 79531,
+   "M": 9208,
+   "groups": 631,
+   "cut_edges": 23618,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c8-maskor/npc"
+  },
+  {
+   "cap_ops": 160,
+   "chunk": 8,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c8-branch/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.522,
+    "maxrss_kb": 107756,
+    "min_avail_gb": 14.5
+   },
+   "compile": {
+    "wall_s": 18.616,
+    "user_s": 18.495,
+    "maxrss_kb": 356228,
+    "min_avail_gb": 14.24
+   },
+   "text": 877399,
+   "F": 79531,
+   "M": 9208,
+   "groups": 631,
+   "cut_edges": 23618,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g160-c8-branch/npc"
+  },
+  {
+   "cap_ops": 192,
+   "chunk": 2,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c2-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.488,
+    "maxrss_kb": 109136,
+    "min_avail_gb": 14.5
+   },
+   "compile": {
+    "wall_s": 15.997,
+    "user_s": 15.806,
+    "maxrss_kb": 371524,
+    "min_avail_gb": 14.24
+   },
+   "text": 903617,
+   "F": 79531,
+   "M": 9208,
+   "groups": 525,
+   "cut_edges": 22972,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c2-maskor/npc"
+  },
+  {
+   "cap_ops": 192,
+   "chunk": 2,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c2-branch/model",
+   "codegen": {
+    "wall_s": 0.553,
+    "user_s": 0.502,
+    "maxrss_kb": 107372,
+    "min_avail_gb": 14.47
+   },
+   "compile": {
+    "wall_s": 15.394,
+    "user_s": 15.273,
+    "maxrss_kb": 355932,
+    "min_avail_gb": 14.25
+   },
+   "text": 863073,
+   "F": 79531,
+   "M": 9208,
+   "groups": 525,
+   "cut_edges": 22972,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c2-branch/npc"
+  },
+  {
+   "cap_ops": 192,
+   "chunk": 4,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c4-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.517,
+    "maxrss_kb": 109056,
+    "min_avail_gb": 14.48
+   },
+   "compile": {
+    "wall_s": 17.204,
+    "user_s": 17.055,
+    "maxrss_kb": 368820,
+    "min_avail_gb": 14.3
+   },
+   "text": 906337,
+   "F": 79531,
+   "M": 9208,
+   "groups": 525,
+   "cut_edges": 22972,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c4-maskor/npc"
+  },
+  {
+   "cap_ops": 192,
+   "chunk": 4,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c4-branch/model",
+   "codegen": {
+    "wall_s": 0.553,
+    "user_s": 0.505,
+    "maxrss_kb": 107380,
+    "min_avail_gb": 14.68
+   },
+   "compile": {
+    "wall_s": 16.852,
+    "user_s": 16.698,
+    "maxrss_kb": 352612,
+    "min_avail_gb": 14.46
+   },
+   "text": 863953,
+   "F": 79531,
+   "M": 9208,
+   "groups": 525,
+   "cut_edges": 22972,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c4-branch/npc"
+  },
+  {
+   "cap_ops": 192,
+   "chunk": 8,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c8-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.51,
+    "maxrss_kb": 109032,
+    "min_avail_gb": 14.64
+   },
+   "compile": {
+    "wall_s": 20.073,
+    "user_s": 19.938,
+    "maxrss_kb": 364516,
+    "min_avail_gb": 14.41
+   },
+   "text": 913585,
+   "F": 79531,
+   "M": 9208,
+   "groups": 525,
+   "cut_edges": 22972,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c8-maskor/npc"
+  },
+  {
+   "cap_ops": 192,
+   "chunk": 8,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c8-branch/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.515,
+    "maxrss_kb": 107352,
+    "min_avail_gb": 14.64
+   },
+   "compile": {
+    "wall_s": 19.672,
+    "user_s": 19.53,
+    "maxrss_kb": 352548,
+    "min_avail_gb": 14.38
+   },
+   "text": 864033,
+   "F": 79531,
+   "M": 9208,
+   "groups": 525,
+   "cut_edges": 22972,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g192-c8-branch/npc"
+  },
+  {
+   "cap_ops": 224,
+   "chunk": 2,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c2-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.498,
+    "maxrss_kb": 108620,
+    "min_avail_gb": 14.42
+   },
+   "compile": {
+    "wall_s": 15.644,
+    "user_s": 15.522,
+    "maxrss_kb": 369840,
+    "min_avail_gb": 13.12
+   },
+   "text": 900303,
+   "F": 79531,
+   "M": 9208,
+   "groups": 462,
+   "cut_edges": 22319,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c2-maskor/npc"
+  },
+  {
+   "cap_ops": 224,
+   "chunk": 2,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c2-branch/model",
+   "codegen": {
+    "wall_s": 0.553,
+    "user_s": 0.522,
+    "maxrss_kb": 107216,
+    "min_avail_gb": 12.7
+   },
+   "compile": {
+    "wall_s": 15.291,
+    "user_s": 15.129,
+    "maxrss_kb": 354620,
+    "min_avail_gb": 12.47
+   },
+   "text": 859903,
+   "F": 79531,
+   "M": 9208,
+   "groups": 462,
+   "cut_edges": 22319,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c2-branch/npc"
+  },
+  {
+   "cap_ops": 224,
+   "chunk": 4,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c4-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.5,
+    "maxrss_kb": 108580,
+    "min_avail_gb": 12.67
+   },
+   "compile": {
+    "wall_s": 17.002,
+    "user_s": 16.857,
+    "maxrss_kb": 369564,
+    "min_avail_gb": 12.4
+   },
+   "text": 901183,
+   "F": 79531,
+   "M": 9208,
+   "groups": 462,
+   "cut_edges": 22319,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c4-maskor/npc"
+  },
+  {
+   "cap_ops": 224,
+   "chunk": 4,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c4-branch/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.49,
+    "maxrss_kb": 107176,
+    "min_avail_gb": 12.68
+   },
+   "compile": {
+    "wall_s": 16.654,
+    "user_s": 16.511,
+    "maxrss_kb": 350880,
+    "min_avail_gb": 12.49
+   },
+   "text": 861071,
+   "F": 79531,
+   "M": 9208,
+   "groups": 462,
+   "cut_edges": 22319,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c4-branch/npc"
+  },
+  {
+   "cap_ops": 224,
+   "chunk": 8,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c8-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.502,
+    "maxrss_kb": 108556,
+    "min_avail_gb": 14.45
+   },
+   "compile": {
+    "wall_s": 19.971,
+    "user_s": 19.805,
+    "maxrss_kb": 360664,
+    "min_avail_gb": 14.22
+   },
+   "text": 905791,
+   "F": 79531,
+   "M": 9208,
+   "groups": 462,
+   "cut_edges": 22319,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c8-maskor/npc"
+  },
+  {
+   "cap_ops": 224,
+   "chunk": 8,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c8-branch/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.501,
+    "maxrss_kb": 106964,
+    "min_avail_gb": 14.39
+   },
+   "compile": {
+    "wall_s": 19.269,
+    "user_s": 19.109,
+    "maxrss_kb": 351580,
+    "min_avail_gb": 14.16
+   },
+   "text": 860831,
+   "F": 79531,
+   "M": 9208,
+   "groups": 462,
+   "cut_edges": 22319,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g224-c8-branch/npc"
+  },
+  {
+   "cap_ops": 256,
+   "chunk": 2,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c2-maskor/model",
+   "codegen": {
+    "wall_s": 0.554,
+    "user_s": 0.507,
+    "maxrss_kb": 108184,
+    "min_avail_gb": 14.43
+   },
+   "compile": {
+    "wall_s": 16.1,
+    "user_s": 15.951,
+    "maxrss_kb": 367780,
+    "min_avail_gb": 14.23
+   },
+   "text": 892657,
+   "F": 79531,
+   "M": 9208,
+   "groups": 405,
+   "cut_edges": 22257,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c2-maskor/npc"
+  },
+  {
+   "cap_ops": 256,
+   "chunk": 2,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c2-branch/model",
+   "codegen": {
+    "wall_s": 0.553,
+    "user_s": 0.509,
+    "maxrss_kb": 106908,
+    "min_avail_gb": 14.26
+   },
+   "compile": {
+    "wall_s": 14.791,
+    "user_s": 14.652,
+    "maxrss_kb": 351712,
+    "min_avail_gb": 13.09
+   },
+   "text": 860481,
+   "F": 79531,
+   "M": 9208,
+   "groups": 405,
+   "cut_edges": 22257,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c2-branch/npc"
+  },
+  {
+   "cap_ops": 256,
+   "chunk": 4,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c4-maskor/model",
+   "codegen": {
+    "wall_s": 0.553,
+    "user_s": 0.492,
+    "maxrss_kb": 108368,
+    "min_avail_gb": 13.05
+   },
+   "compile": {
+    "wall_s": 16.712,
+    "user_s": 16.567,
+    "maxrss_kb": 363956,
+    "min_avail_gb": 12.81
+   },
+   "text": 896193,
+   "F": 79531,
+   "M": 9208,
+   "groups": 405,
+   "cut_edges": 22257,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c4-maskor/npc"
+  },
+  {
+   "cap_ops": 256,
+   "chunk": 4,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c4-branch/model",
+   "codegen": {
+    "wall_s": 0.553,
+    "user_s": 0.49,
+    "maxrss_kb": 106936,
+    "min_avail_gb": 13.06
+   },
+   "compile": {
+    "wall_s": 16.401,
+    "user_s": 16.233,
+    "maxrss_kb": 347864,
+    "min_avail_gb": 12.84
+   },
+   "text": 858929,
+   "F": 79531,
+   "M": 9208,
+   "groups": 405,
+   "cut_edges": 22257,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c4-branch/npc"
+  },
+  {
+   "cap_ops": 256,
+   "chunk": 8,
+   "activation": "maskor",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c8-maskor/model",
+   "codegen": {
+    "wall_s": 0.553,
+    "user_s": 0.509,
+    "maxrss_kb": 108440,
+    "min_avail_gb": 13.18
+   },
+   "compile": {
+    "wall_s": 21.427,
+    "user_s": 21.26,
+    "maxrss_kb": 360160,
+    "min_avail_gb": 13.08
+   },
+   "text": 901185,
+   "F": 79531,
+   "M": 9208,
+   "groups": 405,
+   "cut_edges": 22257,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c8-maskor/npc"
+  },
+  {
+   "cap_ops": 256,
+   "chunk": 8,
+   "activation": "branch",
+   "model": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c8-branch/model",
+   "codegen": {
+    "wall_s": 0.553,
+    "user_s": 0.504,
+    "maxrss_kb": 106948,
+    "min_avail_gb": 14.43
+   },
+   "compile": {
+    "wall_s": 19.821,
+    "user_s": 19.698,
+    "maxrss_kb": 342452,
+    "min_avail_gb": 14.2
+   },
+   "text": 858305,
+   "F": 79531,
+   "M": 9208,
+   "groups": 405,
+   "cut_edges": 22257,
+   "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/sweep/models/g256-c8-branch/npc"
+  }
+ ]
+}

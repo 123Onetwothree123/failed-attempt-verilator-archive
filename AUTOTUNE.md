@@ -2,9 +2,11 @@
 
 Status: P10.  Branch base `e06d445` (P7 frozen model), merged onto master with
 P8.  This document describes the opt-in `release/build.sh --autotune` path.
-P10 does not change the default build: g192, `maskor`, `lazy-pre`,
-`commit-changed`, with the release plain flags (`clang++ -O3 -std=c++17
--flto` on master after P8).
+P10 did not change the default build; the historical text below uses
+g192/`maskor`/`lazy-pre`/`commit-changed`.  P14b later moved the release
+default to **g128 / settle-chunk 4** on the P14 casefold model (see
+`P14B-REPORT.md`); the tuner's calibration and measurements here remain
+g192 and were not re-fitted.
 
 ## What it does
 

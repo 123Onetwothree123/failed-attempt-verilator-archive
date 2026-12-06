@@ -8,10 +8,11 @@
 - Correctness is established by full-image UART bytes, halt PC, halt code and
   cycle count against the golden references, plus the 13 EIR fixture tests.
   There is no randomized differential campaign in this release.
-- The released model is `maskor + lazy-pre + commit-changed` with g192 groups.
-  Those are the codegen defaults from `597f6ac`, frozen at `2fa3411`;
-  `release/build.sh` passes them explicitly so the package also works on
-  trees where they are still opt-in. P8 changes build flags only.
+- The released model is `maskor + lazy-pre + commit-changed` with g128 groups
+  (P14b rescan; P14 shipped g192). Those are codegen settings from `597f6ac`,
+  frozen at `2fa3411`; `release/build.sh` passes them explicitly so the
+  package also works on trees where they are still opt-in. P8 changes build
+  flags only, P14 changes the model source, P14b changes the group cap.
 
 ## Fair Verilator baseline
 

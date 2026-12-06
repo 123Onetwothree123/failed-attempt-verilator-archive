@@ -9,8 +9,9 @@ remains the default and the default performance claim.
 
 Product configuration:
 
-- g192 groups (`out/eir/npc.groups.g192.json`), 795 groups, cap-ops 192.
-- `--activation=maskor`.
+- g128 groups (`out/eir/npc.groups.g128.json`), 761 groups, cap-ops 128.
+  P14b rescan chose this over g192: full-image -2.33% plain, -2.22% PGO.
+- `--activation=maskor` with `settle-chunk 4`.
 - P7 flags `--lazy-pre --commit-changed`; defaults since `597f6ac`, frozen at
   `2fa3411`; the build script passes them explicitly.
 - Plain default: `clang++ -O3 -flto -std=c++17` (portable).
@@ -115,7 +116,7 @@ Model generation command used by the script:
 
 ```sh
 python3 -m gen.eir.codegen --eir out/eir/npc.eir.json \
-  --groups out/eir/npc.groups.g192.json --cap 192 --out out/release/model \
+  --groups out/eir/npc.groups.g128.json --cap 128 --out out/release/model \
   --dirty-regs --activation=maskor --lazy-pre --commit-changed
 ```
 
@@ -125,8 +126,8 @@ See `release/benchmark.md`. Headline (primary image, 1,510,403 cycles):
 
 | build | wall s | vs Verilator GCC | vs Verilator clang | vs GSIM |
 |---|---:|---:|---:|---:|
-| release plain LTO (clang) | 3.8888 | 3.288x | 2.577x | 0.742x |
-| release PGO (clang + v3) | 2.9266 | 4.369x | 3.424x | 0.986x |
+| release plain LTO (clang) | 3.5140 | 3.657x | 2.854x | 0.817x |
+| release PGO (clang + v3) | 2.7003 | 4.759x | 3.714x | 1.064x |
 
 The Verilator clang baseline is a fair-compiler rebuild of the Verilator
 generated C++ model with `clang++ -O3`; see `release/verilator_clang.sh`.

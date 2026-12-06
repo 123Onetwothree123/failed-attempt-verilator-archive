@@ -1,0 +1,20 @@
+{
+ "gen": {
+  "wall_s": 18.235,
+  "user_s": 18.115,
+  "maxrss_kb": 415684,
+  "min_avail_gb": 16.62
+ },
+ "train": {
+  "wall_s": 0.689,
+  "returncode": 1
+ },
+ "use": {
+  "wall_s": 13.189,
+  "user_s": 13.086,
+  "maxrss_kb": 406124,
+  "min_avail_gb": 16.49
+ },
+ "text": 1103081,
+ "binary": "/home/abc/gsim-sv-proto-p14b/out/p14b/pgo/g128-c4/npc"
+}

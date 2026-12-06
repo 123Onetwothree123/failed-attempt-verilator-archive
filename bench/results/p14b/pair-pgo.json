@@ -1,0 +1,648 @@
+{
+ "base": "/home/abc/gsim-sv-proto-p14/out/pgo-casefold/npc",
+ "cycles": 200000,
+ "results": {
+  "g192-c4-maskor": {
+   "cap_ops": 192,
+   "chunk": 4,
+   "activation": "maskor",
+   "text": 1090041,
+   "base_median": 2.7561421374994097,
+   "cand_median": 2.7575296025024727,
+   "wall_speedup_median": 1.0013510292932002,
+   "user_speedup_median": 1.0031653934531415,
+   "wall_speedup_min": 0.9867711358066522,
+   "wall_speedup_max": 1.0065608225853475,
+   "rounds": [
+    {
+     "base": 2.7628110079967882,
+     "cand": 2.759083405493584,
+     "wall_speedup": 1.0013510292932002,
+     "user_speedup": 1.0031653934531415,
+     "runs": [
+      {
+       "tag": "g192-c4-maskor-r0-base",
+       "wall": 2.754508029000135,
+       "user": 2.7355159999999996,
+       "ratio": 1.0069427592454716,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r0-cand",
+       "wall": 2.769712848996278,
+       "user": 2.7425260000000002,
+       "ratio": 1.0099130688264315,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r0-cand",
+       "wall": 2.74845396199089,
+       "user": 2.727884,
+       "ratio": 1.0075406292902815,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r0-base",
+       "wall": 2.7711139869934414,
+       "user": 2.75221,
+       "ratio": 1.0068686571858403,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.751419401007297,
+     "cand": 2.7544169210013933,
+     "wall_speedup": 0.998911740640554,
+     "user_speedup": 0.9992179993780708,
+     "runs": [
+      {
+       "tag": "g192-c4-maskor-r1-base",
+       "wall": 2.730509715009248,
+       "user": 2.6968759999999996,
+       "ratio": 1.0124713613118468,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r1-cand",
+       "wall": 2.7512067220086465,
+       "user": 2.715589,
+       "ratio": 1.0131160208737944,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r1-cand",
+       "wall": 2.7576271199941402,
+       "user": 2.731977,
+       "ratio": 1.0093888491719147,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r1-base",
+       "wall": 2.772329087005346,
+       "user": 2.74643,
+       "ratio": 1.0094300917938364,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.7487058830010938,
+     "cand": 2.785555620001105,
+     "wall_speedup": 0.9867711358066522,
+     "user_speedup": 0.9922456706546963,
+     "runs": [
+      {
+       "tag": "g192-c4-maskor-r2-base",
+       "wall": 2.744893752009375,
+       "user": 2.715174,
+       "ratio": 1.0109458001621165,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r2-cand",
+       "wall": 2.8110607160051586,
+       "user": 2.735104,
+       "ratio": 1.0277710522178163,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r2-cand",
+       "wall": 2.7600505239970516,
+       "user": 2.740031,
+       "ratio": 1.007306312956697,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r2-base",
+       "wall": 2.7525180139928125,
+       "user": 2.717505,
+       "ratio": 1.0128842500723318,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.7756212649983354,
+     "cand": 2.7575296025024727,
+     "wall_speedup": 1.0065608225853475,
+     "user_speedup": 1.0065927546170614,
+     "runs": [
+      {
+       "tag": "g192-c4-maskor-r3-base",
+       "wall": 2.778037796000717,
+       "user": 2.7439910000000003,
+       "ratio": 1.01240776518608,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r3-cand",
+       "wall": 2.7753915229986887,
+       "user": 2.747796,
+       "ratio": 1.0100427844711501,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r3-cand",
+       "wall": 2.7396676820062567,
+       "user": 2.713199,
+       "ratio": 1.009755525490853,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r3-base",
+       "wall": 2.7732047339959536,
+       "user": 2.7530069999999998,
+       "ratio": 1.0073366082962933,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.7561421374994097,
+     "cand": 2.7469601849952596,
+     "wall_speedup": 1.0033425866724623,
+     "user_speedup": 1.003248413925556,
+     "runs": [
+      {
+       "tag": "g192-c4-maskor-r4-base",
+       "wall": 2.7632093310094206,
+       "user": 2.7436800000000003,
+       "ratio": 1.0071179332172193,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r4-cand",
+       "wall": 2.7385006269905716,
+       "user": 2.718861,
+       "ratio": 1.0072234759300205,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r4-cand",
+       "wall": 2.7554197429999476,
+       "user": 2.735801,
+       "ratio": 1.0071711147850109,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g192-c4-maskor-r4-base",
+       "wall": 2.749074943989399,
+       "user": 2.728701,
+       "ratio": 1.0074665359045931,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    }
+   ]
+  },
+  "g128-c4-maskor": {
+   "cap_ops": 128,
+   "chunk": 4,
+   "activation": "maskor",
+   "text": 1103081,
+   "base_median": 2.754076224497112,
+   "cand_median": 2.70026166500611,
+   "wall_speedup_median": 1.0222104616961973,
+   "user_speedup_median": 1.023432542728422,
+   "wall_speedup_min": 1.0120839889773823,
+   "wall_speedup_max": 1.0249494804025192,
+   "rounds": [
+    {
+     "base": 2.762846963996708,
+     "cand": 2.7028161690031993,
+     "wall_speedup": 1.0222104616961973,
+     "user_speedup": 1.0237031132447247,
+     "runs": [
+      {
+       "tag": "g128-c4-maskor-r0-base",
+       "wall": 2.767193278996274,
+       "user": 2.74709,
+       "ratio": 1.0073180270745676,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r0-cand",
+       "wall": 2.6936578760069096,
+       "user": 2.67369,
+       "ratio": 1.0074682839098434,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r0-cand",
+       "wall": 2.711974461999489,
+       "user": 2.6856060000000004,
+       "ratio": 1.0098184402326658,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r0-base",
+       "wall": 2.758500648997142,
+       "user": 2.739238,
+       "ratio": 1.0070321195154062,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.754076224497112,
+     "cand": 2.7211933540020254,
+     "wall_speedup": 1.0120839889773823,
+     "user_speedup": 1.0186249538100252,
+     "runs": [
+      {
+       "tag": "g128-c4-maskor-r1-base",
+       "wall": 2.7542250160040567,
+       "user": 2.7353490000000003,
+       "ratio": 1.0069007706161284,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r1-cand",
+       "wall": 2.736134286999004,
+       "user": 2.678674,
+       "ratio": 1.0214510190486055,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r1-cand",
+       "wall": 2.706252421005047,
+       "user": 2.6850439999999995,
+       "ratio": 1.0078987238216757,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r1-base",
+       "wall": 2.7539274329901673,
+       "user": 2.728268,
+       "ratio": 1.0094050265553705,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.7676317904988537,
+     "cand": 2.70026166500611,
+     "wall_speedup": 1.0249494804025192,
+     "user_speedup": 1.0250110914241315,
+     "runs": [
+      {
+       "tag": "g128-c4-maskor-r2-base",
+       "wall": 2.749178680998739,
+       "user": 2.72771,
+       "ratio": 1.0078705877819631,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r2-cand",
+       "wall": 2.7055101540026953,
+       "user": 2.686715,
+       "ratio": 1.0069955890381732,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r2-cand",
+       "wall": 2.6950131760095246,
+       "user": 2.671028,
+       "ratio": 1.008979754614899,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r2-base",
+       "wall": 2.7860848999989685,
+       "user": 2.7640360000000004,
+       "ratio": 1.0079770668685097,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.743979496000975,
+     "cand": 2.6978855115012266,
+     "wall_speedup": 1.0170852263015786,
+     "user_speedup": 1.0175587050726105,
+     "runs": [
+      {
+       "tag": "g128-c4-maskor-r3-base",
+       "wall": 2.7393055650027236,
+       "user": 2.717804,
+       "ratio": 1.0079113744047485,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r3-cand",
+       "wall": 2.7093149190041004,
+       "user": 2.6837459999999997,
+       "ratio": 1.0095273244949785,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r3-cand",
+       "wall": 2.6864561039983528,
+       "user": 2.66494,
+       "ratio": 1.0080737667633615,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r3-base",
+       "wall": 2.748653426999226,
+       "user": 2.724798,
+       "ratio": 1.008754934126943,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.743678890998126,
+     "cand": 2.6803435455003637,
+     "wall_speedup": 1.0236295625626375,
+     "user_speedup": 1.023432542728422,
+     "runs": [
+      {
+       "tag": "g128-c4-maskor-r4-base",
+       "wall": 2.745539342999109,
+       "user": 2.725485,
+       "ratio": 1.0073580823226358,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r4-cand",
+       "wall": 2.6867756830033613,
+       "user": 2.668036,
+       "ratio": 1.0070237744180968,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r4-cand",
+       "wall": 2.673911407997366,
+       "user": 2.654007,
+       "ratio": 1.0074997571586533,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c4-maskor-r4-base",
+       "wall": 2.741818438997143,
+       "user": 2.721267,
+       "ratio": 1.0075521582399458,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    }
+   ]
+  },
+  "g128-c8-maskor": {
+   "cap_ops": 128,
+   "chunk": 8,
+   "activation": "maskor",
+   "text": 1119273,
+   "base_median": 2.7352292299983674,
+   "cand_median": 2.7197608030037372,
+   "wall_speedup_median": 1.003478207250105,
+   "user_speedup_median": 1.0050912468044264,
+   "wall_speedup_min": 1.0005597886869562,
+   "wall_speedup_max": 1.0094223533892994,
+   "rounds": [
+    {
+     "base": 2.731384105005418,
+     "cand": 2.705888269498246,
+     "wall_speedup": 1.0094223533892994,
+     "user_speedup": 1.0095001464825393,
+     "runs": [
+      {
+       "tag": "g128-c8-maskor-r0-base",
+       "wall": 2.7269101860001683,
+       "user": 2.707604,
+       "ratio": 1.0071303580583306,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r0-cand",
+       "wall": 2.693793872007518,
+       "user": 2.674826,
+       "ratio": 1.0070912545367505,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r0-cand",
+       "wall": 2.7179826669889735,
+       "user": 2.697828,
+       "ratio": 1.0074707012415074,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r0-base",
+       "wall": 2.7358580240106676,
+       "user": 2.716091,
+       "ratio": 1.0072777473253538,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.7283705465015373,
+     "cand": 2.7189136015003896,
+     "wall_speedup": 1.003478207250105,
+     "user_speedup": 1.0035778857981237,
+     "runs": [
+      {
+       "tag": "g128-c8-maskor-r1-base",
+       "wall": 2.730994974990608,
+       "user": 2.711535,
+       "ratio": 1.0071767375271232,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r1-cand",
+       "wall": 2.718097104007029,
+       "user": 2.6985110000000003,
+       "ratio": 1.0072581153113804,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r1-cand",
+       "wall": 2.7197300989937503,
+       "user": 2.699649,
+       "ratio": 1.007438411065198,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r1-base",
+       "wall": 2.7257461180124665,
+       "user": 2.705939,
+       "ratio": 1.0073198686343139,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.7352292299983674,
+     "cand": 2.7265922960068565,
+     "wall_speedup": 1.0031676661025413,
+     "user_speedup": 1.0050912468044264,
+     "runs": [
+      {
+       "tag": "g128-c8-maskor-r2-base",
+       "wall": 2.7359193390002474,
+       "user": 2.7157090000000004,
+       "ratio": 1.0074420120124237,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r2-cand",
+       "wall": 2.732610678009223,
+       "user": 2.699395,
+       "ratio": 1.0123048601665274,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r2-cand",
+       "wall": 2.72057391400449,
+       "user": 2.6994789999999997,
+       "ratio": 1.0078144390100794,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r2-base",
+       "wall": 2.7345391209964873,
+       "user": 2.710652,
+       "ratio": 1.0088123156334665,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.7444606610006304,
+     "cand": 2.742925202503102,
+     "wall_speedup": 1.0005597886869562,
+     "user_speedup": 1.0014029307543224,
+     "runs": [
+      {
+       "tag": "g128-c8-maskor-r3-base",
+       "wall": 2.7444505910098087,
+       "user": 2.725588,
+       "ratio": 1.0069205584298906,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r3-cand",
+       "wall": 2.7449938580102753,
+       "user": 2.7206219999999997,
+       "ratio": 1.0089581933874958,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r3-cand",
+       "wall": 2.7408565469959285,
+       "user": 2.720844,
+       "ratio": 1.0073552717450647,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r3-base",
+       "wall": 2.744470730991452,
+       "user": 2.723512,
+       "ratio": 1.0076954795835127,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    },
+    {
+     "base": 2.7429310255029122,
+     "cand": 2.7197608030037372,
+     "wall_speedup": 1.0085192133343437,
+     "user_speedup": 1.0085668583030227,
+     "runs": [
+      {
+       "tag": "g128-c8-maskor-r4-base",
+       "wall": 2.7500988870015135,
+       "user": 2.728892,
+       "ratio": 1.0077712445203084,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r4-cand",
+       "wall": 2.7254475110094063,
+       "user": 2.7033329999999998,
+       "ratio": 1.0081804613080987,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r4-cand",
+       "wall": 2.714074094998068,
+       "user": 2.694912,
+       "ratio": 1.0071104715100412,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      },
+      {
+       "tag": "g128-c8-maskor-r4-base",
+       "wall": 2.735763164004311,
+       "user": 2.715599,
+       "ratio": 1.0074253098503538,
+       "ok": true,
+       "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

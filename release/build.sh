@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Reproducible release build for the GSIM-style NPC model.
 #
-# Default model: P14 casefold EIR/groups (g192, maskor, lazy-pre,
+# Default model: P14 casefold EIR/groups (g128, maskor, lazy-pre,
 # commit-changed).  Default compiler: clang++ -O3 -flto (portable).
-# Fastest measured: --pgo --march=x86-64-v3 (2.780 s primary microbench);
-# BOLT tie with GSIM: --bolt (2.875 s).  See RELEASE.md.
+# Fastest measured: --pgo --march=x86-64-v3 (2.700 s primary microbench);
+# BOLT tie with GSIM: --bolt (2.875 s).  See RELEASE.md and P14B-REPORT.md.
 # Portable PGO backup: clang PGO (no -LTO, generic ISA), or GCC PGO.
 #
 # Multi-threading is opt-in with --threads N (N > 1).  T=1 keeps the exact
@@ -15,7 +15,7 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${OUT:-$ROOT/out/release}
 EIR=${EIR:-$ROOT/out/eir/npc.eir.json}
-GROUP_FILE=${GROUP_FILE:-$ROOT/out/eir/npc.groups.g192.json}
+GROUP_FILE=${GROUP_FILE:-$ROOT/out/eir/npc.groups.g128.json}
 MODEL_ENV=${MODEL:-}
 MODEL=
 MODEL_EXPLICIT=0
@@ -215,7 +215,7 @@ mkdir -p "$OUT"
 
 # P10 autotune is an opt-in early exit: it selects a codegen parameter set
 # and builds the model itself.  Without --autotune the rest of this script is
-# the unchanged P7/g192 path.
+# the unchanged P7/P14 release path.
 if [ "$AUTOTUNE" = 1 ]; then
   ATIR=${AUTOTUNE_IR:-$ROOT/out/stage1/npc-n1.ir.json}
   if [ ! -f "$ATIR" ]; then
@@ -248,7 +248,7 @@ if [ "$AUTOTUNE" = 1 ]; then
     echo "built $OUT/npc (autotune, budget ${AUTOTUNE_BUDGET}s)"
     exit 0
   fi
-  echo "autotune did not complete; falling back to default g192" >&2
+  echo "autotune did not complete; falling back to default g128" >&2
 fi
 
 locked() {
@@ -272,7 +272,7 @@ fi
 if [ "$REGEN_NOW" = 1 ]; then
   mkdir -p "$MODEL"
   CODEGEN=(python3 -m gen.eir.codegen --eir "$EIR" --groups "$GROUP_FILE" \
-    --cap 192 --out "$MODEL" --dirty-regs --activation=maskor --lazy-pre \
+    --cap 128 --out "$MODEL" --dirty-regs --activation=maskor --lazy-pre \
     --commit-changed)
   if [ "$MT" = 1 ]; then
     CODEGEN+=(--threads "$THREADS" --partition "$PARTITION" --mt-absorb poll)
