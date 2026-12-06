@@ -138,7 +138,106 @@ All 12 timed runs exited 0 with no assertion or hang and reported
 
 ## EIR
 
-(filled in below)
+Result: extraction, EIR build, grouping and codegen all succeed and the model
+runs 2,000,000 cycles, **but the model is not functionally correct yet**: its
+256 MiB memory array is never written, so the image executes without any
+observable result. The wall time below is therefore an upper bound on an
+inert-workload model, not a valid workload-equivalent EIR baseline.
+
+### Front end
+
+Two environment fixes were needed, neither touching the EIR code:
+
+* `VERILATOR_ROOT=/usr/share/verilator` (the extractor appends `/bin/verilator_bin`;
+  `/usr` points it at `/usr/include`, which lacks the waiver/std files).
+* `PYTHONINTMAXSTRDIGITS=0`: this design has an initializer wider than 4300
+  decimal digits and Python 3.14's `int`-to-string limit raises in
+  `IRBuilder._collect_inits`.
+
+```
+VERILATOR_ROOT=/usr/share/verilator PYTHONINTMAXSTRDIGITS=0 \
+  python3 ir/extract.py --verilator-json --top TestHarness \
+    --out out/eir/rocket.ir.json --outdir /home/abc/p21-work/eir/vjson \
+    ready-to-run/difftest/TestHarness-rocket.sv
+```
+
+| stage | wall s | peak RSS MiB | output |
+|---|---:|---:|---|
+| Verilator JSON + extract | 3.47 | 289 | 44 MB tree.json + 7.6 MB meta; 9.7 MB v1 IR |
+| `gen.eir.build --policy cost` | 0.81 | 19 | 9.6 MB EIR |
+| `gen.eir.group --cap 35 --cap-ops 128` | 0.83 | 15 | 967 groups, 19,865 cut edges |
+| `gen.eir.codegen --cap 128 ... maskor` | 0.57 | 21 | 6.9 MB model.cpp (61,404 lines) + model.h |
+| compile `clang++ -O1 -std=c++17` | 13.49 | 409 | 2.4 MB binary |
+
+IR scale: 80,238 ops, 14,722 vars, 2,705 regs, 93 memories, 2 inputs
+(`clock`, `reset`), 1 output. EIR: `F=86,487 M=20,838 (M_comb=18,042,
+M_state=2,707), sinks=89`. Groups: 967, avg 21.55 nodes / 92.43 ops, max
+35 / 128.
+
+Unsupported: `async-reset` (2 `always @(posedge clock or posedge reset)`
+blocks, the Rocket reset synchronizers), `partial lvalue SEL`, and one
+`fwrite` op (all design `$write` output is dropped, so the MicroBench PASS
+text is unavailable on this path).
+
+### Model workarounds (work-dir only)
+
+`gen.eir.codegen` emits a constructor that prints `unsupported: async-reset`
+and calls `std::abort()`. To obtain a runtime number at all, the generated
+model was patched in `/home/abc/p21-work/eir/model` only:
+
+* the abort was commented out (the two async flops are reset synchronizers;
+  they are modelled synchronously, and reset is held 10 cycles in the
+  harness, so this should be equivalent for this run);
+* two public diagnostics were added to `model.h`: `mem_ram()` (the flat
+  32 Mi x 64 bit array) and `state_hash()` (the main register banks).
+
+The compiler/codegen source was not modified.
+
+### Harness and measurement
+
+`bench/p21_rocket_main.cpp` mirrors `emu.cpp`: read the 28,136 B image,
+memcpy it into `mem_ram()` at offset 0, hold reset 10 cycles, then step
+2,000,000 cycles. Timed with the same `bench.lock`/`memguard.sh 6` and
+`taskset -c 0` as the baselines.
+
+| run | wall s | kc/s | peak RSS MiB | cycles |
+|---|---:|---:|---:|---:|
+| EIR -O1 | 36.467 | 54.8 | 280 | 2,000,000 |
+
+Relative (wall, same 2 M window):
+
+| comparison | EIR / reference | reference / EIR |
+|---|---:|---:|
+| vs Verilator -O3 (18.601 s) | 0.510x | 1.96x slower |
+| vs Verilator -O1 (18.340 s) | 0.503x | 1.99x slower |
+| vs GSIM -O3 (5.495 s) | 0.151x | 6.64x slower |
+| vs GSIM -O1 (5.526 s) | 0.152x | 6.60x slower |
+
+`-O3 -flto` was deliberately not attempted: the correctness gate failed
+first, and optimizing an inert model would not produce a usable number.
+
+### Correctness status and blocker
+
+* Registers do change: `state_hash()` evolves from `49510d8036e0d31b`
+  (0 cycles) through `0fda42564d34353d` (1), `7aa6777fde960030` (100),
+  `a4304c0e2fd5a934` (1000) to `811ba25ad5d135ed` (2 M), so the model is
+  executing, not frozen.
+* Memory never changes: `mem_hash=3dc332d4a493db11` after 2 M cycles, which
+  equals the hash of the freshly loaded image plus zero fill. Neither the
+  alternate clock toggle (`--toggle-clock`) nor a 20-cycle reset changed it.
+* Golden memory hash from Verilator and GSIM is
+  `6b13ad04cab28da5` at the same cycle, so the EIR state is wrong.
+* Most likely cause: the main 32 Mi x 64 memory write port uses a masked
+  write, which the extractor reports as `partial lvalue SEL`; if those writes
+  are dropped, the CPU can still fetch from the preloaded image and run, but
+  every store disappears. `fwrite` being dropped hides the UART output too.
+  The next work item is masked/partial memory writes plus async reset, not
+  performance.
+
+The number above is therefore reported as a measured upper bound, not as an
+EIR result that can be compared to the gate. The EIR is slower than Verilator
+even while doing no memory writes, so the Rocket EIR path needs the
+correctness fixes before any performance conclusion.
 
 ## Reproduction
 
