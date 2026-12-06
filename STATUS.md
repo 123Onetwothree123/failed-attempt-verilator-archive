@@ -1,7 +1,7 @@
 # P19 status
 
 Date: 2026-12-06. Branch `p19`, worktree `/home/abc/gsim-sv-proto-p19`,
-base P18 `3a1f501`, commit `fc28695` (pushed to `origin/p19`).
+base P18 `3a1f501`, commits `fc28695`, `491a6be` (pushed to `origin/p19`).
 
 ## State: complete; suite gate passed
 
