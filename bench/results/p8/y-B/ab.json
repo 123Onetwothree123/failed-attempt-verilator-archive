@@ -1,0 +1,208 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "plain": {
+    "tag": "r0-plain-a0",
+    "binary": "out/p8/base/build/npc_clang",
+    "wall_s": 4.408644163006102,
+    "cpu_s": 4.408152,
+    "ratio": 1.0001116483746708,
+    "rss_kib": 136088,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\nHIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   },
+   "gen": {
+    "tag": "r0-gen-a0",
+    "binary": "out/p8/xpgo/bin/pgo_gen_A",
+    "wall_s": 3.3485541330010165,
+    "cpu_s": 3.347861,
+    "ratio": 1.0002070375684702,
+    "rss_kib": 136280,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   },
+   "v2": {
+    "tag": "r0-v2-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v2_A",
+    "wall_s": 3.3482184120075544,
+    "cpu_s": 3.3475369999999995,
+    "ratio": 1.0002035562288198,
+    "rss_kib": 136184,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   },
+   "v3": {
+    "tag": "r0-v3-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_A",
+    "wall_s": 3.300223817990627,
+    "cpu_s": 3.299753,
+    "ratio": 1.0001426827979631,
+    "rss_kib": 136296,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "plain": {
+    "tag": "r1-plain-a0",
+    "binary": "out/p8/base/build/npc_clang",
+    "wall_s": 4.460457442997722,
+    "cpu_s": 4.458136,
+    "ratio": 1.0005207205427835,
+    "rss_kib": 136088,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\nHIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   },
+   "gen": {
+    "tag": "r1-gen-a0",
+    "binary": "out/p8/xpgo/bin/pgo_gen_A",
+    "wall_s": 3.3598121230024844,
+    "cpu_s": 3.357682,
+    "ratio": 1.0006344028417475,
+    "rss_kib": 136224,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   },
+   "v2": {
+    "tag": "r1-v2-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v2_A",
+    "wall_s": 3.388599626006908,
+    "cpu_s": 3.38812,
+    "ratio": 1.0001415611037707,
+    "rss_kib": 136336,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   },
+   "v3": {
+    "tag": "r1-v3-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_A",
+    "wall_s": 3.349772624002071,
+    "cpu_s": 3.349398,
+    "ratio": 1.000111848159601,
+    "rss_kib": 136348,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "plain": {
+    "tag": "r2-plain-a0",
+    "binary": "out/p8/base/build/npc_clang",
+    "wall_s": 4.446389234988601,
+    "cpu_s": 4.444456,
+    "ratio": 1.0004349767414957,
+    "rss_kib": 136024,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "======= Running MicroBench [input *test*] =======\n[qsort] Quick sort: **** Passed.\n[queen] Queen placement: **** Passed.\n[fib] Fibonacci number: **** Passed.\n[15pz] A* 15-puzzle search: **** Passed.\n==================================================\nMicroBench PASS\nScored time: 2.935 ms\nTotal  time: 3.365 ms\nHIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   },
+   "gen": {
+    "tag": "r2-gen-a0",
+    "binary": "out/p8/xpgo/bin/pgo_gen_A",
+    "wall_s": 3.3743975830002455,
+    "cpu_s": 3.373884,
+    "ratio": 1.0001522230759106,
+    "rss_kib": 136280,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   },
+   "v2": {
+    "tag": "r2-v2-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v2_A",
+    "wall_s": 3.3783119789877674,
+    "cpu_s": 3.3765870000000002,
+    "ratio": 1.0005108646653462,
+    "rss_kib": 136268,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   },
+   "v3": {
+    "tag": "r2-v3-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_A",
+    "wall_s": 3.3054825409926707,
+    "cpu_s": 3.3037989999999997,
+    "ratio": 1.000509577305602,
+    "rss_kib": 136320,
+    "rc": 0,
+    "sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x00000000800017a6, cycles = 1685195, instructions = 508168\n",
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "13",
+ "image": "bench/data/microbench_variant_test4x.bin",
+ "golden_sha256": "9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e801ecf4f47643",
+ "plain": {
+  "median_s": 4.446389234988601,
+  "min_s": 4.408644163006102,
+  "max_s": 4.460457442997722,
+  "rss_kib": 136088,
+  "all_ok": true,
+  "isolated": true
+ },
+ "gen": {
+  "median_s": 3.3598121230024844,
+  "min_s": 3.3485541330010165,
+  "max_s": 3.3743975830002455,
+  "rss_kib": 136280,
+  "all_ok": true,
+  "isolated": true
+ },
+ "v2": {
+  "median_s": 3.3783119789877674,
+  "min_s": 3.3482184120075544,
+  "max_s": 3.388599626006908,
+  "rss_kib": 136336,
+  "all_ok": true,
+  "isolated": true
+ },
+ "v3": {
+  "median_s": 3.3054825409926707,
+  "min_s": 3.300223817990627,
+  "max_s": 3.349772624002071,
+  "rss_kib": 136348,
+  "all_ok": true,
+  "isolated": true
+ },
+ "plain_over_gen": 1.3234041286258293,
+ "plain_over_v2": 1.3161570815969632,
+ "plain_over_v3": 1.3451558675161854,
+ "status": "PASS"
+}

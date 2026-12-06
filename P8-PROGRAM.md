@@ -12,8 +12,10 @@ fields, 100 active words, 1,510,403 cycles, UART sha `0a299bbf...`.
 
 **Status 2026-12-06: complete, gate passed.** Plain clang `-O3 -flto` is
 3.7841 s (<= 3.80) and clang PGO + `-march=x86-64-v3` is 2.8703 s
-(<= 2.91). P8-B was +1.1% isolated but redundant under LTO/PGO; P8-C and
-P8-D are negative. Final numbers: `P8-REPORT.md`.
+(<= 2.91). Cross-image PGO (A/B/C, 3x3) is 32.7-36.9% over same-image
+plain, so PGO+v3 is a release alternative, not checkpoint-specific; v2 is
+the safe ISA fallback. P8-B was +1.1% isolated but redundant under LTO/PGO;
+P8-C and P8-D are negative. Final numbers: `P8-REPORT.md`.
 
 Only four items, each an independent A/B. Keep only if isolated full-image
 wall gain >= 1%; revert on any correctness failure or > 1% regression.

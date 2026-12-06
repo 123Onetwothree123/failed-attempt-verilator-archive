@@ -58,6 +58,8 @@ flock /home/abc/gsim-probe/bench.lock taskset -c "$CPU" \
   "$BIN/pgogen" "$IMAGE" 200000 --uart-out "$CP/train.uart" > /dev/null 2>&1
 llvm-profdata merge -o "$CP/c.profdata" "$CP/c.profraw"
 cc_build clang_pgo clang++ -fprofile-instr-use="$CP/c.profdata"
+cc_build clang_pgo_v2 clang++ -march=x86-64-v2 \
+  -fprofile-instr-use="$CP/c.profdata"
 cc_build clang_pgo_v3 clang++ -march=x86-64-v3 \
   -fprofile-instr-use="$CP/c.profdata"
 cc_build clang_pgo_lto clang++ -flto -fprofile-instr-use="$CP/c.profdata"

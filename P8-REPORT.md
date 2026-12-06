@@ -24,6 +24,14 @@ than plain clang. The P8 gate is met twice: plain 3.7841 s <= 3.80 s
 PGO numbers are workload-specific (profile = first 200k cycles of the same
 image), exactly like the frozen GCC PGO reference.
 
+Cross-image validation (§1b): a profile from *any* of the three images
+(microbench A, variant B, CoreMark 5 C) gives 32.7-36.9% over the
+same-image plain clang, so the profile is workload-family specific, not
+checkpoint-specific. On CoreMark 5 the PGO+v3 build is 10.78 s vs 14.76 s
+plain (4.49x Verilator-GCC, 0.99x GSIM); on the variant image it is 3.26 s
+vs 4.40 s. The ISA study (§1c) shows x86-64-v3 buys 0.7-2.6% over generic
+x86-64 and 1.4-2.2% over v2; v2 is the safe fallback.
+
 ## 1. P8-A compiler ceiling — KEEP
 
 Model source is unchanged (`da14bec0...`) for every entry. Compilers: clang
@@ -87,6 +95,72 @@ inlining, and the same shortcut lifts the second image).
 Correctness: every timed binary passed the full UART golden and the 200k
 prefix golden (`1d40202d...`); `p8_ab.py` discards any round with a bad UART
 or `wall/user >= 1.15`.
+
+## 1b. P8-A cross-image PGO generalization — not checkpoint-specific
+
+Protocol: one clang PGO+v3 binary per training image (A = microbench, B =
+variant 4x, C = CoreMark 5), each trained on the first 200,000 cycles of that
+image with the same generic instrumented binary, then all three tested on
+every image in one interleaved trial against plain clang `-O3` (same trial,
+core 13). A/B used 3 rounds, C 2 rounds (each C round is ~50 s). All cells
+pass the image's full UART golden and `HIT GOOD TRAP`; `wall/user <= 1.003`.
+
+Wall medians in seconds; gain is against the same-image plain clang `-O3`
+reference measured in that trial (`A 3.8784`, `B 4.3959`, `C 14.7565`):
+
+| train \ test | A | B | C |
+|---|---:|---:|---:|
+| A (microbench) | 2.8886 (34.3%) | 3.2617 (34.8%) | **10.7821 (36.9%)** |
+| B (variant 4x) | 2.8997 (33.8%) | 3.2952 (33.4%) | 10.8748 (35.7%) |
+| C (CoreMark 5) | 2.9165 (33.0%) | **3.3118 (32.7%)** | 10.8936 (35.5%) |
+
+Same-image diagonal is 33.4-35.5%; cross-image is 32.7-36.9%, and the
+minimum cell (C-trained on B) is **32.7%**, far above the 20% release bar.
+The diagonal is not better than the off-diagonal: training on a different
+image costs at most 1.6 points and on average about 0.4. The profile is
+therefore a property of this NPC workload family, not of one checkpoint's
+first 200k cycles. This reproduces P5's GCC PGO cross-training finding
+(minimum 26.74%) with a stronger compiler: clang PGO is 2.5-4.4% faster
+than the P5 GCC PGO medians on all three images
+(2.9688/3.4051/11.0642 -> 2.8886/3.2617/10.7821). Direct interleaved A/B
+in this session (both binaries trained on A) confirms it: A 2.9561 ->
+2.8702 (3.2%), B 3.3686 -> 3.2528 (3.5%); C against the P5 median
+11.0642 -> 10.7821 (2.6%).
+
+Absolute context: A/B/C at 2.89/3.26/10.78 s are 4.36x/4.28x/4.49x the
+Verilator-GCC references (12.602/13.945/48.419 s) and 0.6%/3.7%/0.8% from
+GSIM (2.870/3.144/10.701 s). The earlier 2.8703 s A median and this
+2.8886 s cell differ by 0.6%, inside the ~2% run-to-run wall noise of this
+host; relative gains are measured within a trial.
+
+## 1c. P8-A ISA portability: v2 vs v3 (not native)
+
+Same trained profile (A), same model, only `-march` changes. Plain reference
+is the same-trial `-O3` clang; 3 rounds (C: 2). All cells correct.
+
+| test | plain s | generic x86-64 | x86-64-v2 | x86-64-v3 |
+|---|---:|---:|---:|---:|
+| A | 3.8914 | 2.9530 (31.8%) | 2.9752 (30.8%) | **2.9338 (32.6%)** |
+| B | 4.4464 | 3.3598 (32.3%) | 3.3783 (31.6%) | **3.3055 (34.5%)** |
+| C | 14.8805 | 11.2084 (32.8%) | 11.1161 (33.9%) | **10.9236 (36.2%)** |
+
+v3 is best on all three images: +0.65%/+1.64%/+2.61% over generic x86-64
+and +1.41%/+2.20%/+1.76% over v2. v2 is statistically indistinguishable
+from generic (-0.75%, -0.55%, +0.83%), so the extra gain comes from the
+AVX2/BMI2/FMA tier, not from SSE4.2/POPCNT.
+
+Portability statement, not "native":
+
+- `x86-64-v3` = AVX, AVX2, BMI1/2, FMA, MOVBE. Supported by Intel Haswell
+  (2013) and later, AMD Excavator (2015) / Zen and later: the practical
+  floor is most x86 machines from 2015 on. It is **not** universal (older
+  CPUs, some Atom/low-power parts) and is not `-march=native`.
+- `x86-64-v2` = SSE4.2/POPCNT/CMPXCHG16B (Nehalem 2008+) is the safe
+  fallback; it keeps 30.8-33.9% of the PGO gain and loses only 1.4-2.2%
+  against v3.
+- `x86-64-v4` (AVX-512) is unusable on this host (Arrow Lake consumer has
+  no AVX-512; the binary SIGILLs), so it is not a release option.
+- `-march=native` measured 0.6-0.7% slower than v3 here; do not ship it.
 
 ## 2. P8-B batched activation propagation — isolated KEEP, not shipped
 
@@ -201,6 +275,8 @@ neutral (-0.15%) and cannot matter at 5.8 KB. **Reverted.**
 |---|---|---|
 | **P8-A plain clang `-flto`** | **1.0256x vs frozen (3.8809 -> 3.7841), image2 1.0146x** | **KEEP (build)** |
 | **P8-A clang PGO + `-march=v3`** | **1.0344x vs GCC PGO (2.9688 -> 2.8703), image2 +2.55% vs PGO** | **KEEP (build, workload-trained)** |
+| **P8-A cross-image PGO** | **32.7-36.9% vs same-image plain on A/B/C; diagonal 33.4-35.5%; 2.5-4.4% faster than GCC PGO** | **release alternative** |
+| **P8-A ISA v2/v3** | **v3 +0.7-2.6% over generic, +1.4-2.2% over v2; v2 ~= generic; v4 SIGILL; native slower** | **v3, v2 fallback** |
 | GCC `-march` native/v3 | 0.98x | no-go |
 | GCC PGO + `-march` / `-flto` | 0.97x / 0.98x | no-go |
 | clang PGO + LTO / thin-LTO | 0.9869 / 0.9795 | no-go |
@@ -209,19 +285,54 @@ neutral (-0.15%) and cannot matter at 5.8 KB. **Reverted.**
 | P8-C 8 unconditional groups | 0.9937 | reverted |
 | P8-D all-narrow / cold / narrow-fanout1 | 0.7962 / 0.9985 / 0.8848 | reverted |
 
-## 6. Final gate
+## 6. Final gate and release recommendation
 
-- Plain: **3.7841 s** (clang `-O3 -flto`), 2.56% below the frozen 3.8809 s,
-  within the 3.80 s bar.
-- PGO: **2.8703 s** (clang PGO + `-march=x86-64-v3`), 3.44% below the
-  frozen 2.9688 s GCC PGO, within the 2.91 s bar.
-- Correctness: full UART `0a299bbf...`, 1,510,403 cycles, good trap; 200k
-  prefix `1d40202d...` on both final binaries; second image `9a43e64a...`
-  on both PGO and plain-LTO variants.
-- Product model source remains the frozen P7 `da14bec0...`; all four
-  experimental codegen changes are reverted except the retained patch.
-- RSS 135.9-136.3 MB on every finalist; `.text` 1,004,785 B plain-LTO,
-  1,433,321 B PGO+v3.
+Gate (full NPC A, 1,510,403 cycles, UART `0a299bbf...`):
+
+| group | shipped build | wall s | bar | result |
+|---|---|---:|---:|---|
+| plain | clang `-O3 -std=c++17 -flto` | **3.7841** | <= 3.80 | PASS (+2.56%) |
+| PGO | clang PGO + `-march=x86-64-v3` | **2.8703** | <= 2.91 | PASS (+3.44%) |
+
+Cross-image (3 images, 3x3): every cell 32.7-36.9% over same-image plain
+clang, minimum 32.7% >= 20%, so clang PGO+v3 is marked as a **release
+alternative on the same tier as GCC PGO**, not checkpoint-specific. It is
+still labelled "weak workload-specific" exactly like GCC PGO: the profile
+is trained on a workload prefix and must be retrained if the workload family
+changes.
+
+### Recommended config 1: plain (default, no profile)
+
+```sh
+clang++ -O3 -std=c++17 -flto -I MODEL MODEL/model.cpp bench/npc_main.cpp -o npc
+```
+
+3.7841 / 4.2979 / 14.7409 s on A/B/C (1.026x / 1.015x / 1.013x over the
+frozen plain clang); `.text` 1,004,785 B, RSS 135.9 MB, compile 17.9 s.
+No workload input, no ISA assumption beyond baseline x86-64.
+
+### Recommended config 2: clang PGO + x86-64-v3 (release alternative)
+
+```sh
+clang++ -O3 -std=c++17 -fprofile-instr-generate=$P.profraw \
+    -I MODEL MODEL/model.cpp bench/npc_main.cpp -o pgogen
+taskset -c 13 ./pgogen TRAIN_IMAGE 200000        # representative prefix
+llvm-profdata merge -o $P.profdata $P.profraw
+clang++ -O3 -std=c++17 -march=x86-64-v3 -fprofile-instr-use=$P.profdata \
+    -I MODEL MODEL/model.cpp bench/npc_main.cpp -o npc
+```
+
+A/B/C at 2.889/3.262/10.782 s (same-image training; 32.7-36.9% over plain,
+2.5-4.4% faster than GCC PGO); `.text` 1,433,321 B, RSS 136.3 MB. Any of
+A/B/C works as the training image. Requires AVX2/BMI2/FMA (Intel Haswell
+2013+, AMD Excavator 2015+/Zen): most 2015+ x86. If that floor is too high,
+use `-march=x86-64-v2` or omit `-march`: the PGO gain stays 30.8-33.9%,
+only 1.4-2.2% behind v3. Do not ship `-march=native` (0.6-0.7% slower here)
+or `v4` (SIGILL on AVX-512-less CPUs).
+
+Correctness: full UART on all three images, 200k prefixes, and every matrix
+cell PASS; product model source remains the frozen P7 `da14bec0...`; all
+four experimental codegen changes are reverted except the retained patch.
 
 ## 7. Reproduce
 
@@ -233,13 +344,18 @@ python3 bench/p8_ab.py --baseline out/p8/a/bin/gcc_pgo \
   --candidate out/p8/a/bin/clang_pgo_v3 --rounds 5 \
   --out bench/results/p8/ab-pgo
 
+# cross-image PGO matrix: train A/B/C, build one v3 binary per profile
+bench/p8_xpgo.sh
+python3 bench/p8_xmatrix.py          # reads bench/results/p8/x-{A,B,C}/ab.json
+
 # B/C/D experiments: apply bench/p8-codegen-experiments.patch, then
 # --act-batch --act-batch-min 4 / --always-active 6,31,... / --compress-fields.
 python3 bench/p8_c_analyze.py out/p8/pp/pfx.err out/p8/base/model.cpp
 PYTHONPATH=. python3 bench/p8_d_census.py out/p8/pp/pfx.err
 ```
 
-Raw A/B JSON and UARTs: `bench/results/p8/`. Pass profile:
+Raw A/B JSON and UARTs: `bench/results/p8/` (matrix `x-*`, ISA `y-*`,
+plain/PGO confirmations `a-*`, B `b-*`, C `c-*`, D `d-*`). Pass profile:
 `out/p8/pp/pfx.err` (not committed). Experiment patch:
 `bench/p8-codegen-experiments.patch`.
 

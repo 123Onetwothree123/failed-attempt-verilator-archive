@@ -1,0 +1,153 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "plain": {
+    "tag": "r0-plain-a0",
+    "binary": "out/p8/base/build/npc_clang",
+    "wall_s": 14.736057498012087,
+    "cpu_s": 14.728252999999999,
+    "ratio": 1.0005298997791583,
+    "rss_kib": 136080,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": ": 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\nHIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   },
+   "trainA": {
+    "tag": "r0-trainA-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_A",
+    "wall_s": 10.779321130001335,
+    "cpu_s": 10.775924,
+    "ratio": 1.0003152518523084,
+    "rss_kib": 136256,
+    "rc": 0,
+    "sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   },
+   "trainB": {
+    "tag": "r0-trainB-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_B",
+    "wall_s": 10.906375246995594,
+    "cpu_s": 10.904339,
+    "ratio": 1.0001867373158146,
+    "rss_kib": 136348,
+    "rc": 0,
+    "sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   },
+   "trainC": {
+    "tag": "r0-trainC-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_C",
+    "wall_s": 10.909073373986757,
+    "cpu_s": 10.903733,
+    "ratio": 1.000489774830946,
+    "rss_kib": 136284,
+    "rc": 0,
+    "sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "plain": {
+    "tag": "r1-plain-a0",
+    "binary": "out/p8/base/build/npc_clang",
+    "wall_s": 14.776960372008034,
+    "cpu_s": 14.765379000000001,
+    "ratio": 1.0007843599550024,
+    "rss_kib": 136068,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": ": 5\nCompiler version : GCC16.1.0\nseedcrc          : 0xe9f5\n[0]crclist       : 0xe714\n[0]crcmatrix     : 0x1fd7\n[0]crcstate      : 0x8e3a\n[0]crcfinal      : 0xf24c\nFinised in 12 ms.\n==================================================\nCoreMark PASS       1217 Marks\n                vs. 100000 Marks (i7-7700K @ 4.20GHz)\nHIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   },
+   "trainA": {
+    "tag": "r1-trainA-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_A",
+    "wall_s": 10.784797408996383,
+    "cpu_s": 10.777109,
+    "ratio": 1.000713401803432,
+    "rss_kib": 136304,
+    "rc": 0,
+    "sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   },
+   "trainB": {
+    "tag": "r1-trainB-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_B",
+    "wall_s": 10.843152706991532,
+    "cpu_s": 10.840959,
+    "ratio": 1.0002023535917377,
+    "rss_kib": 136264,
+    "rc": 0,
+    "sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   },
+   "trainC": {
+    "tag": "r1-trainC-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_C",
+    "wall_s": 10.878089956997428,
+    "cpu_s": 10.873717,
+    "ratio": 1.0004021584337195,
+    "rss_kib": 136296,
+    "rc": 0,
+    "sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080001daa, cycles = 5889515, instructions = 1749922\n",
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "13",
+ "image": "bench/data/coremark5-riscv64gc-npc.bin",
+ "golden_sha256": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+ "plain": {
+  "median_s": 14.75650893501006,
+  "min_s": 14.736057498012087,
+  "max_s": 14.776960372008034,
+  "rss_kib": 136080,
+  "all_ok": true,
+  "isolated": true
+ },
+ "trainA": {
+  "median_s": 10.782059269498859,
+  "min_s": 10.779321130001335,
+  "max_s": 10.784797408996383,
+  "rss_kib": 136304,
+  "all_ok": true,
+  "isolated": true
+ },
+ "trainB": {
+  "median_s": 10.874763976993563,
+  "min_s": 10.843152706991532,
+  "max_s": 10.906375246995594,
+  "rss_kib": 136348,
+  "all_ok": true,
+  "isolated": true
+ },
+ "trainC": {
+  "median_s": 10.893581665492093,
+  "min_s": 10.878089956997428,
+  "max_s": 10.909073373986757,
+  "rss_kib": 136296,
+  "all_ok": true,
+  "isolated": true
+ },
+ "plain_over_trainA": 1.3686169372815857,
+ "plain_over_trainB": 1.3569498120813142,
+ "plain_over_trainC": 1.354605802585083,
+ "status": "PASS"
+}

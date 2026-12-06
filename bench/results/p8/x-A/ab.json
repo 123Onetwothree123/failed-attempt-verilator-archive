@@ -1,0 +1,208 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "plain": {
+    "tag": "r0-plain-a0",
+    "binary": "out/p8/base/build/npc_clang",
+    "wall_s": 3.878399137989618,
+    "cpu_s": 3.8758199999999996,
+    "ratio": 1.0006654431809574,
+    "rss_kib": 135972,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\nHIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "trainA": {
+    "tag": "r0-trainA-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_A",
+    "wall_s": 2.888580049009761,
+    "cpu_s": 2.888165,
+    "ratio": 1.000143706820684,
+    "rss_kib": 136308,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "trainB": {
+    "tag": "r0-trainB-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_B",
+    "wall_s": 2.8856968540058006,
+    "cpu_s": 2.885012,
+    "ratio": 1.0002373834167069,
+    "rss_kib": 136340,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "trainC": {
+    "tag": "r0-trainC-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_C",
+    "wall_s": 2.9087565450026887,
+    "cpu_s": 2.902806,
+    "ratio": 1.0020499285872664,
+    "rss_kib": 136292,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "plain": {
+    "tag": "r1-plain-a0",
+    "binary": "out/p8/base/build/npc_clang",
+    "wall_s": 3.8665280700079165,
+    "cpu_s": 3.864702,
+    "ratio": 1.0004724995634635,
+    "rss_kib": 136012,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\nHIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "trainA": {
+    "tag": "r1-trainA-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_A",
+    "wall_s": 2.8559558099950664,
+    "cpu_s": 2.8542879999999995,
+    "ratio": 1.0005843173481677,
+    "rss_kib": 136284,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "trainB": {
+    "tag": "r1-trainB-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_B",
+    "wall_s": 2.89970327699848,
+    "cpu_s": 2.8978699999999997,
+    "ratio": 1.0006326291374286,
+    "rss_kib": 136340,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "trainC": {
+    "tag": "r1-trainC-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_C",
+    "wall_s": 2.9165168030012865,
+    "cpu_s": 2.9145769999999995,
+    "ratio": 1.000665552154322,
+    "rss_kib": 136368,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "plain": {
+    "tag": "r2-plain-a0",
+    "binary": "out/p8/base/build/npc_clang",
+    "wall_s": 3.890820344007807,
+    "cpu_s": 3.89018,
+    "ratio": 1.0001646052387825,
+    "rss_kib": 136024,
+    "rc": 0,
+    "sha256": null,
+    "ok": true,
+    "stdout_tail": "Eratosthenes sieve: * Passed.\n[15pz] A* 15-puzzle search: * Passed.\n[dinic] Dinic's maxflow algorithm: * Passed.\n[lzip] Lzip compression: * Passed.\n[ssort] Suffix sort: * Passed.\n[md5] MD5 digest: * Passed.\n==================================================\nMicroBench PASS\nScored time: 1.961 ms\nTotal  time: 2.978 ms\nHIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "trainA": {
+    "tag": "r2-trainA-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_A",
+    "wall_s": 2.9003282729972852,
+    "cpu_s": 2.8985309999999997,
+    "ratio": 1.0006200634035949,
+    "rss_kib": 136288,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "trainB": {
+    "tag": "r2-trainB-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_B",
+    "wall_s": 2.9253645400021924,
+    "cpu_s": 2.9228899999999998,
+    "ratio": 1.0008466072969535,
+    "rss_kib": 136312,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "trainC": {
+    "tag": "r2-trainC-a0",
+    "binary": "out/p8/xpgo/bin/pgo_v3_C",
+    "wall_s": 2.9241922549990704,
+    "cpu_s": 2.92237,
+    "ratio": 1.0006235538275683,
+    "rss_kib": 136340,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "13",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "golden_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+ "plain": {
+  "median_s": 3.878399137989618,
+  "min_s": 3.8665280700079165,
+  "max_s": 3.890820344007807,
+  "rss_kib": 136024,
+  "all_ok": true,
+  "isolated": true
+ },
+ "trainA": {
+  "median_s": 2.888580049009761,
+  "min_s": 2.8559558099950664,
+  "max_s": 2.9003282729972852,
+  "rss_kib": 136308,
+  "all_ok": true,
+  "isolated": true
+ },
+ "trainB": {
+  "median_s": 2.89970327699848,
+  "min_s": 2.8856968540058006,
+  "max_s": 2.9253645400021924,
+  "rss_kib": 136340,
+  "all_ok": true,
+  "isolated": true
+ },
+ "trainC": {
+  "median_s": 2.9165168030012865,
+  "min_s": 2.9087565450026887,
+  "max_s": 2.9241922549990704,
+  "rss_kib": 136368,
+  "all_ok": true,
+  "isolated": true
+ },
+ "plain_over_trainA": 1.3426663177706217,
+ "plain_over_trainB": 1.3375158654178572,
+ "plain_over_trainC": 1.3298051751316815,
+ "status": "PASS"
+}
