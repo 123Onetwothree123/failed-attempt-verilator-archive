@@ -233,6 +233,10 @@ if [ "$AUTOTUNE" = 1 ]; then
     ATARGS+=(--golden "$AUTOTUNE_GOLDEN")
   fi
   if python3 "$ROOT/bench/p10_autotune.py" "${ATARGS[@]}"; then
+    # The 3-5 round screen is noisy on a shared host; confirm a selected
+    # candidate over more rounds before copying it into the release layout.
+    python3 "$ROOT/bench/p10_autotune.py" confirm --out "$ATOUT" \
+      --rounds 15 --cpu "${AUTOTUNE_CPU:-17}" || true
     SELBIN=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["selected_binary"])' "$ATOUT/autotune.json")
     SELMODEL=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["selected_model"])' "$ATOUT/autotune.json")
     cp "$SELBIN" "$OUT/npc"

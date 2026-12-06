@@ -85,9 +85,10 @@ default path is unchanged; `--autotune` and `--bolt` are mutually exclusive.
 
 - Model: 5-term NNLS, out-of-sample mean 2.3% / max 3.8%; top-1 0/2 and
   top-2 0/2 on the LTO candidate sets, so it only reduces the pool.
-- Primary: best confirmed 0.9984x; variant: 1.0015x.  No image gains >=1%;
-  both are non-regressing and bit-identical.  Default g192 stays.  The 3-5
-  round screen can show +1-2% from host noise; only `confirm` counts.
+- Primary: best confirmed 1.0088x (chunk2, 15 rounds); variant: 1.0015x.
+  No image reaches 1%; both are non-regressing and bit-identical.  Default
+  g192 stays.  The 3-5 round screen can show +1-2% from host noise; only
+  `confirm` counts.
 - BOLT does not stack: plain+BOLT is 1.259x, but chunk2 on top of BOLT is
   only 1.0042x primary / 1.0038x variant.  Ship BOLT; keep autotune as a
   tool.

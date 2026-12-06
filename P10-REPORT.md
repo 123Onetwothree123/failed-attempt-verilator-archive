@@ -104,8 +104,10 @@ model's decision gate.
 - Tune on the first 200k cycles.
 - Held-out segment = full image minus the 200k prefix.  For the primary
   candidate `64/4/8-g192-c8`, one clean 3-round block gave tail 1.0116x and
-  full 1.0099x; the 15-round full confirmation gave 0.9984x.  The tail
-  check therefore does not show a 1% win, and it shows no regression beyond
+  full 1.0099x; the 15-round full confirmation gave 0.9984x.  The seeded
+  chunk2 candidate gives tail 1.0020x and 1.0088x over 15 full rounds on
+  the primary; its variant 15-round full is 1.0015x.  The tail check
+  therefore does not show a 1% win, and it shows no regression beyond
   noise.
 - Transfer: the primary candidate measured on the variant image gives
   **0.9962x** (0.4% slower, within noise); it does not transfer as a win.
