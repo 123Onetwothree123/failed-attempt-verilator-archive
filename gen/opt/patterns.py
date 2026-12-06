@@ -176,7 +176,8 @@ def _normalize_drivers(d):
             taken.add(vid)
     d["drivers"] = [{"var": o["dst"], "op": o["id"]}
                     for o in sorted(d["ops"],
-                                    key=lambda z: z.get("dst", 1 << 60))
+                                    key=lambda z: (z.get("dst") is None,
+                                                   z.get("dst") or 0))
                     if o.get("dst") is not None]
 
 

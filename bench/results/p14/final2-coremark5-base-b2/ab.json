@@ -1,0 +1,156 @@
+{
+ "rounds": [
+  {
+   "baseline_wall": 15.64444256900606,
+   "candidate_wall": 14.512934010497702,
+   "speedup": 1.0779655276934283,
+   "runs": [
+    {
+     "tag": "r0-base-a0",
+     "wall": 15.645237658012775,
+     "user": 15.538998,
+     "ratio": 1.006836969669008,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 135948,
+     "min_avail_gb": 11.68
+    },
+    {
+     "tag": "r0-cand-a0",
+     "wall": 14.586971816999721,
+     "user": 14.520729000000001,
+     "ratio": 1.0045619484393462,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 135968,
+     "min_avail_gb": 12.56
+    },
+    {
+     "tag": "r0-cand-a0",
+     "wall": 14.438896203995682,
+     "user": 14.385097,
+     "ratio": 1.0037399263971374,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 135912,
+     "min_avail_gb": 12.56
+    },
+    {
+     "tag": "r0-base-a0",
+     "wall": 15.643647479999345,
+     "user": 15.617054999999999,
+     "ratio": 1.0017027845518471,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 135948,
+     "min_avail_gb": 12.63
+    }
+   ]
+  },
+  {
+   "baseline_wall": 15.11873456700414,
+   "candidate_wall": 14.242902402504114,
+   "speedup": 1.0614925342987704,
+   "runs": [
+    {
+     "tag": "r1-base-a1",
+     "wall": 15.292826709002838,
+     "user": 15.243057,
+     "ratio": 1.003265073994202,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 135920,
+     "min_avail_gb": 12.87
+    },
+    {
+     "tag": "r1-cand-a1",
+     "wall": 14.238633417000528,
+     "user": 14.207708,
+     "ratio": 1.0021766647372348,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 135848,
+     "min_avail_gb": 12.91
+    },
+    {
+     "tag": "r1-cand-a1",
+     "wall": 14.2471713880077,
+     "user": 14.225148,
+     "ratio": 1.001548200975322,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 135968,
+     "min_avail_gb": 12.89
+    },
+    {
+     "tag": "r1-base-a1",
+     "wall": 14.94464242500544,
+     "user": 14.889861000000002,
+     "ratio": 1.0036791092277786,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 135948,
+     "min_avail_gb": 12.93
+    }
+   ]
+  },
+  {
+   "baseline_wall": 15.194529384993075,
+   "candidate_wall": 14.388282339008583,
+   "speedup": 1.0560349753353566,
+   "runs": [
+    {
+     "tag": "r2-base-a2",
+     "wall": 14.998355253992486,
+     "user": 14.936236000000001,
+     "ratio": 1.0041589630742636,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 136004,
+     "min_avail_gb": 12.99
+    },
+    {
+     "tag": "r2-cand-a2",
+     "wall": 14.53837376300362,
+     "user": 14.467006000000001,
+     "ratio": 1.0049331397943444,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 135908,
+     "min_avail_gb": 12.68
+    },
+    {
+     "tag": "r2-cand-a2",
+     "wall": 14.238190915013547,
+     "user": 14.187606,
+     "ratio": 1.003565429926201,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 135980,
+     "min_avail_gb": 12.75
+    },
+    {
+     "tag": "r2-base-a2",
+     "wall": 15.390703515993664,
+     "user": 15.321061,
+     "ratio": 1.004545541329916,
+     "ok": true,
+     "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+     "maxrss_kb": 136056,
+     "min_avail_gb": 12.48
+    }
+   ]
+  }
+ ],
+ "baseline_median": 15.194529384993075,
+ "candidate_median": 14.388282339008583,
+ "speedup_median": 1.0614925342987704,
+ "speedup_min": 1.0560349753353566,
+ "speedup_max": 1.0779655276934283,
+ "all_ok": true,
+ "isolated": true,
+ "attempts": 3,
+ "maxrss_kb": 136056,
+ "min_avail_gb": 11.68,
+ "wall_user_max": 1.006836969669008
+}

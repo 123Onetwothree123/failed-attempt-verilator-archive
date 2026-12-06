@@ -101,3 +101,65 @@ Priority: (1) case/one-hot normalization (upper bound -21.9% EIR op traffic;
 gating trade-off must be measured), (2) implicit-width / extension folding
 (-9.8%, no node change), (3) slice/concat chain merging (small, no gating
 change). Do not build a `_GEN_` merge pass.
+
+---
+
+# P14 status: case/one-hot normalization
+
+Date: 2026-12-06. Branch `p14`, worktree `/home/abc/gsim-sv-proto-p14`,
+base P13 `8799d57`. Full report: `P14-REPORT.md`.
+
+## State: complete; gate passed by P14-B
+
+| item | full NPC | prefix | second image | action |
+|---|---:|---:|---:|---|
+| P14-B `casefold` (B2) | **+7.89%** | +4.34% | +6.15% | **KEEP** opt-in |
+| P14-B predicate extraction | -8.6% vs B2 | - | - | not shipped |
+| P14-A `extfold` alone | -0.2% | - | - | opt-in only |
+| P14-A+B | -4.2% vs B2 | - | - | not shipped |
+| P14-C | no candidates | - | - | negative |
+
+B2 on the frozen N1 IR: v1 98,475 -> 74,809 ops; EIR F 126,536 -> 79,531
+(-37.1%); M 9,324 -> 9,208; groups 795 -> 525; cut 24,553 -> 22,972;
+`.text` 1,004,785 -> 906,337. Casefold removes 3,906 identity casez chains
+(23,436 eq/mux ops); DCE drops 3,931 case wires.
+
+Full NPC is 7 both-order interleaved rounds (median 1.0789, min 1.0444, max
+1.1068, all `wall/user < 1.06`). Same-binary control: 1.0007 (0.994-1.013).
+Prefix is 5 rounds; second image `coremark5` is 3 rounds.
+
+P14-A removes 12,141 zext (F 114,450, -9.55%) but is wall-neutral, and with B
+it is 4.2% slower than B alone because the removed casts were materialization
+boundaries (executed ops/cycle 16,484 vs 16,299). P14-C census after B:
+dead/duplicate/constant candidates 0; 2 non-identity full case chains remain;
+`patterns`/`bits` change <0.03%.
+
+## Reproduce
+
+```sh
+python3 -m gen.opt.run_opt \
+  --ir /home/abc/gsim-sv-proto/out/stage1/npc-n1.ir.json \
+  --out out/p14/b2.opt.ir.json \
+  --passes casefold,fold,simplify,cse,dce
+python3 bench/p14_build.py \
+  --ir /home/abc/gsim-sv-proto/out/stage1/npc-n1.ir.json \
+  --out out/p14/mem-b2 --passes casefold,fold,simplify,cse,dce
+python3 bench/p14_ab.py --baseline out/p14/mem-base/npc \
+  --candidate out/p14/mem-b2/npc --rounds 7 --cpu 23 \
+  --out bench/results/p14/final3-full-base-b2
+```
+
+Tests: `python3 tests/expr/run_tests.py` and `python3 tests/run_all.py` PASS.
+
+## Memory
+
+All builds `memguard.sh 8`, all runs `memguard.sh 6`, one at a time under
+`build.lock`/`bench.lock`. Model peak RSS 136,076 KB; build peak RSS
+499,484 KB (baseline compile); lowest MemAvailable 9.15 GB.
+
+## Default recommendation
+
+Casefold is safe and worth making the default normalization, but P14 leaves
+the shipped `out/eir/npc.eir.json` and release artifacts untouched (opt-in).
+To adopt it, re-freeze the N1-derived IR/EIR/groups with the pass and rerun the
+release gate.

@@ -12,17 +12,30 @@ import importlib
 from . import util
 
 _REGISTRY = {}
-_OPTIONAL = ("simplify", "cse", "dce", "alias", "patterns", "bits")
+_DEFAULT = set()
+_OPTIONAL = ("simplify", "cse", "dce", "alias", "patterns", "bits",
+             "casefold", "extfold")
 
 
-def register(fn):
-    _REGISTRY[fn.__name__] = fn
-    return fn
+def register(fn=None, *, default=True):
+    def deco(f):
+        _REGISTRY[f.__name__] = f
+        if default:
+            _DEFAULT.add(f.__name__)
+        return f
+    if fn is None:
+        return deco
+    return deco(fn)
 
 
 def names():
     _import_optional()
     return sorted(_REGISTRY)
+
+
+def default_names():
+    _import_optional()
+    return sorted(_DEFAULT)
 
 
 def get(name):
@@ -44,7 +57,7 @@ def _import_optional():
 def run(d, passes=None, rebuild=True):
     _import_optional()
     if passes is None:
-        passes = names()
+        passes = default_names()
     stats = {}
     for name in passes:
         if name not in _REGISTRY:

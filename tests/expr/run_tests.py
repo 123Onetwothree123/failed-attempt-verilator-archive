@@ -7,7 +7,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCRIPTS = ("test_patterns.py", "test_bits.py", "test_cost.py")
+SCRIPTS = ("test_patterns.py", "test_bits.py", "test_cost.py",
+           "test_p14.py")
 
 
 def main(argv=None):

@@ -1,0 +1,42 @@
+{
+ "ir": "/home/abc/gsim-sv-proto/out/stage1/npc-n1.ir.json",
+ "opt_ir": "/home/abc/gsim-sv-proto-p14/out/p14/mem-base/opt.ir.json",
+ "passes": [],
+ "pass_stats": {},
+ "ops": 98475,
+ "F": 126536,
+ "M": 9324,
+ "extra_inline_instances": 34118,
+ "groups": 795,
+ "cut_edges": 24553,
+ "text": 1004785,
+ "extract_eq_fanout": 0,
+ "steps": {
+  "eir": {
+   "wall_s": 1.157,
+   "user_s": 1.096,
+   "maxrss_kb": 226196,
+   "min_avail_gb": 17.52
+  },
+  "group": {
+   "wall_s": 0.855,
+   "user_s": 0.819,
+   "maxrss_kb": 126540,
+   "min_avail_gb": 17.43
+  },
+  "codegen": {
+   "wall_s": 0.805,
+   "user_s": 0.735,
+   "maxrss_kb": 153900,
+   "min_avail_gb": 17.37
+  },
+  "compile": {
+   "wall_s": 18.571,
+   "user_s": 18.458,
+   "maxrss_kb": 499484,
+   "min_avail_gb": 14.24
+  }
+ },
+ "maxrss_kb": 499484,
+ "min_avail_gb": 14.24
+}

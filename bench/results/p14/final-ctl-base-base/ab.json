@@ -1,0 +1,79 @@
+{
+ "rounds": [
+  {
+   "baseline": {
+    "tag": "r0-base-a0",
+    "wall": 4.527021946007153,
+    "user": 4.336768999999999,
+    "ratio": 1.0438697440438154,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135948,
+    "min_avail_gb": 10.35
+   },
+   "candidate": {
+    "tag": "r0-cand-a0",
+    "wall": 4.12154348900367,
+    "user": 3.903529,
+    "ratio": 1.0558506133818066,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135944,
+    "min_avail_gb": 17.48
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r1-base-a1",
+    "wall": 4.174929130997043,
+    "user": 4.055651,
+    "ratio": 1.0294103538487516,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135944,
+    "min_avail_gb": 16.66
+   },
+   "candidate": {
+    "tag": "r1-cand-a1",
+    "wall": 4.124308869999368,
+    "user": 3.92688,
+    "ratio": 1.0502762676729025,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 136076,
+    "min_avail_gb": 17.1
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r2-base-a2",
+    "wall": 4.124773534000269,
+    "user": 4.017423,
+    "ratio": 1.0267212424482732,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 136076,
+    "min_avail_gb": 16.47
+   },
+   "candidate": {
+    "tag": "r2-cand-a2",
+    "wall": 3.92520221300947,
+    "user": 3.8717309999999996,
+    "ratio": 1.0138106735745511,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 136076,
+    "min_avail_gb": 16.49
+   }
+  }
+ ],
+ "baseline_median": 4.174929130997043,
+ "candidate_median": 4.12154348900367,
+ "speedup_median": 1.050843577008428,
+ "all_ok": true,
+ "isolated": true,
+ "attempts": 3,
+ "maxrss_kb": 136076,
+ "min_avail_gb": 10.35,
+ "wall_user_max": 1.0558506133818066
+}

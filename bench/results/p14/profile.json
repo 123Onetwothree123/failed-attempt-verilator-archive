@@ -1,0 +1,18 @@
+{
+ "cycles": 200000,
+ "base": {
+  "groups_checked": 50490540,
+  "groups_active": 25092991,
+  "ops_evaluated": 3938747394
+ },
+ "b2_like_b": {
+  "groups_checked": 45745160,
+  "groups_active": 21360761,
+  "ops_evaluated": 3259712205
+ },
+ "ab": {
+  "groups_checked": 42746100,
+  "groups_active": 21108040,
+  "ops_evaluated": 3296853417
+ }
+}

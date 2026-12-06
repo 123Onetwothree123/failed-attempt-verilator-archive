@@ -1,0 +1,79 @@
+{
+ "rounds": [
+  {
+   "baseline": {
+    "tag": "r0-base-a0",
+    "wall": 14.525642396998592,
+    "user": 14.495595000000002,
+    "ratio": 1.0020728639975516,
+    "ok": true,
+    "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "maxrss_kb": 136076,
+    "min_avail_gb": 16.82
+   },
+   "candidate": {
+    "tag": "r0-cand-a0",
+    "wall": 13.821152240998344,
+    "user": 13.775465,
+    "ratio": 1.0033165661557228,
+    "ok": true,
+    "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "maxrss_kb": 135908,
+    "min_avail_gb": 16.82
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r1-base-a1",
+    "wall": 14.627796920991386,
+    "user": 14.590724999999999,
+    "ratio": 1.0025407867663456,
+    "ok": true,
+    "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "maxrss_kb": 135948,
+    "min_avail_gb": 16.88
+   },
+   "candidate": {
+    "tag": "r1-cand-a1",
+    "wall": 13.822121425997466,
+    "user": 13.769059,
+    "ratio": 1.0038537438177486,
+    "ok": true,
+    "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "maxrss_kb": 135912,
+    "min_avail_gb": 16.88
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r2-base-a2",
+    "wall": 14.731838993990095,
+    "user": 14.666799,
+    "ratio": 1.0044345050334498,
+    "ok": true,
+    "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "maxrss_kb": 136072,
+    "min_avail_gb": 16.9
+   },
+   "candidate": {
+    "tag": "r2-cand-a2",
+    "wall": 13.773032312994474,
+    "user": 13.73397,
+    "ratio": 1.0028442113237814,
+    "ok": true,
+    "sha": "ee94ccc0d61a6658c210f89ac84a9f4086c54e90b8c9ab5dea6a7bb83eb2ce35",
+    "maxrss_kb": 135796,
+    "min_avail_gb": 17.87
+   }
+  }
+ ],
+ "baseline_median": 14.627796920991386,
+ "candidate_median": 13.821152240998344,
+ "speedup_median": 1.0582888451174042,
+ "all_ok": true,
+ "isolated": true,
+ "attempts": 3,
+ "maxrss_kb": 136076,
+ "min_avail_gb": 16.82,
+ "wall_user_max": 1.0044345050334498
+}

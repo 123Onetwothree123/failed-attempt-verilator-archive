@@ -1,0 +1,71 @@
+{
+ "ir": "/home/abc/gsim-sv-proto/out/stage1/npc-n1.ir.json",
+ "opt_ir": "/home/abc/gsim-sv-proto-p14/out/p14/mem-b2/opt.ir.json",
+ "passes": [
+  "casefold",
+  "fold",
+  "simplify",
+  "cse",
+  "dce"
+ ],
+ "pass_stats": {
+  "casefold": {
+   "identity": 3906
+  },
+  "fold": {
+   "canon": 1451,
+   "mux_nest": 2,
+   "elide": 232
+  },
+  "simplify": {
+   "elide": 232
+  },
+  "cse": {
+   "merged": 200
+  },
+  "dce": {
+   "dead_or": 60,
+   "dead_mux": 43,
+   "dead_and": 96,
+   "dead_not": 31,
+   "ops": 74809,
+   "vars_dropped": 3931
+  }
+ },
+ "ops": 74809,
+ "F": 79531,
+ "M": 9208,
+ "extra_inline_instances": 10779,
+ "groups": 525,
+ "cut_edges": 22972,
+ "text": 906337,
+ "extract_eq_fanout": 0,
+ "steps": {
+  "eir": {
+   "wall_s": 0.755,
+   "user_s": 0.702,
+   "maxrss_kb": 170272,
+   "min_avail_gb": 9.54
+  },
+  "group": {
+   "wall_s": 0.604,
+   "user_s": 0.563,
+   "maxrss_kb": 95156,
+   "min_avail_gb": 9.6
+  },
+  "codegen": {
+   "wall_s": 0.509,
+   "user_s": 0.468,
+   "maxrss_kb": 109108,
+   "min_avail_gb": 9.57
+  },
+  "compile": {
+   "wall_s": 16.601,
+   "user_s": 16.484,
+   "maxrss_kb": 368760,
+   "min_avail_gb": 9.31
+  }
+ },
+ "maxrss_kb": 368760,
+ "min_avail_gb": 9.31
+}

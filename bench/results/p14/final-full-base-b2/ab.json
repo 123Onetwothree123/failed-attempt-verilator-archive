@@ -1,0 +1,167 @@
+{
+ "rounds": [
+  {
+   "baseline": {
+    "tag": "r0-base-a0",
+    "wall": 3.8788532170001417,
+    "user": 3.837555,
+    "ratio": 1.0107615961204834,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 136064,
+    "min_avail_gb": 9.15
+   },
+   "candidate": {
+    "tag": "r0-cand-a0",
+    "wall": 3.7708609779947437,
+    "user": 3.576341,
+    "ratio": 1.0543907804078927,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135976,
+    "min_avail_gb": 10.64
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r1-base-a1",
+    "wall": 4.121176878004917,
+    "user": 3.866171,
+    "ratio": 1.0659582512012316,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 136068,
+    "min_avail_gb": 17.78
+   },
+   "candidate": {
+    "tag": "r1-cand-a1",
+    "wall": 3.771376175995101,
+    "user": 3.622652,
+    "ratio": 1.041053950529916,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135976,
+    "min_avail_gb": 17.15
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r2-base-a2",
+    "wall": 4.072434714995325,
+    "user": 3.8747900000000004,
+    "ratio": 1.0510078520372264,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135948,
+    "min_avail_gb": 17.84
+   },
+   "candidate": {
+    "tag": "r2-cand-a2",
+    "wall": 3.721348680992378,
+    "user": 3.597026,
+    "ratio": 1.0345626306266282,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135912,
+    "min_avail_gb": 17.88
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r3-base-a3",
+    "wall": 3.9300377259933157,
+    "user": 3.843702,
+    "ratio": 1.0224616075838646,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135908,
+    "min_avail_gb": 16.76
+   },
+   "candidate": {
+    "tag": "r3-cand-a3",
+    "wall": 3.6694044709875016,
+    "user": 3.557489,
+    "ratio": 1.0314591193359983,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135912,
+    "min_avail_gb": 17.14
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r4-base-a4",
+    "wall": 3.9271529919933528,
+    "user": 3.891596,
+    "ratio": 1.0091368662094813,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 136072,
+    "min_avail_gb": 16.12
+   },
+   "candidate": {
+    "tag": "r4-cand-a4",
+    "wall": 3.6259382059943164,
+    "user": 3.582595,
+    "ratio": 1.0120982712236009,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135976,
+    "min_avail_gb": 16.04
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r5-base-a5",
+    "wall": 3.8729284439905314,
+    "user": 3.8019329999999996,
+    "ratio": 1.018673512655413,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135948,
+    "min_avail_gb": 17.77
+   },
+   "candidate": {
+    "tag": "r5-cand-a5",
+    "wall": 3.6248544639965985,
+    "user": 3.598322,
+    "ratio": 1.0073735657888867,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135912,
+    "min_avail_gb": 16.24
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r6-base-a6",
+    "wall": 3.930075672993553,
+    "user": 3.856674,
+    "ratio": 1.0190323768598417,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135896,
+    "min_avail_gb": 17.02
+   },
+   "candidate": {
+    "tag": "r6-cand-a6",
+    "wall": 3.6260804109915625,
+    "user": 3.589464,
+    "ratio": 1.0102010804375146,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "maxrss_kb": 135976,
+    "min_avail_gb": 16.92
+   }
+  }
+ ],
+ "baseline_median": 3.9300377259933157,
+ "candidate_median": 3.6694044709875016,
+ "speedup_median": 1.0830722336914278,
+ "all_ok": true,
+ "isolated": true,
+ "attempts": 7,
+ "maxrss_kb": 136072,
+ "min_avail_gb": 9.15,
+ "wall_user_max": 1.0659582512012316
+}
