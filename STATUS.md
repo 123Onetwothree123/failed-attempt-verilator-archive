@@ -1,51 +1,46 @@
-# P8 status
+# P16 status
 
-Date: 2026-12-06. Branch `p8`, worktree `/home/abc/gsim-sv-proto-p8`,
-base `e06d445` (= P7 frozen `2fa3411` + MT docs).
+Date: 2026-12-06. Branch `p16`, worktree `/home/abc/gsim-sv-proto-p16`, base
+`master` `3a1f501`.
 
-## State: complete; gate passed by P8-A
+## State: complete, feasibility gate fired, no prototype
 
-Frozen model source `da14bec0...` is unchanged. The two shipped builds are
-compiler configurations:
-
-| build | wall s | vs frozen | gate |
-|---|---:|---:|---|
-| plain `clang++ -O3 -std=c++17 -flto` | **3.7841** | 1.0256x vs 3.8809 | <= 3.80 PASS |
-| `clang++ -O3 -std=c++17 -march=x86-64-v3 -fprofile-instr-use=<200k>` | **2.8703** | 1.0344x vs 2.9688 | <= 2.91 PASS |
-
-PGO is workload-specific (profile = first 200k cycles of the primary NPC
-image), same training regime as the frozen GCC PGO reference. `-march=v3`
-is host-specific (x86-64-v3); `-march=v4` SIGILLs on this AVX-512-less
-Arrow Lake CPU. `-march=native` is worse than v3. BOLT skipped: no `perf`,
-`llvm-bolt` or `perf2bolt` anywhere on the host.
-
-Correctness on finalists: full UART `0a299bbf...` (1,510,403 cycles, good
-trap), 200k prefix `1d40202d...`, second image `9a43e64a...`; RSS
-135.9-136.3 MB; `.text` 1,004,785 B plain-LTO / 1,433,321 B PGO+v3.
+**Verdict: RepCut's premise holds on NPC (replication 0.06-0.41x at P=2-4,
+cross traffic falls to 24.8 registers/cycle) but the design's activity is a
+bursty wavefront that a static register partition cannot follow. Best static
+partition: busiest slice 14,381 ops/cycle vs 21,494 T=1 -> work ceiling 1.49x.
+Predicted: 1.17x at P=2 (1 barrier), 1.30x at P=4, 1.16x at P=4 with two
+barriers, 1.00x with the 477 ns in-model barrier. Paper-style full-cycle
+RepCut: 0.33-0.89x. No prototype built (P=2 ceiling is below the 1.2x project
+gate and only 0.12x above the prototype gate).**
 
 ## Item ledger
 
 | item | result | action |
 |---|---|---|
-| P8-A compiler | plain `-flto` +1.77%; clang PGO +31% (not the P6 +0.24%); PGO+v3 +1.65% over PGO; GCC march -2%; PGO+LTO -5% | **KEEP** build flags |
-| P8-B act-batch | k=4 +1.11% isolated (5 rounds), but +0.21% under LTO, -1.67% under PGO+v3 | not shipped; patch kept |
-| P8-C always-active | 8 groups at 99.75% full-image rate, bodies 7.4-13.1 KB; unconditional execution -0.63% | reverted |
-| P8-D field compression | all-narrow -20.4%, cold -0.15%, narrow+fanout1 -11.5%; class-0 storage only 41 KB / 136 MB | reverted |
+| RepCut paper read | replication of comb only; registers shared; cost formula 2; 0.27-3.81% on RocketChip | model adopted |
+| per-cycle activity trace | new measurement-only `--cycle-masks` emitter (140-line patch); 302.8 MB full image; default `model.cpp` sha still `da14bec0...`; golden trap/cycles | patch kept, not applied |
+| register-ownership partition | 2,707 regs; 205 landmark groups; node-level and group-level cone closure | `bench/p16_repcut_feasibility.py` |
+| replication factor | static 0.005-1.12, active 0.014-2.01 for P=2/4/8; best P=2 0.014, P=4 0.37 | gate >3x not hit |
+| cross traffic | 0 comb cut reads after replication; 24.8 changed regs/cycle (0.9%); 43-word dirty bitmap | gate |
+| per-cycle work | busiest slice 17.6 k (P=2), 14.4 k (P=4), 14.4 k (P=8) vs 21.5 k | the binding limit |
+| predicted speedup | 1.17x P=2, 1.30x P=4 (1 barrier); 1.12x/1.16x (2 barriers); <=1.0x at 477 ns | **stop** |
+| full-cycle RepCut | 0.33x P=2, 0.53x P=4, 0.89x P=8; needs P>=16 to break even | negative |
 
 ## Artifacts
 
-- `P8-PROGRAM.md`, `P8-REPORT.md` (full tables and reasoning).
-- `bench/p8_build_a.sh` (reproducible compiler matrix; flock + cores 13,14).
-- `bench/p8_ab.py` (interleaved full-image A/B, core 13, `wall/user < 1.15`).
-- `bench/p8_c_analyze.py`, `bench/p8_b_census.py`, `bench/p8_d_census.py`,
-  `bench/p8_act_census.py` (read-only statistics).
-- `bench/p8-codegen-experiments.patch` (B/C/D prototypes, default-off; not
-  applied to the branch).
-- `bench/results/p8/` raw A/B JSON + UARTs; generated models and binaries
-  under `out/p8/` (not committed).
+- `P16-PROGRAM.md`, `P16-REPORT.md`.
+- `bench/p16_repcut_feasibility.py` (partition + replication, read-only),
+  `bench/p16_cycle_work_node.py` (per-cycle slice work, node and group level),
+  `bench/p16_cycle_work.py` (group-level only).
+- `bench/p16-cycle-mask.patch` (measurement-only codegen patch).
+- `bench/results/p16/{feasibility,cycle_work_node,cycle_work}.json`,
+  `summary.md`.
+- `out/p16/` (trace, models, binaries; gitignored).
 
 ## Next
 
-Nothing to pursue on the single-thread line: the model is frozen and the
-remaining 2.6% / 3.4% is compiler selection. If a future workload changes the
-PGO training set, retrain; otherwise ship `-flto` plain and the v3 PGO build.
+Nothing on this line. The 32-bank synthetic benchmark already shows the MT
+execution model scales when the active set is statically partitionable; NPC is
+not. If the program revisits parallelism, the target must be a different
+workload or a coarser execution model, not another partition of this graph.
