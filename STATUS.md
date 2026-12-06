@@ -132,3 +132,9 @@ frontend start-up handshake, not reset/DRAM/execution. Details:
 
 The NPC release hash is still `da14bec0...`; the probe/list additions are
 opt-in.
+
+## M3: stopped by decision
+
+M3 stopped by decision: XiangShan capacity too large (1.05 M ops, 86.7 MB
+single TU, 8.96 GB extraction peak, 5.45x slower than Verilator at -O1); the
+M2 result is preserved. No -O3/LTO/PGO measurements were taken.

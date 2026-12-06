@@ -97,8 +97,10 @@ the full text ends with `CoreMark Iterations/Sec 433`.
 - Reference trace and the matching EIR trace: first fire 2101, first commit
   2152 at PC 0x10000000, PC 0x10000048 at 2200, PC 0x80001e76 / instrCnt 60
   at 2500, first UART 4023. The EIR matches at every point.
-- M3 (`-O3 -flto` / PGO) was not run this round; the -O1 model is 5.45x
-  slower than Verilator (455.1 s vs 83.6 s full).
+- **M3 stopped by decision: XiangShan capacity too large** (1.05 M ops,
+  86.7 MB single TU, 8.96 GB extraction peak, 5.45x slower than Verilator at
+  -O1); the M2 result is preserved and no -O3/LTO/PGO measurements were
+  taken.
 
 ### Minimal reproducer for the one fixed structural gap
 
@@ -126,9 +128,9 @@ These do not affect the cmark result: the full UART is byte-identical.
   masked/partial SRAM writes and DPI-C harness memories (RAM and flash).
 - **Envelope:** the model is 86.7 MB of C++, 8,276 groups and 10 minutes of
   compile at `-O1`; it runs the full image in 455.1 s (1.07 GB RSS), 5.45x
-  slower than Verilator at the same `-O1`-equivalent. `-O3 -flto`/PGO were
-  not run this round. A 1 M-op design is within the stated op gate but at
-  the practical edge of this code generator (one huge TU, stack depth).
+  slower than Verilator. This is the current codegen capacity boundary for a
+  1 M-op design (one huge TU, 8.96 GB extraction peak, stack depth); M3 was
+  stopped by decision.
 
 ## 5. Artifacts
 
