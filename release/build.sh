@@ -28,14 +28,18 @@ THREADS=1
 PARTITION=auto
 PARTITION_SET=0
 PIN=${GSIM_MT_PIN:-}
+AUTOTUNE=0
+AUTOTUNE_BUDGET=${AUTOTUNE_BUDGET:-600}
 
 usage() {
   cat <<EOF
 usage: $0 [--pgo|--gcc|--clang] [--threads N] [--partition FILE] [--pin LIST]
-          [--regenerate] [--out DIR] [--model DIR]
+          [--regenerate] [--out DIR] [--model DIR] [--autotune] [--budget S]
   --pgo          GCC -O3 + profile-generate/train/profile-use (workload-specific)
   --gcc          GCC -O3 plain
   --clang        clang++ -O3 plain (default)
+  --autotune     codegen parameter autotune (P10); see AUTOTUNE.md
+  --budget S     autotune wall-clock budget in seconds (default 600)
   --threads N    opt-in MT build, 1..8 (default: 1)
                  N=1: $OUT/model + $OUT/npc, byte-identical T=1 model
                  N>1: $OUT/model_tN + $OUT/npc_tN, codegen --threads N
@@ -57,6 +61,8 @@ while [ $# -gt 0 ]; do
     --pgo) KIND=gcc-pgo; CXX=g++; shift ;;
     --gcc) KIND=gcc; CXX=g++; shift ;;
     --clang) KIND=clang; CXX=clang++; shift ;;
+    --autotune) AUTOTUNE=1; shift ;;
+    --budget) AUTOTUNE_BUDGET=$2; shift 2 ;;
     --threads) THREADS=$2; shift 2 ;;
     --partition) PARTITION=$2; PARTITION_SET=1; shift 2 ;;
     --pin) PIN=$2; shift 2 ;;
@@ -67,6 +73,11 @@ while [ $# -gt 0 ]; do
     *) usage >&2; exit 2 ;;
   esac
 done
+
+if [ "$AUTOTUNE" = 1 ] && [ "$THREADS" -gt 1 ]; then
+  echo "--autotune is single-thread only (--threads 1)" >&2
+  exit 2
+fi
 
 case "$THREADS" in
   ''|*[!0-9]*) echo "--threads must be an integer 1..8" >&2; exit 2 ;;
@@ -145,6 +156,40 @@ if [ "$MT" = 1 ]; then
 fi
 
 mkdir -p "$OUT"
+
+# P10 autotune is an opt-in early exit: it selects a codegen parameter set
+# and builds the model itself.  Without --autotune the rest of this script is
+# the unchanged P7/g192 path.
+if [ "$AUTOTUNE" = 1 ]; then
+  ATIR=${AUTOTUNE_IR:-$ROOT/out/stage1/npc-n1.ir.json}
+  if [ ! -f "$ATIR" ]; then
+    echo "--autotune needs the v1 IR (AUTOTUNE_IR, default $ATIR)" >&2
+    exit 2
+  fi
+  ATOUT=${AUTOTUNE_OUT:-$OUT/autotune}
+  ATARGS=(run --ir "$ATIR" --budget "$AUTOTUNE_BUDGET" --out "$ATOUT")
+  ATARGS+=(--image-kind "${AUTOTUNE_KIND:-primary}")
+  if [ -n "${AUTOTUNE_IMAGE:-}" ]; then
+    ATARGS+=(--image "$AUTOTUNE_IMAGE")
+  fi
+  if [ -n "${AUTOTUNE_CYCLES:-}" ]; then
+    ATARGS+=(--cycles "$AUTOTUNE_CYCLES")
+  fi
+  if [ -n "${AUTOTUNE_GOLDEN:-}" ]; then
+    ATARGS+=(--golden "$AUTOTUNE_GOLDEN")
+  fi
+  if python3 "$ROOT/bench/p10_autotune.py" "${ATARGS[@]}"; then
+    SELBIN=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["selected_binary"])' "$ATOUT/autotune.json")
+    SELMODEL=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["selected_model"])' "$ATOUT/autotune.json")
+    cp "$SELBIN" "$OUT/npc"
+    rm -rf "$OUT/model"
+    mkdir -p "$OUT/model"
+    cp -a "$SELMODEL"/. "$OUT/model"/
+    echo "built $OUT/npc (autotune, budget ${AUTOTUNE_BUDGET}s)"
+    exit 0
+  fi
+  echo "autotune did not complete; falling back to default g192" >&2
+fi
 
 locked() {
   if [ -n "$BUILD_LOCK" ]; then
