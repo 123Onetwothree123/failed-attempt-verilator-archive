@@ -1,0 +1,48 @@
+{
+ "format": "gsim-sv-eir",
+ "version": 1,
+ "design": "eir_cse_extract",
+ "clock": "clock",
+ "reset": "reset",
+ "reset_active_high": true,
+ "vars": [
+  {"id": 0, "name": "clock", "width": 1, "signed": false, "kind": "input", "top": true, "direction": "input"},
+  {"id": 1, "name": "reset", "width": 1, "signed": false, "kind": "input", "top": true, "direction": "input"},
+  {"id": 2, "name": "a", "width": 8, "signed": false, "kind": "input", "top": true, "direction": "input"},
+  {"id": 3, "name": "y", "width": 8, "signed": false, "kind": "output", "top": true, "direction": "output"}
+ ],
+ "nodes": [
+  {"id": 0, "kind": "input", "width": 1, "signed": false, "var": 0, "mem": null, "expr": null},
+  {"id": 1, "kind": "input", "width": 1, "signed": false, "var": 1, "mem": null, "expr": null},
+  {"id": 2, "kind": "input", "width": 8, "signed": false, "var": 2, "mem": null, "expr": null},
+  {"id": 3, "kind": "comb", "width": 8, "signed": false, "var": null, "mem": null,
+   "expr": {"op": "add", "width": 8, "signed": false, "args": [
+     {"op": "add", "width": 8, "signed": false, "args": [
+       {"op": "add", "width": 8, "signed": false, "args": [
+         {"node": 2}, {"const": "1", "width": 8, "signed": false}]},
+       {"const": "2", "width": 8, "signed": false}]},
+     {"const": "3", "width": 8, "signed": false}]}},
+  {"id": 4, "kind": "comb", "width": 8, "signed": false, "var": null, "mem": null,
+   "expr": {"op": "add", "width": 8, "signed": false, "args": [
+     {"op": "add", "width": 8, "signed": false, "args": [
+       {"op": "add", "width": 8, "signed": false, "args": [
+         {"node": 2}, {"const": "1", "width": 8, "signed": false}]},
+       {"const": "2", "width": 8, "signed": false}]},
+     {"const": "3", "width": 8, "signed": false}]}},
+  {"id": 5, "kind": "comb", "width": 8, "signed": false, "var": 3, "mem": null,
+   "expr": {"op": "add", "width": 8, "signed": false, "args": [
+     {"op": "add", "width": 8, "signed": false, "args": [
+       {"op": "add", "width": 8, "signed": false, "args": [
+         {"node": 2}, {"const": "1", "width": 8, "signed": false}]},
+       {"const": "2", "width": 8, "signed": false}]},
+     {"op": "add", "width": 8, "signed": false, "args": [
+       {"op": "add", "width": 8, "signed": false, "args": [
+         {"op": "add", "width": 8, "signed": false, "args": [
+           {"node": 2}, {"const": "1", "width": 8, "signed": false}]},
+         {"const": "2", "width": 8, "signed": false}]},
+       {"const": "3", "width": 8, "signed": false}]}]}}
+ ],
+ "sinks": [],
+ "outputs": [3],
+ "stats": {}
+}

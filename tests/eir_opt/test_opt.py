@@ -83,6 +83,18 @@ class OptTests(unittest.TestCase):
             self.assertEqual(json.dumps(a, sort_keys=True),
                              json.dumps(b, sort_keys=True))
 
+    def test_new_comb_avoids_id_collision(self):
+        # CSE/DCE can remove nodes before extraction, so len(nodes) is not a
+        # safe next id; a collision silently redirects leaves to a live node.
+        eir = eir_ref.load(os.path.join(FIXTURES, "simple.eir.json"))
+        eir["nodes"] = eir["nodes"][:-1]
+        max_id = max(n["id"] for n in eir["nodes"])
+        nid = opt._new_comb(eir, {"op": "add", "width": 8, "signed": False,
+                                  "args": [{"node": 2}, {"node": 2}]})
+        self.assertGreater(nid, max_id)
+        ids = [n["id"] for n in eir["nodes"]]
+        self.assertEqual(len(ids), len(set(ids)))
+
     def test_validate_rejects_bad_tree(self):
         eir = eir_ref.load(os.path.join(FIXTURES, "simple.eir.json"))
         bad = copy.deepcopy(eir)

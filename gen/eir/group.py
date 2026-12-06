@@ -68,6 +68,12 @@ def tree_leaves(tree, out=None):
     elif "op" in tree:
         for arg in tree.get("args", ()):
             tree_leaves(arg, out)
+        if tree["op"] == "v2_switch":
+            for _i, arm in tree.get("cases", ()) or ():
+                tree_leaves(arm, out)
+            tree_leaves(tree.get("default"), out)
+        if tree["op"] == "v2_table":
+            tree_leaves(tree.get("default"), out)
     return out
 
 

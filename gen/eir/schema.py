@@ -79,6 +79,11 @@ def iter_tree(tree):
         yield cur
         if "op" in cur:
             stack.extend(reversed(cur.get("args", ())))
+            if cur["op"] == "v2_switch":
+                arms = [a for _i, a in cur.get("cases", ()) or ()]
+                stack.extend(reversed(arms + [cur.get("default")]))
+            if cur["op"] == "v2_table":
+                stack.append(cur.get("default"))
 
 
 def tree_node_refs(tree):

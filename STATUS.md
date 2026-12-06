@@ -118,3 +118,54 @@ code and no default codegen changed; master untouched.
 - Core 12; builds under `flock /home/abc/gsim-probe/build.lock`; all temp
   models under `/tmp/opencode/v2`; no long benchmarks.
 - No master change, no default codegen change, no PR.
+
+---
+
+# P15 result: M1 measured, G1 failed, M2 closed
+
+Date: 2026-12-06. Branch `v2-design`, base `3a1f501`. Default v1 generator
+output is byte-identical (`cmp` model.cpp/model.h against the pre-change
+build); master untouched.
+
+## Gates
+
+| gate | requirement | result | verdict |
+|---|---|---|---|
+| G1 correctness | 200k + fixtures bit-identical | 200k `1d40202d...`, full `0a299bbf...`, fixtures 14/14 | PASS |
+| G1 F | F down >=10% | **126,536 -> 108,757 (-14.05%)** | PASS |
+| G1 wall | prefix >=+2% | **0.980x (both), 0.986x ext, 0.991x case** | **FAIL** |
+| G2 | ungated +8% | ungated lower-bound probe 4.28x **slower** | **CLOSED (premise false)** |
+
+Per the pre-registered decision tree: G1 wall failed -> stop, do not start M2.
+
+## M1 numbers (3 interleaved rounds, core 12, clang -O3)
+
+| build | 200k s | vs ref | full s | vs ref | `.text` B |
+|---|---:|---:|---:|---:|---:|
+| frozen ref | 0.5512 | 1.000 | 3.948 | 1.000 | 1,071,733 |
+| ext-fold only | 0.5592 | 0.986 | 4.0005 | 0.987 | 1,062,469 |
+| case switch only | 0.5562 | 0.991 | 3.9741 | 0.993 | 1,023,678 |
+| both | 0.5625 | 0.980 | 3.952 | 0.999 | 1,011,021 |
+
+Dynamic A (200k, `--profile`): 19,693.7 -> 17,994.6 (**-8.63%**).
+Structure: fields 5,201 -> 4,861, groups 795 -> 683, active words 100 -> 86.
+Case pass: 171 chains, 7,520 ops -> 171. Ext-fold: 12,243 zext removed.
+
+**A -8.6% bought ~0 wall.** The wall is dominated by per-step fixed cost and
+code layout, not tree ops. Full `--act-all` probe (all groups every step, still
+paying field overhead): 0.566 s -> 2.423 s on 200k (**4.28x slower**), so
+ungated cannot pass G2 even after removing all field compare/broadcast.
+
+## Retained change
+
+`gen/eir/opt.py`: `_new_comb` used `len(nodes)` as the next id; CSE/DCE can
+remove nodes first, so the id collides with a live node and extraction silently
+redirects leaves. Fix: `max(id)+1`. Regression test
+`tests/eir_opt/test_opt.py::test_new_comb_avoids_id_collision`; the new
+`tests/v2_equiv.py` runs flatten+interp on 17 fixtures.
+After the fix E3's real effect is only F -3.8% (not the bogus -62.5%).
+
+## Not retained (negative / measurement only)
+
+`gen/v2/passes.py` (ext-fold, case switch), the `--v2-cases` emitter path and
+the `--act-all` probe stay on this branch only; none is on a default path.

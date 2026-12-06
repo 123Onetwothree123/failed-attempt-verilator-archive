@@ -145,6 +145,31 @@ def _load_json(path):
         return json.load(f)
 
 
+def _contains_v2_table(obj):
+    def has(t):
+        if not isinstance(t, dict):
+            return False
+        if t.get("op") in ("v2_table", "v2_switch"):
+            return True
+        if has(t.get("default")):
+            return True
+        for _i, arm in t.get("cases", ()) or ():
+            if has(arm):
+                return True
+        return any(has(a) for a in t.get("args", ()))
+
+    for node in obj.get("nodes", ()):
+        if has(node.get("expr")):
+            return True
+    for sink in obj.get("sinks", ()):
+        for key in ("addr", "data", "enable"):
+            if has(sink.get(key)):
+                return True
+        if any(has(a) for a in sink.get("args", ()) or ()):
+            return True
+    return False
+
+
 class _Eir:
     def __init__(self, obj):
         self.obj = obj
@@ -184,6 +209,12 @@ class _Eir:
         if "op" in t:
             for a in t.get("args", []):
                 self.walk(a, visit)
+            if t["op"] == "v2_table" and t.get("default") is not None:
+                self.walk(t["default"], visit)
+            if t["op"] == "v2_switch":
+                self.walk(t.get("default"), visit)
+                for _i, arm in t.get("cases", ()) or ():
+                    self.walk(arm, visit)
 
     def refs(self, t):
         out = []
@@ -355,6 +386,7 @@ class _Model:
                  settle_words=_WORDS_PER_FUNC, activation="maskor",
                  pass_profile=False, lazy_pre=True, dispatch="chain",
                  commit_changed=True, threads=1, partition="auto",
+                 act_all=False,
                  absorb="defer", field_cache="off", field_cache_max=32,
                  field_cache_subset="all"):
         self.eir = eir
@@ -364,6 +396,7 @@ class _Model:
         self.lazy_pre = lazy_pre
         self.dispatch = dispatch
         self.commit_changed = commit_changed
+        self.act_all = act_all
         self.field_cache = field_cache
         self.field_cache_max = field_cache_max
         self.field_cache_subset = field_cache_subset
@@ -1048,6 +1081,7 @@ class _Emitter:
         self.cse_saved = 0
         self._field_cache = {}
         self.mt_q = 0
+        self.v2_tables = {}
 
     def _load_helpers(self):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -1066,9 +1100,21 @@ class _Emitter:
                    bool(t.get("signed", False)))
         else:
             args = tuple(self._cse_key(a) for a in t.get("args", []))
-            key = ("o", t["op"], int(t["width"]),
-                   bool(t.get("signed", False)), int(t.get("lsb", 0)),
-                   int(t.get("count", 1)), args)
+            if t["op"] == "v2_table":
+                key = ("t", int(t["width"]), args,
+                       tuple(_const_value(e) for e in t.get("entries", ())),
+                       self._cse_key(t["default"])
+                       if t.get("default") is not None else None)
+            elif t["op"] == "v2_switch":
+                key = ("s", int(t["width"]), args,
+                       tuple((i, self._cse_key(a))
+                             for i, a in t.get("cases", ()) or ()),
+                       self._cse_key(t["default"])
+                       if t.get("default") is not None else None)
+            else:
+                key = ("o", t["op"], int(t["width"]),
+                       bool(t.get("signed", False)), int(t.get("lsb", 0)),
+                       int(t.get("count", 1)), args)
         self._key_cache[id(t)] = key
         return key
 
@@ -1082,6 +1128,12 @@ class _Emitter:
             size = 1
             for a in t.get("args", []):
                 size += self._cse_size(a)
+            if t.get("op") == "v2_table" and t.get("default") is not None:
+                size += self._cse_size(t["default"])
+            if t.get("op") == "v2_switch":
+                size += self._cse_size(t.get("default"))
+                for _i, arm in t.get("cases", ()) or ():
+                    size += self._cse_size(arm)
         self._size_cache[id(t)] = size
         return size
 
@@ -1267,6 +1319,38 @@ class _Emitter:
 
         def truth(expr, cls):
             return self._truth(expr, cls)
+
+        if name == "v2_switch":
+            idx = self._cvt(self._read_tree(args[0], ctx, cond), argc[0], 0)
+            body = "([&]() -> uint64_t { switch ((uint64_t)(%s)) {" % idx
+            for i, arm in sorted(t.get("cases", ()), key=lambda kv: int(kv[0])):
+                ac = clsv(eir.tree_width(arm))
+                body += " case %d: return %s;" % (
+                    int(i), self._finish(self._read_tree(arm, ctx, True),
+                                         ac, 0, width))
+            dflt = t.get("default")
+            if dflt is None:
+                dflt = {"const": "0", "width": width, "signed": False}
+            dc = clsv(eir.tree_width(dflt))
+            body += " default: return %s; } }())" % self._finish(
+                self._read_tree(dflt, ctx, True), dc, 0, width)
+            return self._finish(body, 0, ccls, width)
+
+        if name == "v2_table":
+            tname, tab = self.v2_tables[id(t)]
+            selw = eir.tree_width(args[0])
+            n = len(tab.get("entries", ()))
+            idx = self._cvt(self._read_tree(args[0], ctx, cond), argc[0], 0)
+            if tab.get("default") is not None:
+                dflt = self._read_tree(tab["default"], ctx, True)
+            else:
+                dflt = "0ULL"
+            if selw < 64 and n == (1 << selw):
+                expr = "%s[(uint64_t)(%s)]" % (tname, idx)
+            else:
+                expr = "((uint64_t)(%s) < %du ? %s[(uint64_t)(%s)] : (%s))" \
+                    % (idx, n, tname, idx, dflt)
+            return self._finish(expr, 0, ccls, width)
 
         if name == "not":
             if dcls == 0:
@@ -2422,10 +2506,39 @@ class _Emitter:
             return {}, set()
         return {f: "v64_%d" % f[1] for f in fields}, writes & fields
 
+    def _collect_v2_tables(self):
+        """Assign a static table name to every v2_table tree, in tree order."""
+        self.v2_tables = {}
+        counter = [0]
+
+        def walk(t):
+            if not isinstance(t, dict):
+                return
+            if t.get("op") == "v2_table":
+                key = id(t)
+                if key not in self.v2_tables:
+                    self.v2_tables[key] = ("_v2t%d" % counter[0], t)
+                    counter[0] += 1
+                walk(t.get("default"))
+                for a in t.get("args", []):
+                    walk(a)
+                return
+            for a in t.get("args", []):
+                walk(a)
+
+        for n in self.eir.nodes:
+            if n.get("expr") is not None:
+                walk(n["expr"])
+        for s in self.eir.sinks:
+            for t in self.m._sink_trees(s):
+                walk(t)
+        return self.v2_tables
+
     def _source(self):
         m = self.m
         lines = []
         add = lines.append
+        self._collect_v2_tables()
         add('#include "model.h"')
         add("#include <cstdint>")
         add("#include <cstdio>")
@@ -2442,6 +2555,15 @@ class _Emitter:
         add("")
         add(self.helpers)
         add("")
+        for _key, (tname, t) in sorted(self.v2_tables.items(),
+                                       key=lambda kv: kv[1][0]):
+            vals = [_lit(_const_value(e), int(t["width"]), 0)
+                    for e in t.get("entries", ())]
+            add("static const uint64_t %s[%d] = {%s};"
+                % (tname, max(1, len(vals)),
+                   ", ".join(vals) if vals else "0ULL"))
+        if self.v2_tables:
+            add("")
 
         if m.mt:
             self._emit_mt_runtime(add)
@@ -2748,6 +2870,11 @@ class _Emitter:
                 for w in range(m.n_words):
                     add("    _lw += (active_[%d] != 0);" % w)
                 add("    pp_left_words_ += _lw; }")
+            elif m.act_all:
+                add("  for (int _w = 0; _w < %d; ++_w) active_[_w] = 255;"
+                    % m.n_words)
+                add("  settle();")
+                add("  commit();")
             else:
                 if not m.lazy_pre:
                     add("  settle();")
@@ -3095,8 +3222,12 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              pass_profile=False, lazy_pre=True, dispatch="chain",
              group_heat=None, commit_changed=True, threads=1,
              partition="auto", absorb="defer", field_cache="off",
-             field_cache_max=32, field_cache_subset="all"):
+             field_cache_max=32, field_cache_subset="all", v2_cases=False,
+             act_all=False):
     obj = _load_json(eir_path)
+    if not v2_cases and _contains_v2_table(obj):
+        raise SystemExit(
+            "EIR contains v2_table; pass --v2-cases to the generator")
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
     if group_heat is not None:
@@ -3112,7 +3243,8 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
                    commit_changed=commit_changed, threads=threads,
                    partition=partition, absorb=absorb,
                    field_cache=field_cache, field_cache_max=field_cache_max,
-                   field_cache_subset=field_cache_subset)
+                   field_cache_subset=field_cache_subset,
+                   act_all=act_all)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -3152,6 +3284,9 @@ def main(argv=None):
     p.add_argument("--partition", default="auto")
     p.add_argument("--mt-absorb", choices=("defer", "poll", "bitmap"),
                    default="defer")
+    p.add_argument("--v2-cases", action="store_true", default=False)
+    p.add_argument("--act-all", action="store_true", default=False,
+                   help="measurement only: evaluate every group every step")
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
@@ -3167,7 +3302,8 @@ def main(argv=None):
                      absorb=args.mt_absorb,
                      field_cache=args.field_cache,
                      field_cache_max=args.field_cache_max,
-                     field_cache_subset=args.field_cache_subset)
+                     field_cache_subset=args.field_cache_subset,
+                     v2_cases=args.v2_cases, act_all=args.act_all)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 

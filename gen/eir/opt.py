@@ -764,7 +764,11 @@ def _collect(tree, container, slot, path, is_node_root, out):
 
 
 def _new_comb(eir, tree):
-    node = {"id": len(eir["nodes"]), "kind": "comb",
+    # ids are dense only after _renumber(); CSE/DCE can remove nodes before
+    # extraction, so len(nodes) can collide with a live id and silently
+    # redirect leaves to the wrong node.
+    next_id = max((n["id"] for n in eir["nodes"]), default=-1) + 1
+    node = {"id": next_id, "kind": "comb",
             "width": tree["width"], "signed": bool(tree.get("signed", False)),
             "var": None, "mem": None, "expr": tree}
     eir["nodes"].append(node)
