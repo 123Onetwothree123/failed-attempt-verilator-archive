@@ -1035,10 +1035,18 @@ def single_instance():
     except BlockingIOError:
         print("another autotune holds %s" % AUTOTUNE_LOCK, flush=True)
         return None
-    own = os.getpid()
+    skip = set()
+    pid = os.getpid()
+    while pid > 1:
+        skip.add(pid)
+        try:
+            stat = Path("/proc/%d/stat" % pid).read_text()
+            pid = int(stat.rsplit(")", 1)[1].split()[1])
+        except (OSError, ValueError, IndexError):
+            break
     others = []
     for p in Path("/proc").iterdir():
-        if not p.name.isdigit() or int(p.name) == own:
+        if not p.name.isdigit() or int(p.name) in skip:
             continue
         try:
             argv = (p / "cmdline").read_bytes().split(b"\0")

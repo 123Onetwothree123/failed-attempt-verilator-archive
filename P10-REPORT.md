@@ -121,6 +121,31 @@ plain `clang -O3 -flto`.  This is consistent with P8-B: `-flto` absorbs the
 codegen gains that exist on the non-LTO build, and P8-C/D show the remaining
 structural levers are also redundant or negative under LTO.
 
+
+### BOLT does not stack
+
+P11's post-link BOLT pass is the stronger optimization and it does not stack
+with the tuner: both reorder the same hot settle blocks.
+
+| build (primary image) | wall | vs plain g192 |
+|---|---:|---:|
+| plain LTO g192 | 3.961 s | 1.000x |
+| plain LTO + BOLT g192 | 3.156 s | 1.259x |
+| plain LTO + BOLT, `settle-chunk 2` | 3.166 s | 1.256x |
+
+The chunk2 candidate that looked ~+1% on plain LTO is +0.42% on BOLT
+(primary, 15 paired rounds, 95% 0.997-1.017) and +0.38% (variant, 5 rounds,
+0.991-1.006): below the gate and inside the noise.  Both BOLT binaries keep
+the UART and prefix goldens, and the build reproduces P11's win
+(3.96 -> 3.16 s, 1.259x).
+
+BOLT data is per-layout: reusing the g192 profile on the chunk2 binary
+(different settle-loop code size) produced a 0.784x binary, 22% slower.  The
+release `--bolt` flow profiles the binary it just built, so this is only a
+warning against sharing a profile across parameter sets.  For the same
+reason `--autotune` and `--bolt` are rejected together: pick BOLT (the 1.26x
+win) or the tuner, not both.
+
 ## 5. Cache, budget, failure modes
 
 - Structural feature cache: EIR by v1-IR sha + fusion params; groups by EIR
@@ -137,6 +162,17 @@ structural levers are also redundant or negative under LTO.
   misranks chunk2/chunk8; (c) 200k-prefix and full-image rankings disagree
   at the 1% level; (d) shared-host contention produces 1-2% outliers, so the
   final decision needs 15-round confirmation, not the 3-5 round screen.
+
+- Locking: `ab_full` owns `bench.lock`; an older call path wrapped a second
+  `flock` around it and self-deadlocked on a second fd, holding the lock for
+  every other benchmark.  The tuner now refuses nested locks, caps each wait
+  at 600 s, takes a process-wide `autotune.lock`, and refuses to start while
+  another `p10_autotune` is alive; it is never wrapped in an outer `flock`.
+- Memory and concurrency: builds are `-j2`, one build/benchmark at a time;
+  BOLT and timed runs ran behind `memguard.sh` (8 GB build / 6 GB run).
+  Peak child RSS was 541 MB (`perf2bolt`), 144 MB (`npc`), 135 MB
+  (`llvm-bolt`); the lowest MemAvailable seen was 8 GB.  `perf.data` and
+  `fdata` are deleted as soon as each BOLT run finishes.
 
 ## 6. Release integration
 

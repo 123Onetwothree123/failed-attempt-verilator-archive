@@ -22,7 +22,9 @@ default compiler flags are the release plain flags, `clang++ -O3 -std=c++17
    layout term and LTO can invert the chunk ranking);
 5. run a full-image interleaved A/B for the best measured candidates;
 6. keep a candidate only if it is bit-identical and at least 1% faster than
-   the default; otherwise keep the default.
+   the default; otherwise keep the default;
+7. `confirm --rounds 15` re-runs the selected candidate and downgrades it to
+   the default if the longer A/B is below 1%.
 
 Holdout protocol: tuning uses the first 200k cycles.  The full-image A/B
 includes the held-out segment (200k -> full); `autotune validate` additionally
@@ -41,46 +43,28 @@ Primary: `microbench-riscv64gc-npc.bin`, 1,510,403 cycles.  Variant:
 are built with the release flags (`-O3 -std=c++17 -flto`) and pass the full
 UART and 200k prefix goldens.
 
-On the primary image the 3-round full A/B selected `64/6/8-g192-c2`
-(`settle-chunk 2`, everything else default): 3.8561 s vs 3.7932 s, paired
-median 1.0166x.  An independent 10-round A/B on the same binaries gave
-3.8584 s vs 3.8287 s (paired median 1.0092x); pooled over all 13 rounds the
-paired median is 1.0101x (bootstrap 95% 0.998-1.021).  Held-out tail
-(`full - prefix`): 3.3111 s vs 3.3040 s (paired median 1.0021x).
+Each image ran 8 candidates; the default-fusion chunk2/chunk8 seeds are
+always measured because the model has no layout term.  On the primary image
+the 200k prefix ranked `64/4/8-g192-c8` first (0.5455 s); a 5-round full A/B
+gave 0.9929x for it and 1.0093x for `64/6/8-g192-c8`.  The 15-round
+`confirm` reduced both to 0.9984x, so nothing cleared 1%.  On the variant
+image the 5-round A/B for `64/6/8-g192-c2` gave 1.0220x; 15 rounds gave
+1.0015x.  **No candidate clears +1% on either image after confirmation, so
+the tuner keeps g192** (default, bit-identical).
 
-On the variant image the 3-round A/B measured the same candidate at
-4.3600 s vs 4.3333 s (paired median 1.0056x), below the 1% gate, so the
-tuner returned the default.  The independent 10-round A/B gave 4.5445 s vs
-4.4896 s (paired median 1.0111x); pooled over 13 rounds 1.0062x (95%
-1.000-1.016).  Held-out tail: 3.8409 s vs 3.7950 s (paired median 1.0121x).
-The configuration selected on the primary image therefore transfers to the
-second image without a regression.
+The longer paired runs show why the screen is not enough.  `settle-chunk 2`
+on plain LTO is +1.0% on the primary over 13 rounds (1.0101x, bootstrap 95%
+0.998-1.021) but only +0.4% on the variant over 25 rounds (1.0043x,
+1.000-1.014); a 3-round gate selected it, a 5-round gate did not.  Paired
+single rounds span 0.91-1.06x from code layout and host load, so the ~1%
+differences are at the noise floor.  Use `--rounds 3` for the screen and
+`confirm --rounds 15` before shipping a near-threshold choice.
 
-| image | default wall | chunk2 wall | paired full ratio | tail ratio |
-|---|---:|---:|---:|---:|
-| primary (13 paired rounds) | 3.856 s | 3.825 s | 1.0101x | 1.0021x |
-| variant (13 paired rounds) | 4.496 s | 4.437 s | 1.0062x | 1.0121x |
-
-Walls are the per-side medians; ratios are medians of the per-round paired
-ratios, so they differ slightly from the ratio of the two wall columns.
-
-The effect is 0.5-1%, i.e. at the noise floor of this host.  Paired single
-rounds span 0.91-1.06x from code layout and scheduler effects, so a 3-round
-median can miss or invent a 1% step.  A repeat 5-round tuner run on the
-primary image selected the default (best finalist 1.0093x), while the
-3-round run selected chunk2: the 1% gate is threshold-unstable at this
-effect size.  `--rounds 3` is a screen; use `--rounds 10` before shipping a
-near-threshold choice.  Both `autotune.json` files are kept under
-`bench/results/p10/autotune-primary-r{3,5}.json`.
-
-Model error on these runs: the 6-point calibration holdout has 2.3% mean
-absolute error (3.8% max, top-2 hit).  On the LTO autotune screens the
-absolute error is 2.3% median / 4.4% mean (primary) and 4.7% median / 5.6%
-mean (variant), but the predicted order puts the measured winner last on
-both images: top-1 0/2, top-2 0/2.  The pool winner is a layout/chunk effect
-the five-term model does not represent, which is why the tuner always
-measures `settle-chunk` 2 and 8 at the default fusion point and why the full
-A/B, not the model, decides.
+Model error: the 6-point calibration holdout has 2.3% mean absolute error
+(3.8% max, top-2 hit).  On the final LTO candidate sets the model ranks the
+measured best #3 (primary) and #8 (variant): top-1 0/2, top-2 0/2.  The
+five-term model has no layout term, so it can reduce the 210-point pool but
+cannot make the final decision; the full A/B does that.
 
 ### BOLT (P11) does not stack
 
@@ -93,9 +77,9 @@ changes, so the two optimizations overlap instead of adding:
 | plain LTO + BOLT g192 | 3.156 s | 1.259x |
 | plain LTO + BOLT, `settle-chunk 2` | 3.166 s | 1.256x |
 
-The chunk2 gain is +1.0% on plain LTO but +0.4% on BOLT (primary: 15 paired
-rounds, 1.0042x, bootstrap 95% 0.997-1.017; variant: 5 rounds, 1.0038x,
-0.991-1.006).  That is below the 1% gate and inside the per-round noise
+The chunk2 gain is +1.0% on the primary and +0.4% on the variant in plain
+LTO, but only +0.4% on BOLT (primary: 15 paired rounds, 1.0042x, bootstrap
+95% 0.997-1.017; variant: 5 rounds, 1.0038x, 0.991-1.006).  That is below the 1% gate and inside the per-round noise
 band.  Conclusion: ship the P11 BOLT build; keep autotune as an opt-in tool,
 but do not expect its gain on top of BOLT.
 
@@ -216,6 +200,9 @@ was 8 GB.
 # second image
 AUTOTUNE_KIND=variant ./release/build.sh --autotune
 
+# re-check a selected candidate with more rounds
+python3 bench/p10_autotune.py confirm --out out/release/autotune --rounds 15
+
 # explicit inputs
 AUTOTUNE_IR=/path/to/design.ir.json \
 AUTOTUNE_IMAGE=/path/to/image.bin \
@@ -248,19 +235,6 @@ release flow is unchanged.
   structural model is a ranker, not a portable absolute-time predictor.
 - **Group cap granularity.** The cap is an op cap; a design with no natural
   cut near the cap can make several caps equivalent.
-
-## Measured result on the NPC (negative)
-
-The full search was run on two images under the release plain flags
-(`clang++ -O3 -std=c++17 -flto`).  No candidate cleared +1% after
-confirmation: primary best 0.9984x / 0.9984x, variant best 1.0015x
-(15 rounds).  Default g192 is kept.  `-flto` absorbs the sub-1% codegen gains
-that are visible on the non-LTO build, and the five-term model has no
-code-layout term for the chunk-size inversion.  See `P10-REPORT.md`.
-
-Use `autotune confirm --out DIR --rounds 15` after a run that selects a
-candidate: the 3-5 round screen on this shared host has 1-2% outliers, so a
-candidate survives only if the longer confirmation is still >=1%.
 
 ## Cache hit
 
