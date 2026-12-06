@@ -1,0 +1,22 @@
+{
+ "image_kind": "variant",
+ "image": "/home/abc/gsim-sv-proto-p10/bench/data/microbench_variant_test4x.bin",
+ "rounds": 3,
+ "full_median": {
+  "default": 4.408513368995045,
+  "candidate": 4.370287315003225,
+  "speedup": 1.0087468056986986
+ },
+ "prefix_median": {
+  "default": 0.5676517490064725,
+  "candidate": 0.5752785780059639,
+  "speedup": 0.9867423726676429
+ },
+ "heldout_tail_s": {
+  "default": 3.840861619988573,
+  "candidate": 3.7950087369972607,
+  "speedup": 1.0120824182944022
+ },
+ "all_ok": true,
+ "wall_user_max": 1.0024169154270643
+}

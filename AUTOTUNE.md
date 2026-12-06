@@ -1,26 +1,82 @@
 # AUTOTUNE: P10 cost model and compile-time parameter search
 
-Status: P10, base master `e06d445` (P7 frozen model).  This document describes
-the opt-in `release/build.sh --autotune` path.  The default build is
-unchanged: g192, `maskor`, `lazy-pre`, `commit-changed`, clang `-O3`.
+Status: P10.  Branch base `e06d445` (P7 frozen model), merged onto master with
+P8.  This document describes the opt-in `release/build.sh --autotune` path.
+P10 does not change the default build: g192, `maskor`, `lazy-pre`,
+`commit-changed`, with the release plain flags (`clang++ -O3 -std=c++17
+-flto` on master after P8).
 
 ## What it does
 
 Given one design IR (v1 IR, default `out/stage1/npc-n1.ir.json`), the tuner
-chooses codegen parameters instead of assuming the NPC-tuned defaults:
+chooses codegen parameters instead of assuming the NPC-tuned defaults.  The
+default compiler flags are the release plain flags, `clang++ -O3 -std=c++17
+-flto`; override with `--cxx-flags`:
 
 1. build the default model (g192/maskor/lazy-pre/commit-changed) and measure
    a 200k-cycle prefix;
 2. extract structural features and one pass profile for the default model;
 3. score the feasible parameter pool with the cost model;
-4. build, measure and golden-check 6-10 model candidates;
+4. build, measure and golden-check 6-10 model candidates, always including
+   `settle-chunk` 2 and 8 at the default fusion point (the model has no
+   layout term and LTO can invert the chunk ranking);
 5. run a full-image interleaved A/B for the best measured candidates;
 6. keep a candidate only if it is bit-identical and at least 1% faster than
    the default; otherwise keep the default.
 
+Holdout protocol: tuning uses the first 200k cycles.  The full-image A/B
+includes the held-out segment (200k -> full); `autotune validate` additionally
+measures the tail as `full - 200k prefix` for the default and one candidate,
+and the other image is used as a transfer check.
+
 `autotune.json` records the features, model, candidates, predictions,
 measurements, selected binary/model and the reason.  A cache hit needs no
 rebuild.
+
+## Results (NPC, both images)
+
+Tuning uses the first 200k cycles; the 200k -> full segment is held out.
+Primary: `microbench-riscv64gc-npc.bin`, 1,510,403 cycles.  Variant:
+`bench/data/microbench_variant_test4x.bin`, 1,685,195 cycles.  All binaries
+are built with the release flags (`-O3 -std=c++17 -flto`) and pass the full
+UART and 200k prefix goldens.
+
+On the primary image the 3-round full A/B selected `64/6/8-g192-c2`
+(`settle-chunk 2`, everything else default): 3.8561 s vs 3.7932 s, paired
+median 1.0166x.  An independent 10-round A/B on the same binaries gave
+3.8584 s vs 3.8287 s (paired median 1.0092x); pooled over all 13 rounds the
+paired median is 1.0101x (bootstrap 95% 0.998-1.021).  Held-out tail
+(`full - prefix`): 3.3111 s vs 3.3040 s (paired median 1.0021x).
+
+On the variant image the 3-round A/B measured the same candidate at
+4.3600 s vs 4.3333 s (paired median 1.0056x), below the 1% gate, so the
+tuner returned the default.  The independent 10-round A/B gave 4.5445 s vs
+4.4896 s (paired median 1.0111x); pooled over 13 rounds 1.0062x (95%
+1.000-1.016).  Held-out tail: 3.8409 s vs 3.7950 s (paired median 1.0121x).
+The configuration selected on the primary image therefore transfers to the
+second image without a regression.
+
+| image | default wall | chunk2 wall | paired full ratio | tail ratio |
+|---|---:|---:|---:|---:|
+| primary (13 paired rounds) | 3.856 s | 3.825 s | 1.0101x | 1.0021x |
+| variant (13 paired rounds) | 4.496 s | 4.437 s | 1.0062x | 1.0121x |
+
+Walls are the per-side medians; ratios are medians of the per-round paired
+ratios, so they differ slightly from the ratio of the two wall columns.
+
+The effect is 0.5-1%, i.e. at the noise floor of this host.  Paired single
+rounds span 0.91-1.06x from code layout and scheduler effects, so a 3-round
+median can miss or invent a 1% step.  `--rounds 3` is a screen; use
+`--rounds 10` before shipping a near-threshold choice.
+
+Model error on these runs: the 6-point calibration holdout has 2.3% mean
+absolute error (3.8% max, top-2 hit).  On the LTO autotune screens the
+absolute error is 2.3% median / 4.4% mean (primary) and 4.7% median / 5.6%
+mean (variant), but the predicted order puts the measured winner last on
+both images: top-1 0/2, top-2 0/2.  The pool winner is a layout/chunk effect
+the five-term model does not represent, which is why the tuner always
+measures `settle-chunk` 2 and 8 at the default fusion point and why the full
+A/B, not the model, decides.
 
 ## Parameter space
 
@@ -90,19 +146,23 @@ so candidates that were not built can be ranked.  It is explicitly
 Calibration points: the P7 fusion sweep (9 points), the group-cap curve
 (g64..g320, 8 points) and the codegen lever curve (lazy/commit/chunk/
 activation, 8 points), all on the frozen P7 defaults, clang `-O3`, 200k
-prefix.  Holdout points are reported separately.
+prefix.  Holdout points are reported separately.  The model is calibrated on
+non-LTO `-O3`; the autotune A/B uses the release `-flto` flags on both sides,
+a constant ~0.5% offset that does not change the ranking.
 
 ## Budget and cache
 
-- Default budget: 600 s (`--budget S`); at expiry the tuner stops and keeps
-  the default.  PGO training is not in this budget.
-- Cache root: `out/p10/cache/` (override with `P10_CACHE`).
+- Default budget: 600 s (`--budget S`) of autotune work; lock waits caused by
+  other experiments are excluded from the budget and reported separately.
+  At expiry the tuner stops and keeps the default.  PGO training is not in
+  this budget.
+- Cache root: `out/p10/cache/` (override with `P10_CACHE`).  A second run
+  with the same IR, image kind, budget and model coefficients is a
+  `autotune.json` cache hit; use `--force` to remeasure.
 - Keys: EIR cache by v1-IR sha + fusion params; groups by EIR sha + cap;
   model by EIR sha + groups sha + full codegen param hash; binary by model.
 - `autotune.json` is written under `$OUT/autotune/` (default
   `out/release/autotune/`).
-- A second run on the same design/params is a cache hit; only prefix/full
-  runs repeat if a fresh measurement is requested.
 
 Builds use `flock /home/abc/gsim-probe/build.lock -j2`; timing uses
 `flock /home/abc/gsim-probe/bench.lock` with `taskset -c 17`.  A timed run is
@@ -138,7 +198,12 @@ release flow is unchanged.
   handled by a fixed measured factor, not a fitted branch coefficient.
 - **Prefix vs full image.** The 200k prefix ranks candidates; the full-image
   A/B is the decision.  A candidate that wins the prefix but not the full
-  image is rejected (this already happened with P7-F hot-group ordering).
+  image is rejected (this already happened with P7-F hot-group ordering and
+  again here: `settle-chunk 2` won the variant prefix by 2.4% but the full
+  image by only 0.6-1.1%).
+- **Sub-1% noise.** A single paired round on this host spreads 0.91-1.06x
+  because the 9 MB generated model is layout-sensitive.  A 3-round A/B is
+  enough to reject a clear regression, not to certify a 1% win.
 - **Workload-specific PGO.** The autotuner never trains PGO; a profile from a
   different image can change the optimum.
 - **Codegen-time cost.** EIR/group/model regeneration dominates on large

@@ -33,6 +33,8 @@ MAIN = str(ROOT / "bench/npc_main.cpp")
 PREFIX_CYCLES = 200000
 PREFIX_SHA = ("1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780"
               "a0d6f274")
+PREFIX_SHA_VARIANT = ("1fca1af50e31a873d8b519292d7ad13fdf800f186df549b42d3"
+                      "604f73a03a26d")
 GOLDEN_SHA = ("0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506"
               "207b76e5e")
 VARIANT_GOLDEN_SHA = ("9a43e64a78ab23ee6c36f93ca4fda679839021f64434787149e"
@@ -160,12 +162,13 @@ class Workspace:
             run_cmd(cmd, cwd=self.root)
         return out, False
 
-    def binary_for(self, model, params, profile=False):
-        name = "npc_profile" if profile else "npc"
-        out = model / name
+    def binary_for(self, model, params, profile=False, cxx_flags=None):
+        flags = cxx_flags or ["-O3", "-std=c++17"]
+        tag = "profile" if profile else "plain"
+        out = model / ("npc_%s_%s"
+                       % (tag, sha_text(" ".join(flags))))
         if out.exists():
             return out, True
-        flags = ["-O3", "-std=c++17"]
         with Locks(BUILD_LOCK):
             run_cmd(["clang++"] + flags + ["-I", str(model),
                      str(model / "model.cpp"), MAIN, "-o", str(out)],
@@ -174,7 +177,7 @@ class Workspace:
 
 
 def run_prefix(binary, image=IMAGE, cpu=CPU, outdir=None, tag="p",
-               timeout=180):
+               timeout=180, golden=PREFIX_SHA):
     outdir = Path(outdir or "/tmp/opencode/p10run")
     outdir.mkdir(parents=True, exist_ok=True)
     uart = outdir / ("%s.uart" % tag)
@@ -195,7 +198,7 @@ def run_prefix(binary, image=IMAGE, cpu=CPU, outdir=None, tag="p",
     sha = hashlib.sha256(data).hexdigest()
     return {"tag": tag, "wall": wall, "user": user,
             "ratio": wall / user if user else 99.0,
-            "ok": sha == PREFIX_SHA, "sha": sha,
+            "ok": sha == golden, "sha": sha,
             "stderr": proc.stderr}
 
 
@@ -228,7 +231,8 @@ def run_full(binary, image=IMAGE, cycles=FULL_CYCLES, golden=GOLDEN_SHA,
 
 
 def measure_prefix_interleaved(binaries, rounds=3, cpu=CPU, image=IMAGE,
-                               outdir=None, max_attempts=9):
+                               outdir=None, max_attempts=9,
+                               golden=PREFIX_SHA):
     """Interleaved prefix timing of several binaries under bench.lock."""
     outdir = Path(outdir or "/tmp/opencode/p10run")
     outdir.mkdir(parents=True, exist_ok=True)
@@ -241,12 +245,14 @@ def measure_prefix_interleaved(binaries, rounds=3, cpu=CPU, image=IMAGE,
             clean = True
             cur = {}
             order = list(binaries.items())
-            if attempts % 2 == 0:
-                order.reverse()
+            shift = attempts % len(order)
+            order = order[shift:] + order[:shift]
             for name, binary in order:
                 r = len(rows[name])
+                safe = str(name).replace("/", "_").replace(" ", "_")
                 rec = run_prefix(binary, image=image, cpu=cpu, outdir=outdir,
-                                 tag="r%d-%s-a%d" % (r, name, attempts))
+                                 tag="r%d-%s-a%d" % (r, safe, attempts),
+                                 golden=golden)
                 cur[name] = rec
                 if not rec["ok"] or rec["ratio"] >= 1.15:
                     clean = False
@@ -281,13 +287,14 @@ def feature_record(ws, eir, groups, params, profile_path=None):
 
 
 def build_point(ws, ir, params, image=IMAGE, want_profile=False,
-                compile_only=False):
+                compile_only=False, cxx_flags=None):
     """Build one candidate; returns paths and cache flags."""
     t0 = time.monotonic()
     eir, eir_hit = ws.eir_for(ir, params)
     groups, groups_hit = ws.groups_for(eir, params)
     model, model_hit = ws.model_for(eir, groups, params, profile=False)
-    binary, bin_hit = ws.binary_for(model, params, profile=False)
+    binary, bin_hit = ws.binary_for(model, params, profile=False,
+                                    cxx_flags=cxx_flags)
     rec = {"params": dict(params), "eir": str(eir),
            "groups": str(groups), "model": str(model),
            "binary": str(binary), "cache": {
@@ -296,7 +303,8 @@ def build_point(ws, ir, params, image=IMAGE, want_profile=False,
            "build_s": round(time.monotonic() - t0, 2)}
     if want_profile:
         pmodel, pm_hit = ws.model_for(eir, groups, params, profile=True)
-        pbinary, pb_hit = ws.binary_for(pmodel, params, profile=True)
+        pbinary, pb_hit = ws.binary_for(pmodel, params, profile=True,
+                                        cxx_flags=cxx_flags)
         rec["profile_model"] = str(pmodel)
         rec["profile_binary"] = str(pbinary)
         rec["cache"].update({"profile_model": pm_hit,
@@ -515,10 +523,12 @@ def autotune(args):
     image = args.image
     cycles = args.cycles
     golden = args.golden
+    prefix_golden = PREFIX_SHA
     if args.image_kind == "variant":
         image = VARIANT_IMAGE
         cycles = VARIANT_CYCLES
         golden = VARIANT_GOLDEN_SHA
+        prefix_golden = PREFIX_SHA_VARIANT
     print("autotune image=%s kind=%s budget=%ds"
           % (image, args.image_kind, args.budget), flush=True)
 
@@ -550,12 +560,14 @@ def autotune(args):
 
     # Default point and template profile.
     default_params = dict(DEFAULT)
-    dpoint = build_point(ws, ir, default_params, want_profile=True)
+    dpoint = build_point(ws, ir, default_params, want_profile=True,
+                         cxx_flags=args.cxx_flags_list)
     perr = ws.path("profile", "default.err")
     # Profile runs are not timed; keep them off bench.lock.
     prof = run_prefix(dpoint["profile_binary"],
                       image=image, cpu=args.cpu,
-                      outdir=outdir / "profile", tag="default")
+                      outdir=outdir / "profile", tag="default",
+                      golden=prefix_golden)
     perr.write_text(prof["stderr"])
     sys.path.insert(0, str(ROOT / "bench"))
     import p10_features as pf
@@ -573,7 +585,8 @@ def autotune(args):
     # Default prefix baseline, 3 isolated rounds.
     with Locks(BENCH_LOCK):
         drecs = [run_prefix(dpoint["binary"], image=image, cpu=args.cpu,
-                            outdir=outdir / "prefix", tag="default-r%d" % r)
+                            outdir=outdir / "prefix", tag="default-r%d" % r,
+                            golden=prefix_golden)
                  for r in range(args.rounds)]
     dwalls = [x["wall"] for x in drecs if x["ok"] and x["ratio"] < 1.15]
     if not dwalls:
@@ -681,8 +694,21 @@ def autotune(args):
         if len(chosen) >= args.max_candidates:
             break
 
-    # Build and measure the chosen candidates.
+    # Always measure the default-fusion chunk2/chunk8 points: the model has
+    # no layout term, and LTO can invert the chunk-size ranking.
+    seed_params = [dict(DEFAULT, chunk=2), dict(DEFAULT, chunk=8)]
+    seed_keys = {param_key(x) for x in seed_params}
+    by_key = {param_key(c["params"]): c for c in pool}
+    seeds = [by_key[k] for k in seed_keys if k in by_key]
+    chosen = seeds + [c for c in chosen
+                      if param_key(c["params"]) not in seed_keys]
+    chosen = chosen[:args.max_candidates]
+
+    # Build all chosen candidates first, then time the whole set in one
+    # rotating interleaved block.  Per-candidate blocks gave the default a
+    # different neighbour each time and let session drift order the results.
     results = []
+    binaries = {"default": dpoint["binary"]}
     for idx, cand in enumerate(chosen):
         if work_elapsed() > args.budget:
             print("budget reached before candidate %d" % idx, flush=True)
@@ -691,37 +717,22 @@ def autotune(args):
         label = candidate_label(p)
         print("candidate %d %s predicted %.4f s"
               % (idx, label, cand["score"] * PREFIX_CYCLES), flush=True)
-        rec = build_point(ws, ir, p, want_profile=True)
+        rec = build_point(ws, ir, p, want_profile=True,
+                          cxx_flags=args.cxx_flags_list)
         # Profile run is not timed; do not hold bench.lock.
         prof = run_prefix(rec["profile_binary"], image=image,
                           cpu=args.cpu, outdir=outdir / "profile",
-                          tag="cand%d" % idx)
+                          tag="cand%d" % idx, golden=prefix_golden)
         perr = ws.path("profile", "cand%d.err" % idx)
         perr.write_text(prof["stderr"])
         st = cand["structure"]
         dy = observed_dynamic(str(perr), st, p)
-        # Measure prefix interleaved with the default in the same block so
-        # session drift cannot favour a candidate.
-        summary, attempts = measure_prefix_interleaved(
-            {"default": dpoint["binary"], "cand": rec["binary"]},
-            rounds=args.rounds, image=image, cpu=args.cpu,
-            outdir=outdir / "prefix", max_attempts=args.rounds * 2)
-        s = summary["cand"]
-        if not s["ok"] or s["median"] is None:
-            print("  dropped: prefix golden/contention", flush=True)
-            continue
-        wall = s["median"]
-        block_default = summary["default"]["median"]
+        binaries[label] = rec["binary"]
         results.append({
-            "label": label, "params": p, "prefix_wall": wall,
-            "prefix_vs_default": block_default / wall,
-            "prefix_vs_session_default": default_prefix / wall,
-            "prefix_ok": True, "prefix_rounds": len(s["rounds"]),
-            "default_block_wall": block_default,
-            "profile_ok": prof["ok"], "dynamic": {
-                k: dy[k] for k in ("A", "checks", "changes", "evals",
-                                   "calls", "chunk_calls", "exec",
-                                   "active_group_frac")},
+            "label": label, "params": p, "profile_ok": prof["ok"],
+            "dynamic": {k: dy[k] for k in (
+                "A", "checks", "changes", "evals", "calls",
+                "chunk_calls", "exec", "active_group_frac")},
             "predicted_prefix": cand["score"] * PREFIX_CYCLES,
             "structure": {k: st[k] for k in (
                 "M", "F", "n_fields", "groups", "active_words", "C",
@@ -730,10 +741,28 @@ def autotune(args):
             "model": rec["model"],
             "cache": rec["cache"],
         })
-        print("  prefix %.4f s (%.4fx block default, %.4fx session) "
-              "A=%.1f checks=%.1f"
-              % (wall, block_default / wall, default_prefix / wall,
-                 dy["A"], dy["checks"]), flush=True)
+    if results:
+        summary, attempts = measure_prefix_interleaved(
+            binaries, rounds=args.rounds, image=image, cpu=args.cpu,
+            outdir=outdir / "prefix", golden=prefix_golden,
+            max_attempts=args.rounds + 6)
+        dmed = summary["default"]["median"]
+        kept = []
+        for r in results:
+            s = summary.get(r["label"], {})
+            if not s.get("ok") or s.get("median") is None:
+                print("  dropped %s: golden/contention" % r["label"],
+                      flush=True)
+                continue
+            r["prefix_wall"] = s["median"]
+            r["prefix_vs_default"] = dmed / s["median"]
+            r["prefix_vs_session_default"] = default_prefix / s["median"]
+            r["prefix_rounds"] = len(s["rounds"])
+            kept.append(r)
+            print("  %s prefix %.4f s (%.4fx block default)"
+                  % (r["label"], s["median"], dmed / s["median"]),
+                  flush=True)
+        results = kept
 
     if not results:
         report = {"fallback": "no-candidate", "default_prefix": default_prefix,
@@ -755,20 +784,21 @@ def autotune(args):
                "top1": order[0] == best_actual,
                "top2": best_actual in order[:2]}
 
-    # Take the best measured candidates that beat the default by >=0.5%.
+    # Full A/B the top measured candidates.  The prefix only ranks; the
+    # >=1% gate is applied to the full-image result, so a candidate that
+    # looks flat on 200k still gets a decision on the whole image.
     results.sort(key=lambda r: -r["prefix_vs_default"])
-    finalists = [r for r in results if r["prefix_vs_default"] >= 1.005]
-    finalists = finalists[:args.finalists]
+    finalists = results[:args.finalists]
     abs_results = []
     selected = None
     for f in finalists:
         if work_elapsed() >= args.budget:
             break
         print("full A/B vs default: %s" % f["label"], flush=True)
-        with Locks(BENCH_LOCK):
-            a = ab_full(dpoint["binary"], f["binary"], image, cycles,
-                        golden, rounds=args.rounds,
-                        outdir=outdir / ("ab-" + candidate_label(f["params"])))
+        a = ab_full(dpoint["binary"], f["binary"], image, cycles,
+                    golden, rounds=args.rounds,
+                    outdir=outdir / ("ab-" + candidate_label(
+                        f["params"]).replace("/", "_")))
         abs_results.append({"label": f["label"], "ab": a})
         if a.get("ok") and a["speedup_median"] >= 1.01 and a["all_ok"]:
             if selected is None or a["speedup_median"] > \
@@ -821,6 +851,88 @@ def autotune(args):
     return 0
 
 
+def validate(args):
+    """Held-out tail check: full minus 200k prefix, default vs candidate."""
+    ws = Workspace(ROOT, os.environ.get("P10_CACHE"))
+    ir = Path(args.ir)
+    default_params = dict(DEFAULT)
+    if args.default_binary:
+        dbin = args.default_binary
+    else:
+        dpoint = build_point(ws, ir, default_params,
+                             cxx_flags=args.cxx_flags_list)
+        dbin = dpoint["binary"]
+    image = args.image
+    cycles = args.cycles
+    golden = args.golden
+    prefix_golden = PREFIX_SHA
+    if args.image_kind == "variant":
+        image = VARIANT_IMAGE
+        cycles = VARIANT_CYCLES
+        golden = VARIANT_GOLDEN_SHA
+        prefix_golden = PREFIX_SHA_VARIANT
+    outdir = Path(args.out)
+    outdir.mkdir(parents=True, exist_ok=True)
+    recs = {"default_full": [], "cand_full": [],
+            "default_prefix": [], "cand_prefix": []}
+    attempts = 0
+    with Locks(BENCH_LOCK):
+        while (min(len(v) for v in recs.values()) < args.rounds
+               and attempts < args.rounds + 8):
+            attempts += 1
+            order = ["default_full", "cand_full",
+                     "default_prefix", "cand_prefix"]
+            shift = attempts % len(order)
+            order = order[shift:] + order[:shift]
+            cur = {}
+            for name in order:
+                if name.endswith("_full"):
+                    binp = dbin if name.startswith("default") else \
+                        args.candidate_binary
+                    rec = run_full(binp, image, cycles, golden, args.cpu,
+                                   outdir, "%s-a%d" % (name, attempts))
+                else:
+                    binp = dbin if name.startswith("default") else \
+                        args.candidate_binary
+                    rec = run_prefix(binp, image=image, cpu=args.cpu,
+                                     outdir=outdir,
+                                     tag="%s-a%d" % (name, attempts),
+                                     golden=prefix_golden)
+                cur[name] = rec
+            if all(r["ok"] and r["ratio"] < 1.15 for r in cur.values()):
+                for name, rec in cur.items():
+                    recs[name].append(rec)
+            else:
+                print("  drop validation round %d" % attempts, flush=True)
+    if not all(recs.values()):
+        print("validation did not collect clean rounds", flush=True)
+        return 1
+    med = {k: statistics.median([x["wall"] for x in v])
+           for k, v in recs.items()}
+    tail_default = med["default_full"] - med["default_prefix"]
+    tail_cand = med["cand_full"] - med["cand_prefix"]
+    result = {
+        "image_kind": args.image_kind,
+        "image": image,
+        "rounds": args.rounds,
+        "full_median": {"default": med["default_full"],
+                        "candidate": med["cand_full"],
+                        "speedup": med["default_full"] / med["cand_full"]},
+        "prefix_median": {"default": med["default_prefix"],
+                          "candidate": med["cand_prefix"],
+                          "speedup": med["default_prefix"] /
+                          med["cand_prefix"]},
+        "heldout_tail_s": {"default": tail_default,
+                           "candidate": tail_cand,
+                           "speedup": tail_default / tail_cand},
+        "all_ok": all(x["ok"] for v in recs.values() for x in v),
+        "wall_user_max": max(x["ratio"] for v in recs.values() for x in v),
+    }
+    (outdir / "validate.json").write_text(json.dumps(result, indent=1) + "\n")
+    print(json.dumps(result, indent=1), flush=True)
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -863,13 +975,31 @@ def main(argv=None):
     r.add_argument("--caps", default="128,160,192,224,256")
     r.add_argument("--max-candidates", type=int, default=8)
     r.add_argument("--finalists", type=int, default=2)
+    r.add_argument("--cxx-flags", default="-O3 -std=c++17 -flto")
     r.add_argument("--force", action="store_true",
                    help="ignore a cached autotune.json")
     r.add_argument("--model", default=None)
     r.add_argument("--out", default=str(ROOT / "out/p10/autotune"))
     r.set_defaults(func=autotune)
 
+    v = sub.add_parser("validate")
+    v.add_argument("--ir", default=str(ROOT / "out/stage1/npc-n1.ir.json"))
+    v.add_argument("--candidate-binary", required=True)
+    v.add_argument("--default-binary", default=None)
+    v.add_argument("--image-kind", choices=("primary", "variant"),
+                   default="primary")
+    v.add_argument("--image", default=IMAGE)
+    v.add_argument("--cycles", type=int, default=FULL_CYCLES)
+    v.add_argument("--golden", default=GOLDEN_SHA)
+    v.add_argument("--rounds", type=int, default=3)
+    v.add_argument("--cpu", default=CPU)
+    v.add_argument("--cxx-flags", default="-O3 -std=c++17 -flto")
+    v.add_argument("--out", default=str(ROOT / "out/p10/validate"))
+    v.set_defaults(func=validate)
+
     args = ap.parse_args(argv)
+    if hasattr(args, "cxx_flags"):
+        args.cxx_flags_list = args.cxx_flags.split()
     return args.func(args)
 
 

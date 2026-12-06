@@ -18,13 +18,19 @@ Branch `p10`, worktree `/home/abc/gsim-sv-proto-p10`, base master `e06d445`
 - `release/build.sh --autotune [--budget S]`: opt-in early exit; default path
   is unchanged.
 
-## In progress
+## Result
 
-- Calibration: 9 P7 fusion points already extracted; group-cap curve
-  (g64..g320) and codegen lever curve (lazy/commit/chunk/activation) are being
-  measured with the frozen P7 defaults on core 17.
-- Then: refit with all points, run autotune on the primary and variant images,
-  full A/B gate, AUTOTUNE.md and final report.
+- Calibration: 25 measured points (P7 fusion 9, group cap 8, codegen levers
+  8); NNLS fit 2.7% train RMSE, 6-point holdout 2.3% mean / 3.8% max.
+- Both images autotuned, 8 candidates each, 3-round full A/B plus an
+  independent 10-round confirmation.  Primary selects `settle-chunk 2`
+  (3.856 -> 3.793 s, 1.0166x; 1.0101x pooled over 13 paired rounds).
+  Variant keeps g192 (3-round 1.0056x below the gate; 10-round 1.0111x,
+  held-out tail 1.0121x).
+- Model is ranking-only on the LTO screens: top-1/top-2 0/2, so the tuner
+  always measures the chunk seeds and decides on the full A/B.
+- `AUTOTUNE.md`, `P10-REPORT.md` and `bench/results/p10/` hold the method,
+  numbers and raw JSON.
 
 ## Measurement discipline
 
