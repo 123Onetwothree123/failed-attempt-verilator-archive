@@ -65,15 +65,23 @@ class Locks:
     def __init__(self, path):
         self.path = path
         self.fh = None
+        self.waited = 0.0
 
     def __enter__(self):
+        global LOCK_WAIT
+        t = time.monotonic()
         self.fh = open(self.path, "w")
         fcntl.flock(self.fh, fcntl.LOCK_EX)
+        self.waited = time.monotonic() - t
+        LOCK_WAIT += self.waited
         return self
 
     def __exit__(self, *exc):
         fcntl.flock(self.fh, fcntl.LOCK_UN)
         self.fh.close()
+
+
+LOCK_WAIT = 0.0
 
 
 def run_cmd(cmd, cwd=None, capture=True, check=True, timeout=None):
@@ -232,7 +240,10 @@ def measure_prefix_interleaved(binaries, rounds=3, cpu=CPU, image=IMAGE,
             attempts += 1
             clean = True
             cur = {}
-            for name, binary in binaries.items():
+            order = list(binaries.items())
+            if attempts % 2 == 0:
+                order.reverse()
+            for name, binary in order:
                 r = len(rows[name])
                 rec = run_prefix(binary, image=image, cpu=cpu, outdir=outdir,
                                  tag="r%d-%s-a%d" % (r, name, attempts))
@@ -294,7 +305,7 @@ def build_point(ws, ir, params, image=IMAGE, want_profile=False,
 
 
 def _calibrate(args, points_spec, out_name):
-    ws = Workspace(ROOT)
+    ws = Workspace(ROOT, os.environ.get("P10_CACHE"))
     ir = Path(args.ir)
     points = []
     built = []
@@ -314,10 +325,10 @@ def _calibrate(args, points_spec, out_name):
     for rec in built:
         name = rec["name"]
         s = summary[name]
-        with Locks(BENCH_LOCK):
-            prof = run_prefix(rec["profile_binary"],
-                              outdir=Path("/tmp/opencode/p10cal"),
-                              tag="prof-%s" % name)
+        # Profile runs are not timed; keep them off bench.lock.
+        prof = run_prefix(rec["profile_binary"],
+                          outdir=Path("/tmp/opencode/p10cal"),
+                          tag="prof-%s" % name)
         perr = ws.path("profile", "%s.err" % name)
         perr.write_text(prof["stderr"])
         sys.path.insert(0, str(ROOT / "bench"))
@@ -369,7 +380,7 @@ def calibrate_levers(args):
 
 
 def build_structure(ws, ir, params):
-    """Generate EIR/groups/model (no compile) and return structural features."""
+    """Generate EIR/groups/model (no compile); return structural features."""
     eir, eir_hit = ws.eir_for(ir, params)
     groups, groups_hit = ws.groups_for(eir, params)
     model, model_hit = ws.model_for(eir, groups, params, profile=False)
@@ -382,11 +393,14 @@ def build_structure(ws, ir, params):
                       "model": model_hit}}
 
 
-def synth_dynamic(static_model, structure, template, params):
+def synth_dynamic(static_model, structure, template, params, anchor=None):
     """Predict dynamic counters for a candidate from structure + template."""
     sys.path.insert(0, str(ROOT / "bench"))
     import p10_model as pm
     dy = pm.predict_dynamic(static_model, structure, template)
+    if anchor:
+        dy["A"] *= anchor.get("A", 1.0)
+        dy["checks"] *= anchor.get("checks", 1.0)
     w = structure["active_words"]
     settles = 1.019 if params["lazy"] else 2.0
     if not params["lazy"]:
@@ -445,10 +459,16 @@ def ab_full(baseline, candidate, image, cycles, golden, rounds=3,
         while len(clean) < rounds and attempts < max_attempts:
             attempts += 1
             r = len(clean)
-            b = run_full(baseline, image, cycles, golden, cpu, outdir,
-                         "r%d-base-a%d" % (r, attempts))
-            c = run_full(candidate, image, cycles, golden, cpu, outdir,
-                         "r%d-cand-a%d" % (r, attempts))
+            if attempts % 2 == 0:
+                c = run_full(candidate, image, cycles, golden, cpu, outdir,
+                             "r%d-cand-a%d" % (r, attempts))
+                b = run_full(baseline, image, cycles, golden, cpu, outdir,
+                             "r%d-base-a%d" % (r, attempts))
+            else:
+                b = run_full(baseline, image, cycles, golden, cpu, outdir,
+                             "r%d-base-a%d" % (r, attempts))
+                c = run_full(candidate, image, cycles, golden, cpu, outdir,
+                             "r%d-cand-a%d" % (r, attempts))
             ok = (b["ok"] and c["ok"] and b["ratio"] < 1.15
                   and c["ratio"] < 1.15)
             if ok:
@@ -485,8 +505,10 @@ def load_model(path):
 
 def autotune(args):
     t0 = time.monotonic()
-    deadline = t0 + args.budget
-    ws = Workspace(ROOT)
+    def work_elapsed():
+        # Lock waits caused by other experiments are not autotune work.
+        return time.monotonic() - t0 - LOCK_WAIT
+    ws = Workspace(ROOT, os.environ.get("P10_CACHE"))
     ir = Path(args.ir)
     outdir = Path(args.out)
     outdir.mkdir(parents=True, exist_ok=True)
@@ -505,6 +527,24 @@ def autotune(args):
     calib = load_model(model_path)
     static = calib.get("full_static", calib["static"])
     lin = calib["full_model"] or calib["model"]
+    model_key = sha_text(json.dumps(
+        {"coef": lin["coef"], "static": static}, sort_keys=True))
+    cached_report = outdir / "autotune.json"
+    if not args.force and cached_report.exists():
+        try:
+            old = json.loads(cached_report.read_text())
+        except (OSError, ValueError):
+            old = {}
+        if (old.get("ir_sha256") == sha_file(ir)
+                and old.get("model_key") == model_key
+                and old.get("budget_s") == args.budget
+                and old.get("image_kind") == args.image_kind
+                and old.get("image") == image):
+            print("autotune cache hit: %s" % cached_report, flush=True)
+            print(json.dumps({k: old.get(k) for k in (
+                "work_s", "pool_size", "ranking", "selected",
+                "reason")}, indent=1), flush=True)
+            return 0
     print("model coef ns", {k: round(v * 1e9, 4)
                             for k, v in lin["coef"].items()}, flush=True)
 
@@ -512,10 +552,10 @@ def autotune(args):
     default_params = dict(DEFAULT)
     dpoint = build_point(ws, ir, default_params, want_profile=True)
     perr = ws.path("profile", "default.err")
-    with Locks(BENCH_LOCK):
-        prof = run_prefix(dpoint["profile_binary"],
-                          image=image, cpu=args.cpu,
-                          outdir=outdir / "profile", tag="default")
+    # Profile runs are not timed; keep them off bench.lock.
+    prof = run_prefix(dpoint["profile_binary"],
+                      image=image, cpu=args.cpu,
+                      outdir=outdir / "profile", tag="default")
     perr.write_text(prof["stderr"])
     sys.path.insert(0, str(ROOT / "bench"))
     import p10_features as pf
@@ -562,6 +602,15 @@ def autotune(args):
         (4, "branch", "changed", True),
     ]
     base_st = build_structure(ws, ir, dict(DEFAULT))["structure"]
+    import p10_model as pm
+    base_pred = pm.predict_dynamic(static, base_st, template)
+    anchor = {
+        "A": (template["A"] / base_pred["A"]) if base_pred["A"] else 1.0,
+        "checks": (template["checks"] / base_pred["checks"])
+        if base_pred["checks"] else 1.0,
+    }
+    print("static anchor A=%.3f checks=%.3f"
+          % (anchor["A"], anchor["checks"]), flush=True)
     fusion_struct = {}
     for (mx, budget, fanout) in fusions:
         p = dict(DEFAULT, max_expr=mx, budget=budget, fanout=fanout)
@@ -600,7 +649,7 @@ def autotune(args):
             for (chunk, act, commit, lazy) in codegens:
                 c = dict(p, chunk=chunk, activation=act, commit=commit,
                          lazy=lazy)
-                dy = synth_dynamic(static, st, template, c)
+                dy = synth_dynamic(static, st, template, c, anchor=anchor)
                 pool.append({"params": c, "structure": st,
                              "dynamic": dy,
                              "score": score_point(lin, dy, c)})
@@ -608,7 +657,7 @@ def autotune(args):
           "(structure points: 1 default + %d fusion + %d caps, %.1fs)"
           % (len(pool), len(fusion_struct), len(caps), len(codegens),
              len(fusion_struct), len(cap_struct),
-             time.monotonic() - t0), flush=True)
+             work_elapsed()), flush=True)
 
     # Diversity-aware top-N selection.
     pool.sort(key=lambda x: x["score"])
@@ -619,11 +668,11 @@ def autotune(args):
         fk = (p["max_expr"], p["budget"], p["fanout"])
         ck = p["cap"]
         gk = (p["chunk"], p["activation"], p["commit"], p["lazy"])
-        if used["fusion"].get(fk, 0) >= 2:
+        if used["fusion"].get(fk, 0) >= 3:
             continue
         if used["cap"].get(ck, 0) >= 3:
             continue
-        if used["codegen"].get(gk, 0) >= 2:
+        if used["codegen"].get(gk, 0) >= 3:
             continue
         chosen.append(cand)
         used["fusion"][fk] = used["fusion"].get(fk, 0) + 1
@@ -635,7 +684,7 @@ def autotune(args):
     # Build and measure the chosen candidates.
     results = []
     for idx, cand in enumerate(chosen):
-        if time.monotonic() > deadline:
+        if work_elapsed() > args.budget:
             print("budget reached before candidate %d" % idx, flush=True)
             break
         p = cand["params"]
@@ -643,10 +692,10 @@ def autotune(args):
         print("candidate %d %s predicted %.4f s"
               % (idx, label, cand["score"] * PREFIX_CYCLES), flush=True)
         rec = build_point(ws, ir, p, want_profile=True)
-        with Locks(BENCH_LOCK):
-            prof = run_prefix(rec["profile_binary"], image=image,
-                              cpu=args.cpu, outdir=outdir / "profile",
-                              tag="cand%d" % idx)
+        # Profile run is not timed; do not hold bench.lock.
+        prof = run_prefix(rec["profile_binary"], image=image,
+                          cpu=args.cpu, outdir=outdir / "profile",
+                          tag="cand%d" % idx)
         perr = ws.path("profile", "cand%d.err" % idx)
         perr.write_text(prof["stderr"])
         st = cand["structure"]
@@ -688,7 +737,9 @@ def autotune(args):
 
     if not results:
         report = {"fallback": "no-candidate", "default_prefix": default_prefix,
-                  "model": lin, "elapsed_s": time.monotonic() - t0}
+                  "model": lin,
+                  "work_s": round(work_elapsed(), 2),
+                  "elapsed_s": round(time.monotonic() - t0, 2)}
         (outdir / "autotune.json").write_text(
             json.dumps(report, indent=1) + "\n")
         return 1
@@ -708,36 +759,30 @@ def autotune(args):
     results.sort(key=lambda r: -r["prefix_vs_default"])
     finalists = [r for r in results if r["prefix_vs_default"] >= 1.005]
     finalists = finalists[:args.finalists]
-    ab = None
+    abs_results = []
     selected = None
-    if finalists:
-        if time.monotonic() < deadline:
-            f = finalists[0]
-            print("full A/B vs default: %s" % f["label"], flush=True)
-            with Locks(BENCH_LOCK):
-                ab = ab_full(dpoint["binary"], f["binary"], image, cycles,
-                             golden, rounds=args.rounds,
-                             outdir=outdir / "ab")
-            if ab.get("ok") and ab["speedup_median"] >= 1.01 and \
-                    ab["all_ok"]:
-                selected = f
-        if selected is None and len(finalists) > 1 and \
-                time.monotonic() < deadline:
-            f = finalists[1]
-            print("second full A/B: %s" % f["label"], flush=True)
-            with Locks(BENCH_LOCK):
-                ab2 = ab_full(dpoint["binary"], f["binary"], image, cycles,
-                              golden, rounds=args.rounds,
-                              outdir=outdir / "ab2")
-            if ab2.get("ok") and ab2["speedup_median"] >= 1.01 and \
-                    ab2["all_ok"]:
-                selected = f
-                ab = ab2
+    for f in finalists:
+        if work_elapsed() >= args.budget:
+            break
+        print("full A/B vs default: %s" % f["label"], flush=True)
+        with Locks(BENCH_LOCK):
+            a = ab_full(dpoint["binary"], f["binary"], image, cycles,
+                        golden, rounds=args.rounds,
+                        outdir=outdir / ("ab-" + candidate_label(f["params"])))
+        abs_results.append({"label": f["label"], "ab": a})
+        if a.get("ok") and a["speedup_median"] >= 1.01 and a["all_ok"]:
+            if selected is None or a["speedup_median"] > \
+                    selected[1]["speedup_median"]:
+                selected = (f, a)
+    ab = selected[1] if selected else (abs_results[0]["ab"]
+                                       if abs_results else None)
 
     report = {
         "image": image,
         "image_kind": args.image_kind,
         "budget_s": args.budget,
+        "work_s": round(work_elapsed(), 2),
+        "lock_wait_s": round(LOCK_WAIT, 2),
         "elapsed_s": round(time.monotonic() - t0, 2),
         "ir": str(ir),
         "ir_sha256": sha_file(ir),
@@ -749,18 +794,21 @@ def autotune(args):
                 "A", "checks", "changes", "evals", "calls",
                 "chunk_calls", "exec", "active_group_frac")},
         },
+        "model_key": model_key,
         "model": {"coef": lin["coef"], "terms": lin["terms"],
-                  "static_features": static["features"],
+                  "static_A_features": static["A_features"],
+                  "static_checks_features": static["checks_features"],
                   "static_A_coef": static["A_coef"],
                   "static_checks_coef": static["checks_coef"]},
         "pool_size": len(pool),
         "candidates": results,
         "ranking": ranking,
         "ab": ab,
-        "selected": selected["label"] if selected else "default",
-        "selected_binary": selected["binary"] if selected else
+        "ab_all": abs_results,
+        "selected": selected[0]["label"] if selected else "default",
+        "selected_binary": selected[0]["binary"] if selected else
         dpoint["binary"],
-        "selected_model": selected["model"] if selected else
+        "selected_model": selected[0]["model"] if selected else
         dpoint["model"],
         "reason": ("candidate beats default by >=1%% full A/B"
                    if selected else
@@ -782,7 +830,8 @@ def main(argv=None):
     c.add_argument("--caps", default="64,96,128,160,192,224,256,320")
     c.add_argument("--rounds", type=int, default=3)
     c.add_argument("--out",
-                   default=str(ROOT / "bench/results/p10/calibration-caps.json"))
+                   default=str(ROOT / "bench/results/p10/"
+                               "calibration-caps.json"))
     c.set_defaults(func=calibrate_caps)
 
     l = sub.add_parser("calibrate-levers")
@@ -814,6 +863,8 @@ def main(argv=None):
     r.add_argument("--caps", default="128,160,192,224,256")
     r.add_argument("--max-candidates", type=int, default=8)
     r.add_argument("--finalists", type=int, default=2)
+    r.add_argument("--force", action="store_true",
+                   help="ignore a cached autotune.json")
     r.add_argument("--model", default=None)
     r.add_argument("--out", default=str(ROOT / "out/p10/autotune"))
     r.set_defaults(func=autotune)

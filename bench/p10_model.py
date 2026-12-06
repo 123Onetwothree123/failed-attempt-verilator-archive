@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""P10 cost-model fitting: NNLS, two-stage static prediction, holdout report."""
+"""P10 cost-model fitting: NNLS, static prediction, holdout report."""
 
 import argparse
 import json
@@ -134,7 +134,8 @@ def fit_static(points, use_nnls=False):
     return {
         "A_features": list(STATIC_A),
         "checks_features": list(STATIC_C),
-        "A_coef": {k: float(v) for k, v in zip(["const"] + list(STATIC_A), cA)},
+        "A_coef": {k: float(v) for k, v in
+                   zip(["const"] + list(STATIC_A), cA)},
         "checks_coef": {k: float(v) for k, v in
                         zip(["const"] + list(STATIC_C), cC)},
         "train_A_rmse_rel": float(np.sqrt(np.mean(
