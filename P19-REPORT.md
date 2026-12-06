@@ -43,7 +43,7 @@ RepCut is not the missing piece.  On B replication is free (+0.34% static ops,
 runtime already absorbs cold cross fields, so B is a *spatial* sweet spot, not
 a RepCut one.  On D replication removes the 10%-live bus field and gains 3%
 (2.30x vs 2.23x at T=4); at T=8 the split cuts remain (7 fields) and the gain
-stays 3%.  C would need a 3.5x replication at P=8, above the 3x no-go.
+stays 3%.  C would need a 4.5x replication at P=8, above the 3x no-go.
 
 ## 1. Suite design and generation
 
@@ -127,8 +127,9 @@ All four are bit-identical to their T=1 (B/Brc checksum `5d804c94`, D/Drc
   so the gain stays 3.5% instead of growing.
 - **C is a RepCut no-go analytically.**  A full RepCut of an 8-stage chain must
   replicate stages 0..s into partition s: total static work is 36 stage-units
-  for 8 stages, a **3.5x** replication factor at P=8, above the 3x gate.  A
-  P=2 cut needs 2x and would not help because the cut is live every cycle.
+  for 8 stages, a **4.5x** replication factor at P=8, above the 3x gate.  A
+  P=2 split would still replicate at least 1.5x and would not help because the
+  cut is live every cycle.
 - **F has no cross fields.**  RepCut is identical to the spatial partition; its
   problem is temporal (26.5% activity, 0.30 busiest share, 2.19 us fixed cost).
 
@@ -201,4 +202,5 @@ Generated IR and binaries stay under `out/p19/` (gitignored); results are in
   `p19_main.cpp` (driver with per-output change counters), `report.py`.
 - `bench/results/p19/*.json` (raw runs, verification, masks, cross stats).
 - `gen/eir/codegen.py`: measurement-only `--cycle-masks`.
-- Branch `p19`, base `3a1f501`.  One commit after this report.
+- Branch `p19`, base `3a1f501`; commit `fc28695` (pushed to
+  `origin/p19`).

@@ -1,7 +1,7 @@
 # P19 status
 
 Date: 2026-12-06. Branch `p19`, worktree `/home/abc/gsim-sv-proto-p19`,
-base P18 `3a1f501`.
+base P18 `3a1f501`, commit `fc28695` (pushed to `origin/p19`).
 
 ## State: complete; suite gate passed
 
@@ -21,7 +21,7 @@ wavefront F; RepCut on B is neutral (2.18x vs 2.20x) and on D gains 3%
 | MT T=2/4/8 | A/B/D clear 1.5x at T=4; C/F do not | measured |
 | RepCut B | +0.34% static, 8 fields -> 0, no gain (2.18x vs 2.20x) | negative |
 | RepCut D | +0.02% static, 1 field -> 0, +3% at T=4 (2.30x vs 2.23x) | small positive |
-| C RepCut | 8-stage chain needs 3.5x replication at P=8, above the 3x gate | no prototype |
+| C RepCut | 8-stage chain needs 4.5x replication at P=8, above the 3x gate | no prototype |
 | cycle masks | measurement-only `--cycle-masks`; busiest slice 0.25-0.30, F p90 0.334 | shipped |
 
 ## Artifacts
