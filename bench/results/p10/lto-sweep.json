@@ -1,0 +1,195 @@
+{
+ "attempts": 4,
+ "default": 0.562891377005144,
+ "points": {
+  "default": {
+   "wall": 0.562891377005144,
+   "min": 0.5425183679908514,
+   "max": 0.6000803770002676,
+   "ratio_max": 1.0007994933301532,
+   "ok": true,
+   "vs_default": 1.0,
+   "params": null
+  },
+  "g128": {
+   "wall": 0.5631092629919294,
+   "min": 0.5522328320075758,
+   "max": 0.5803159030037932,
+   "ratio_max": 1.0033228266610759,
+   "ok": true,
+   "vs_default": 0.9996130662357999,
+   "params": {
+    "max_expr": 64,
+    "budget": 6,
+    "fanout": 8,
+    "cap": 128,
+    "chunk": 4,
+    "activation": "maskor",
+    "commit": "changed",
+    "lazy": true
+   }
+  },
+  "g160": {
+   "wall": 0.5752437440096401,
+   "min": 0.5684574270126177,
+   "max": 0.5989884739974514,
+   "ratio_max": 1.0104936919381706,
+   "ok": true,
+   "vs_default": 0.9785267251784505,
+   "params": {
+    "max_expr": 64,
+    "budget": 6,
+    "fanout": 8,
+    "cap": 160,
+    "chunk": 4,
+    "activation": "maskor",
+    "commit": "changed",
+    "lazy": true
+   }
+  },
+  "g224": {
+   "wall": 0.5848853880015668,
+   "min": 0.5627219110028818,
+   "max": 0.598324368998874,
+   "ratio_max": 1.000913999844243,
+   "ok": true,
+   "vs_default": 0.9623960327140814,
+   "params": {
+    "max_expr": 64,
+    "budget": 6,
+    "fanout": 8,
+    "cap": 224,
+    "chunk": 4,
+    "activation": "maskor",
+    "commit": "changed",
+    "lazy": true
+   }
+  },
+  "g256": {
+   "wall": 0.6027357169950847,
+   "min": 0.5977471079968382,
+   "max": 0.607314619992394,
+   "ratio_max": 1.0043770664913652,
+   "ok": true,
+   "vs_default": 0.9338941780510652,
+   "params": {
+    "max_expr": 64,
+    "budget": 6,
+    "fanout": 8,
+    "cap": 256,
+    "chunk": 4,
+    "activation": "maskor",
+    "commit": "changed",
+    "lazy": true
+   }
+  },
+  "g192c8": {
+   "wall": 0.5661308970011305,
+   "min": 0.5629868620017078,
+   "max": 0.5733569500007434,
+   "ratio_max": 1.0259328745468208,
+   "ok": true,
+   "vs_default": 0.9942777897953519,
+   "params": {
+    "max_expr": 64,
+    "budget": 6,
+    "fanout": 8,
+    "cap": 192,
+    "chunk": 8,
+    "activation": "maskor",
+    "commit": "changed",
+    "lazy": true
+   }
+  },
+  "g192c16": {
+   "wall": 0.5691330000117887,
+   "min": 0.5451604800036876,
+   "max": 0.575676441003452,
+   "ratio_max": 1.0083340863275854,
+   "ok": true,
+   "vs_default": 0.9890331029715104,
+   "params": {
+    "max_expr": 64,
+    "budget": 6,
+    "fanout": 8,
+    "cap": 192,
+    "chunk": 16,
+    "activation": "maskor",
+    "commit": "changed",
+    "lazy": true
+   }
+  },
+  "g192c2": {
+   "wall": 0.5515837560087675,
+   "min": 0.5448618460068246,
+   "max": 0.5661990090011386,
+   "ratio_max": 1.000698137519573,
+   "ok": true,
+   "vs_default": 1.02050027919277,
+   "params": {
+    "max_expr": 64,
+    "budget": 6,
+    "fanout": 8,
+    "cap": 192,
+    "chunk": 2,
+    "activation": "maskor",
+    "commit": "changed",
+    "lazy": true
+   }
+  },
+  "g160c8": {
+   "wall": 0.5695709889987484,
+   "min": 0.569271218002541,
+   "max": 0.5849111070128856,
+   "ratio_max": 1.005997528503956,
+   "ok": true,
+   "vs_default": 0.9882725557961678,
+   "params": {
+    "max_expr": 64,
+    "budget": 6,
+    "fanout": 8,
+    "cap": 160,
+    "chunk": 8,
+    "activation": "maskor",
+    "commit": "changed",
+    "lazy": true
+   }
+  },
+  "g224c8": {
+   "wall": 0.581793346995255,
+   "min": 0.5781564619974233,
+   "max": 0.5942831720021786,
+   "ratio_max": 1.019647526696606,
+   "ok": true,
+   "vs_default": 0.9675108522850381,
+   "params": {
+    "max_expr": 64,
+    "budget": 6,
+    "fanout": 8,
+    "cap": 224,
+    "chunk": 8,
+    "activation": "maskor",
+    "commit": "changed",
+    "lazy": true
+   }
+  },
+  "b4f8g192c8": {
+   "wall": 0.5591285099944798,
+   "min": 0.5444081030000234,
+   "max": 0.5691297449957347,
+   "ratio_max": 1.0056268165368156,
+   "ok": true,
+   "vs_default": 1.0067298786296934,
+   "params": {
+    "max_expr": 64,
+    "budget": 4,
+    "fanout": 8,
+    "cap": 192,
+    "chunk": 8,
+    "activation": "maskor",
+    "commit": "changed",
+    "lazy": true
+   }
+  }
+ }
+}

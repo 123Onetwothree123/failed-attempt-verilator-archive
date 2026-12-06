@@ -15,6 +15,7 @@ import math
 import os
 import re
 import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -25,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 BENCH_LOCK = "/home/abc/gsim-probe/bench.lock"
 BUILD_LOCK = "/home/abc/gsim-probe/build.lock"
+AUTOTUNE_LOCK = "/home/abc/gsim-probe/autotune.lock"
 CPU = "17"
 IMAGE = ("/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/"
          "build/microbench-riscv64gc-npc.bin")
@@ -63,22 +65,59 @@ def param_key(params):
     return sha_text(json.dumps(params, sort_keys=True))
 
 
+LOCK_TIMEOUT = 600.0
+HELD = set()
+
+
+class LockTimeout(Exception):
+    pass
+
+
+def _lock_alarm(signum, frame):
+    raise LockTimeout()
+
+
 class Locks:
-    def __init__(self, path):
+    """One flock per lock file, never nested.
+
+    flock is per open file description, so a second open+flock of the same
+    file from this process deadlocks against itself.  The HELD set turns
+    that mistake into an assertion instead of a hung benchmark that holds
+    bench.lock for everyone else.
+    """
+
+    def __init__(self, path, timeout=LOCK_TIMEOUT):
         self.path = path
+        self.timeout = timeout
         self.fh = None
         self.waited = 0.0
 
     def __enter__(self):
         global LOCK_WAIT
+        if self.path in HELD:
+            raise RuntimeError("nested lock on %s" % self.path)
         t = time.monotonic()
         self.fh = open(self.path, "w")
-        fcntl.flock(self.fh, fcntl.LOCK_EX)
+        # Blocking flock queues fairly, like `flock -w`; the timer bounds the
+        # wait so a stuck holder cannot freeze every benchmark on the host.
+        old = signal.signal(signal.SIGALRM, _lock_alarm)
+        signal.setitimer(signal.ITIMER_REAL, self.timeout)
+        try:
+            fcntl.flock(self.fh, fcntl.LOCK_EX)
+        except LockTimeout:
+            self.fh.close()
+            raise TimeoutError("lock wait exceeded %.0fs: %s"
+                               % (self.timeout, self.path))
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, old)
+        HELD.add(self.path)
         self.waited = time.monotonic() - t
         LOCK_WAIT += self.waited
         return self
 
     def __exit__(self, *exc):
+        HELD.discard(self.path)
         fcntl.flock(self.fh, fcntl.LOCK_UN)
         self.fh.close()
 
@@ -933,6 +972,90 @@ def validate(args):
     return 0
 
 
+def confirm(args):
+    """Re-run the selected candidate with more rounds; downgrade if <1%."""
+    outdir = Path(args.out)
+    report = json.loads((outdir / "autotune.json").read_text())
+    selected = report.get("selected", "default")
+    if selected == "default":
+        print("nothing to confirm (default selected)", flush=True)
+        return 0
+    cand = None
+    for c in report.get("candidates", []):
+        if c["label"] == selected:
+            cand = c
+            break
+    if cand is None:
+        print("selected candidate not in report", flush=True)
+        return 1
+    image = report["image"]
+    kind = report["image_kind"]
+    cycles = VARIANT_CYCLES if kind == "variant" else FULL_CYCLES
+    golden = VARIANT_GOLDEN_SHA if kind == "variant" else GOLDEN_SHA
+    res = ab_full(report["default"]["binary"], cand["binary"], image,
+                  cycles, golden, rounds=args.rounds, cpu=args.cpu,
+                  outdir=outdir / "confirm", max_attempts=args.rounds + 10)
+    report["confirmation"] = {
+        "rounds_requested": args.rounds,
+        "rounds_clean": len(res.get("rounds", [])),
+        "speedup_median": res.get("speedup_median"),
+        "all_ok": res.get("all_ok"),
+        "wall_user_max": res.get("wall_user_max"),
+    }
+    if (not res.get("ok") or res.get("speedup_median", 0) < 1.01
+            or not res.get("all_ok")):
+        report["selected"] = "default"
+        report["selected_binary"] = report["default"]["binary"]
+        # The default model path is the default binary's parent.
+        report["selected_model"] = str(
+            Path(report["default"]["binary"]).parent)
+        report["reason"] = (
+            "confirmation %d rounds gave %.4fx (<1%%); keep default"
+            % (args.rounds, res.get("speedup_median") or 0))
+    else:
+        report["reason"] = ("confirmation %d rounds gave %.4fx (>=1%%)"
+                            % (args.rounds, res["speedup_median"]))
+    (outdir / "autotune.json").write_text(
+        json.dumps(report, indent=1) + "\n")
+    print(json.dumps(report["confirmation"], indent=1), flush=True)
+    print("selected", report["selected"], "-", report["reason"], flush=True)
+    return 0
+
+
+def single_instance():
+    """Take the autotune lock, or report an already-running tuner.
+
+    The lock is held for the whole process, so two tuners cannot interleave
+    their timing blocks.  pgrep is a second check for an instance started
+    before this lock existed, or under a wrapper with a different argv.
+    """
+    fh = open(AUTOTUNE_LOCK, "w")
+    try:
+        fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        print("another autotune holds %s" % AUTOTUNE_LOCK, flush=True)
+        return None
+    own = os.getpid()
+    others = []
+    for p in Path("/proc").iterdir():
+        if not p.name.isdigit() or int(p.name) == own:
+            continue
+        try:
+            argv = (p / "cmdline").read_bytes().split(b"\0")
+        except OSError:
+            continue
+        argv = [a.decode(errors="replace") for a in argv if a]
+        if not argv or "python" not in os.path.basename(argv[0]):
+            continue
+        if any("p10_autotune.py" in a for a in argv[1:]):
+            others.append(int(p.name))
+    if others:
+        print("another p10_autotune is running: pid %s"
+              % " ".join(map(str, others)), flush=True)
+        return None
+    return fh
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -982,6 +1105,12 @@ def main(argv=None):
     r.add_argument("--out", default=str(ROOT / "out/p10/autotune"))
     r.set_defaults(func=autotune)
 
+    cf = sub.add_parser("confirm")
+    cf.add_argument("--out", required=True)
+    cf.add_argument("--rounds", type=int, default=15)
+    cf.add_argument("--cpu", default=CPU)
+    cf.set_defaults(func=confirm)
+
     v = sub.add_parser("validate")
     v.add_argument("--ir", default=str(ROOT / "out/stage1/npc-n1.ir.json"))
     v.add_argument("--candidate-binary", required=True)
@@ -1000,6 +1129,10 @@ def main(argv=None):
     args = ap.parse_args(argv)
     if hasattr(args, "cxx_flags"):
         args.cxx_flags_list = args.cxx_flags.split()
+    if args.cmd != "features":
+        guard = single_instance()
+        if guard is None:
+            return 3
     return args.func(args)
 
 

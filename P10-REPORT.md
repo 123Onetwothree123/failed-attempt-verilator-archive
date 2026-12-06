@@ -105,6 +105,32 @@ variant (+0.6% full, +1.2% tail), while the absolute variant error grows to
 compensates by always measuring the chunk seeds and by deciding on the full
 A/B, never on the model.
 
+### Plain LTO + BOLT
+
+P11's post-link BOLT pass is the stronger optimization and it does not stack
+with the tuner: both reorder the same hot settle blocks.
+
+| build (primary image) | wall | vs plain g192 |
+|---|---:|---:|
+| plain LTO g192 | 3.961 s | 1.000x |
+| plain LTO + BOLT g192 | 3.156 s | 1.259x |
+| plain LTO + BOLT, `settle-chunk 2` | 3.166 s | 1.256x |
+
+On plain LTO, chunk2 is +1.0% (primary) and +0.6% (variant) over the default.
+On plain+BOLT the same binary is +0.42% (primary, 15 paired rounds, 95%
+0.997-1.017) and +0.38% (variant, 5 rounds, 0.991-1.006): below the gate and
+inside the noise.  Both BOLT binaries keep the UART and prefix goldens, and
+the BOLT build reproduces P11's win (3.96 -> 3.16 s, 1.259x).
+
+BOLT data is per-layout.  Applying the g192 profile to the chunk2 binary
+(different settle-loop code size) gives a 0.784x binary, 22% slower, so a
+profile must not be reused across parameter sets.  The release `--bolt` flow
+profiles the binary it builds, and `--autotune`/`--bolt` are rejected
+together.
+
+**Decision: keep BOLT as the shipped optimization; keep the autotuner as an
+opt-in tool; do not claim a stacked gain.**  The default build is unchanged.
+
 ## 4. Cache, budget, failure modes
 
 Primary run: 87.7 s of work, 380.1 s waiting on `bench.lock` (other
@@ -118,6 +144,18 @@ default, and one profile build per point.  Binary names include a hash of
 the compiler flags, so switching `--cxx-flags` cannot reuse a stale binary.
 Timing is `taskset -c 17` under `bench.lock`; a round is dropped when
 `wall/user >= 1.15` or the golden differs.
+
+Locking was fixed after P11 reported that a stalled P10 tuner blocked
+benchmarking.  `ab_full` owns `bench.lock` and an older call path wrapped a
+second `flock` around it; flock is per open-file-description, so the same
+process deadlocked against itself and held the lock forever.  The tuner now
+(a) refuses nested locks with an assertion, (b) waits at most 600 s per lock
+with a fair blocking flock, (c) takes a process-wide `autotune.lock` and
+refuses to start while another `p10_autotune` is alive, and (d) is never
+wrapped in an outer `flock`.  Builds run `-j2`; on this host all builds and
+timed runs were additionally behind `memguard.sh` (8 GB / 6 GB).  Peak child
+RSS was 144 MB (npc) and 541 MB (perf2bolt); the lowest MemAvailable seen
+was 8 GB.
 
 Failure modes seen: (1) prefix-versus-full direction reversal, above; (2)
 sub-1% host noise, where a 3-round median can miss or invent the 1% step -

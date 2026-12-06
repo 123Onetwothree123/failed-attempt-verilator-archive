@@ -78,6 +78,29 @@ the five-term model does not represent, which is why the tuner always
 measures `settle-chunk` 2 and 8 at the default fusion point and why the full
 A/B, not the model, decides.
 
+### BOLT (P11) does not stack
+
+BOLT reorders the same hot settle blocks that the tuned `settle-chunk`
+changes, so the two optimizations overlap instead of adding:
+
+| build (primary image) | wall | vs plain g192 |
+|---|---:|---:|
+| plain LTO g192 | 3.961 s | 1.000x |
+| plain LTO + BOLT g192 | 3.156 s | 1.259x |
+| plain LTO + BOLT, `settle-chunk 2` | 3.166 s | 1.256x |
+
+The chunk2 gain is +1.0% on plain LTO but +0.4% on BOLT (primary: 15 paired
+rounds, 1.0042x, bootstrap 95% 0.997-1.017; variant: 5 rounds, 1.0038x,
+0.991-1.006).  That is below the 1% gate and inside the per-round noise
+band.  Conclusion: ship the P11 BOLT build; keep autotune as an opt-in tool,
+but do not expect its gain on top of BOLT.
+
+BOLT profiles are layout-specific.  Reusing the g192 profile on the chunk2
+binary (whose settle loops have a different code size) produced a 0.784x
+binary, 22% slower.  The release `--bolt` flow profiles the binary it just
+built, so this is only a warning against sharing a profile across parameter
+sets; `--autotune` and `--bolt` are mutually exclusive.
+
 ## Parameter space
 
 | parameter | values | owner |
@@ -167,6 +190,15 @@ a constant ~0.5% offset that does not change the ranking.
 Builds use `flock /home/abc/gsim-probe/build.lock -j2`; timing uses
 `flock /home/abc/gsim-probe/bench.lock` with `taskset -c 17`.  A timed run is
 discarded if `wall/user >= 1.15` or the UART golden differs.
+
+Concurrency: the tuner takes `/home/abc/gsim-probe/autotune.lock` for the
+whole process and refuses to start (exit 3) if another `p10_autotune` is
+alive.  Each timed helper takes `bench.lock` exactly once, with a 600 s wait;
+locks are never nested, and a re-entry raises instead of self-deadlocking.
+Do not wrap the command in an outer `flock`.  On this host, builds and timed
+runs were additionally wrapped in `/home/abc/gsim-probe/memguard.sh` (8 GB
+build, 6 GB run); peak child RSS was 144 MB and the lowest MemAvailable seen
+was 8 GB.
 
 ## Usage
 
