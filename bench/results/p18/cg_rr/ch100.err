@@ -1,0 +1,29 @@
+==795114== Cachegrind, a high-precision tracing profiler
+==795114== Copyright (C) 2002-2024, and GNU GPL'd, by Nicholas Nethercote et al.
+==795114== Using Valgrind-3.25.1 and LibVEX; rerun with -h for copyright info
+==795114== Command: out/p18/ch100/bin/npc /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin 30000 --uart-out /tmp/p18cg.ch100.uart
+==795114== 
+--795114-- warning: L3 cache found, using its data for the LL simulation.
+--795114-- warning: specified LL cache: line_size 64  assoc 12  total_size 37,748,736
+--795114-- warning: simulated LL cache: line_size 64  assoc 18  total_size 37,748,736
+GSIM_PROTO timeout cycles=30000
+==795114== 
+==795114== I refs:        853,166,743
+==795114== I1  misses:     84,307,085
+==795114== LLi misses:         17,998
+==795114== I1  miss rate:        9.88%
+==795114== LLi miss rate:        0.00%
+==795114== 
+==795114== D refs:        330,046,135  (238,201,706 rd   + 91,844,429 wr)
+==795114== D1  misses:      5,698,131  (  2,965,812 rd   +  2,732,319 wr)
+==795114== LLd misses:      2,113,252  (     11,666 rd   +  2,101,586 wr)
+==795114== D1  miss rate:         1.7% (        1.2%     +        3.0%  )
+==795114== LLd miss rate:         0.6% (        0.0%     +        2.3%  )
+==795114== 
+==795114== LL refs:        90,005,216  ( 87,272,897 rd   +  2,732,319 wr)
+==795114== LL misses:       2,131,250  (     29,664 rd   +  2,101,586 wr)
+==795114== LL miss rate:          0.2% (        0.0%     +        2.3%  )
+==795114== 
+==795114== Branches:       66,601,404  ( 66,379,909 cond +    221,495 ind)
+==795114== Mispredicts:     7,367,285  (  7,306,408 cond +     60,877 ind)
+==795114== Mispred rate:         11.1% (       11.0%     +       27.5%   )

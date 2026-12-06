@@ -1,0 +1,6 @@
+# Large raw artifacts are reproducible from the scripts; keep summaries only.
+cg/
+*.uart
+*.perf.data
+*.out
+*.auto.txt

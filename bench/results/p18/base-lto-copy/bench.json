@@ -1,0 +1,36 @@
+{
+ "rounds": [
+  {
+   "tag": "r0-a0",
+   "wall": 3.832238208997296,
+   "user": 3.8317159999999997,
+   "ratio": 1.000136285934891,
+   "ok": true,
+   "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+   "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+  },
+  {
+   "tag": "r1-a1",
+   "wall": 4.345256669999799,
+   "user": 3.8417519999999996,
+   "ratio": 1.1310612111348675,
+   "ok": true,
+   "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+   "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+  },
+  {
+   "tag": "r2-a2",
+   "wall": 3.8729403500037733,
+   "user": 3.866774000000001,
+   "ratio": 1.0015947014239188,
+   "ok": true,
+   "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+   "stderr": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n"
+  }
+ ],
+ "median_wall": 3.8729403500037733,
+ "min_wall": 3.832238208997296,
+ "all_ok": true,
+ "attempts": 3,
+ "wall_user_max": 1.1310612111348675
+}

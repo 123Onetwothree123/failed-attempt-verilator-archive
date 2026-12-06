@@ -1,51 +1,83 @@
-# P8 status
+# P18 status
 
-Date: 2026-12-06. Branch `p8`, worktree `/home/abc/gsim-sv-proto-p8`,
-base `e06d445` (= P7 frozen `2fa3411` + MT docs).
+Date: 2026-12-06. Branch `p18`, worktree `/home/abc/gsim-sv-proto-p18`,
+base `3a1f501` (frozen model `da14bec0...`: g192, 795 groups, 5,201 fields,
+100 active words, 25 `settle_cN`). Model source and all defaults unchanged.
 
-## State: complete; gate passed by P8-A
+## State: complete; verdict is structural
 
-Frozen model source `da14bec0...` is unchanged. The two shipped builds are
-compiler configurations:
+P18-A/B/C are measured. The host has no usable hardware PMU (Hyper-V:
+`perf stat -e cycles` -> "No supported events found"; APERF/MPERF read 0),
+so counters come from TSC timing, cachegrind (exact Ir, simulated caches and
+branches) and an 11-configuration cost regression (R^2 = 0.987). All
+benchmarks under `flock bench.lock`, `taskset -c 12`, `wall/user < 1.15`.
 
-| build | wall s | vs frozen | gate |
-|---|---:|---:|---|
-| plain `clang++ -O3 -std=c++17 -flto` | **3.7841** | 1.0256x vs 3.8809 | <= 3.80 PASS |
-| `clang++ -O3 -std=c++17 -march=x86-64-v3 -fprofile-instr-use=<200k>` | **2.8703** | 1.0344x vs 2.9688 | <= 2.91 PASS |
+Headline numbers (200k prefix / full image):
 
-PGO is workload-specific (profile = first 200k cycles of the primary NPC
-image), same training regime as the frozen GCC PGO reference. `-march=v3`
-is host-specific (x86-64-v3); `-march=v4` SIGILLs on this AVX-512-less
-Arrow Lake CPU. `-march=native` is worse than v3. BOLT skipped: no `perf`,
-`llvm-bolt` or `perf2bolt` anywhere on the host.
+| quantity | value |
+|---|---:|
+| TSC cycles per step (native) | 7,790 |
+| core cycles per step (inferred @5.15 GHz) | 13,060 |
+| instructions per step | 27,244 |
+| L1i misses per step | 2,642 (9.5%) |
+| code fetched per step | 165 KB |
+| branch mispredicts per step | 234 (11.0%) |
+| L1d misses per step | 153 |
+| DRAM code/data misses per step | ~0 |
+| IPC (TSC / core) | 3.2 / 1.9 |
+| phase split pre / commit / post | 0.10% / 3.21% / 95.67% |
 
-Correctness on finalists: full UART `0a299bbf...` (1,510,403 cycles, good
-trap), 200k prefix `1d40202d...`, second image `9a43e64a...`; RSS
-135.9-136.3 MB; `.text` 1,004,785 B plain-LTO / 1,433,321 B PGO+v3.
+Attribution (instruction share, cachegrind, 30k-step window): op expressions
+56.6%, activation word ORs 14.2%, reg candidate compare+append 7.7%, field
+compare+store 5.2%, word/group scanning 3.4%, commit 1.8%, other/line-0
+11.0%.  A cost fit over 11 configurations,
+`0.113*Ir + 2.73*L1i + 3.51*Bcm` TSC cycles/step (RMSE 0.8%), identifies
+marginal costs; the measured BOLT delta anchors the layout share at ~20%
+(92% of the BOLT saving is fewer L1i misses).
 
-## Item ledger
+The P10 `c_op` 13% is a marginal regression coefficient, not a share; a 13%
+op time share would need ~17 ops per core cycle. Op evaluation is ~57% of
+retired instructions and a large share of time.
 
-| item | result | action |
+## Ablation ledger
+
+| item | measurement | action |
 |---|---|---|
-| P8-A compiler | plain `-flto` +1.77%; clang PGO +31% (not the P6 +0.24%); PGO+v3 +1.65% over PGO; GCC march -2%; PGO+LTO -5% | **KEEP** build flags |
-| P8-B act-batch | k=4 +1.11% isolated (5 rounds), but +0.21% under LTO, -1.67% under PGO+v3 | not shipped; patch kept |
-| P8-C always-active | 8 groups at 99.75% full-image rate, bodies 7.4-13.1 KB; unconditional execution -0.63% | reverted |
-| P8-D field compression | all-narrow -20.4%, cold -0.15%, narrow+fanout1 -11.5%; class-0 storage only 41 KB / 136 MB | reverted |
+| settle chunk count 25 -> 13 / 50 / 4 / 1 | 0.9996x / 1.0011x / 0.9817x / 0.9278x | no; call cost <0.1% |
+| activity word width 8 -> 32/64 | bound: word checks 1.2% Ir, 2.7% L1i | below 5% gate, not built |
+| scan order (heat reorder) | 0.9686x | worse |
+| commit: candidate vs direct scan | 0.8855x | candidate list is worth 11.5% |
+| field layout | P8-D -0.95% | already negative |
+| activation batching | P8-B +1.1% isolated, absorbed by LTO | no further |
+| compiler -O2 / -Os / -Oz | 1.0055x / 0.9719x / 0.9524x | no |
+| **BOLT layout** (P11 recipe, own build) | **1.2495x prefix, 1.2450x full** | **only >=5% lever** |
+
+BOLT full-image A/B: 4.083 -> 3.279 s, 3 rounds, UART golden. Cachegrind:
+Ir -2.2%, L1i misses -24.8%, mispredicts -5.7%; hot/cold text 616K/411K.
+
+Verdict: no codegen change. Ship the P11 BOLT recipe (or the P8 PGO+v3
+build); the structural fixed cost is the issue+fetch cost of a large
+scattered op stream, and layout is the only measured large lever.
+
+## Memory
+
+- `memguard.sh 8` on every build, `memguard.sh 6` on every benchmark,
+  `-j1`/`-j2` only, one job at a time. Observed minima while our jobs ran:
+  8 GB available for builds (guard waited once at 7 GB), >=6 GB for benches.
+- Peak RSS: model build (`clang++ -O3 -flto`) 499,556 KiB; full NPC run
+  136,124 KiB. Available fell to 2 GB only while another agent's CoreMark5
+  job held the bench lock; our memguard-gated jobs did not start below
+  their thresholds.
 
 ## Artifacts
 
-- `P8-PROGRAM.md`, `P8-REPORT.md` (full tables and reasoning).
-- `bench/p8_build_a.sh` (reproducible compiler matrix; flock + cores 13,14).
-- `bench/p8_ab.py` (interleaved full-image A/B, core 13, `wall/user < 1.15`).
-- `bench/p8_c_analyze.py`, `bench/p8_b_census.py`, `bench/p8_d_census.py`,
-  `bench/p8_act_census.py` (read-only statistics).
-- `bench/p8-codegen-experiments.patch` (B/C/D prototypes, default-off; not
-  applied to the branch).
-- `bench/results/p8/` raw A/B JSON + UARTs; generated models and binaries
-  under `out/p8/` (not committed).
+`P18-REPORT.md`, `bench/p18_{bench,rr,probe,annotate,freq}.py`,
+`bench/p18_micro.c`, `bench/results/p18/` (JSON/text summaries; large
+cachegrind and UART files ignored). Generated models/binaries under
+`out/p18/` (not committed).
 
 ## Next
 
-Nothing to pursue on the single-thread line: the model is frozen and the
-remaining 2.6% / 3.4% is compiler selection. If a future workload changes the
-PGO training set, retrain; otherwise ship `-flto` plain and the v3 PGO build.
+If layout work continues, combine BOLT with the PGO profile (P11 reports
+they do not stack fully) or source-level hot/cold splitting of `settle_c*`.
+No further codegen fixed-cost item is worth prototyping on this design.
