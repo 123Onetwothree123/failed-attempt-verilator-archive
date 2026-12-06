@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Reproducible release build for the GSIM-style NPC model.
 #
-# Default: clang++ -O3 -flto, P7 model (g192, maskor, lazy-pre,
-# commit-changed).  Portable PGO backup: clang PGO (no -LTO, generic ISA), or
-# GCC PGO.  Host-specific PGO: clang PGO with --march=x86-64-v3.
+# Default model: P14 casefold EIR/groups (g192, maskor, lazy-pre,
+# commit-changed).  Default compiler: clang++ -O3 -flto (portable).
+# Fastest measured: --pgo --march=x86-64-v3 (2.780 s primary microbench);
+# BOLT tie with GSIM: --bolt (2.875 s).  See RELEASE.md.
+# Portable PGO backup: clang PGO (no -LTO, generic ISA), or GCC PGO.
 #
 # Multi-threading is opt-in with --threads N (N > 1).  T=1 keeps the exact
 # release layout: $OUT/model and $OUT/npc.  An MT build uses $OUT/model_t$N
