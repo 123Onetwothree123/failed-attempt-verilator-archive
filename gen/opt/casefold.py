@@ -164,7 +164,7 @@ def _apply(d, by, uses, keep, tops, cand, claimed, stats):
     return True
 
 
-@register(default=False)
+@register
 def casefold(d):
     stats = collections.Counter()
     for _ in range(8):

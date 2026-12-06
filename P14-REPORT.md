@@ -232,3 +232,50 @@ differential cases) and `python3 tests/run_all.py` both PASS.
 All builds used `memguard.sh 8`, all model runs `memguard.sh 6`; the lowest
 observed available memory stayed above 9 GB, so the 6 GB stop line was never
 approached.
+
+## Closeout: casefold default and combined gate
+
+### Frozen model
+
+`casefold` is now the default model source. The frozen artifacts are:
+
+```
+out/stage1/npc-n1-casefold.ir.json   74,809 ops / 19,082 vars
+out/eir/npc.eir.json                 F=79,531 M=9,208
+out/eir/npc.groups.g192.json         525 groups, 22,972 cut edges
+model.cpp                            5,574,220 B
+model.cpp sha256                     09339be580e469d97b86c40965089d2c91b8097af7020272b097df6b1bb9337c
+```
+
+`gen/opt/pipeline.py` now lists `casefold` in the default registry; `extfold`
+stays default-off. `release/build.sh` defaults to the new EIR/groups, so every
+build configuration uses the casefold model. The 200k prefix, full image and
+CoreMark5 UART are bit-identical to the prior model, and the 18 P14
+differential cases plus the full expression suite pass.
+
+### Combined gate
+
+5 interleaved rounds on the primary image, 3 on the variant and CoreMark;
+core 23, `memguard.sh 6`, `bench.lock`, `wall/user < 1.15`. Medians:
+
+| config | microbench | variant 4x | CoreMark 5 | vs GSIM (primary) |
+|---|---:|---:|---:|---:|
+| Verilator GCC | 12.8515 | 14.2368 | 49.4118 | 0.223x |
+| Verilator clang | 10.0290 | 11.1647 | 38.6648 | 0.286x |
+| GSIM | 2.8722 | 3.2097 | 10.8843 | 1.000x |
+| plain + casefold | 3.6612 | 4.1746 | 13.9594 | 0.785x |
+| BOLT + casefold | 2.8752 | 3.2625 | 10.8602 | 0.999x |
+| PGO + casefold | **2.7797** | **3.1565** | **10.4795** | **1.033x** |
+
+Primary PGO and GSIM intervals do not overlap (2.754-2.809 vs
+2.831-2.901). CoreMark PGO also beats GSIM (10.412-10.515 vs
+10.804-10.924). BOLT ties GSIM on both. The PGO profile is the 200k primary
+microbench profile; the variant and CoreMark PGO cells are cross-image. The
+BOLT profile was resampled on the new binary (15 full runs, 50 kHz) and
+deleted after the build.
+
+Release decision: PGO+casefold is the fastest measured configuration
+(2.780 s primary, 10.480 s CoreMark); plain+BOLT is the tie-with-GSIM
+alternative (2.875 / 10.860); plain+casefold remains the portable default
+build at 3.661 / 13.959. `RELEASE.md` and `release/benchmark.md` were updated
+accordingly. The release gate condition (PGO <= 2.83 s) passed.

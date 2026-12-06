@@ -165,3 +165,27 @@ Casefold is safe and worth making the default normalization, but P14 leaves
 the shipped `out/eir/npc.eir.json` and release artifacts untouched (opt-in).
 To adopt it, re-freeze the N1-derived IR/EIR/groups with the pass and rerun the
 release gate.
+
+---
+
+## P14 closeout: default and combined gate
+
+`casefold` is the default model source. Frozen artifacts:
+`out/stage1/npc-n1-casefold.ir.json` (74,809 ops), `out/eir/npc.eir.json`
+(F=79,531 M=9,208), `out/eir/npc.groups.g192.json` (525 groups).
+`model.cpp` is 5,574,220 B, sha256
+`09339be5...b9337c`; prefix/full/CoreMark5 are bit-identical and the P14
+differential suite passes. `pipeline.py` lists casefold in the default
+registry; extfold stays opt-in.
+
+| config | microbench | variant 4x | CoreMark 5 | vs GSIM primary |
+|---|---:|---:|---:|---:|
+| plain + casefold | 3.6612 | 4.1746 | 13.9594 | 0.785x |
+| BOLT + casefold | 2.8752 | 3.2625 | 10.8602 | 0.999x |
+| PGO + casefold | **2.7797** | **3.1565** | **10.4795** | **1.033x** |
+| GSIM | 2.8722 | 3.2097 | 10.8843 | 1.000x |
+
+PGO beats GSIM on the primary and CoreMark with non-overlapping intervals;
+BOLT ties GSIM. PGO profile = primary 200k; CoreMark/variant are cross-image.
+Release gate passed (PGO <= 2.83 s); `RELEASE.md`/`release/benchmark.md`
+updated. Raw gate JSONs are under `bench/results/p14/gate-*`.
