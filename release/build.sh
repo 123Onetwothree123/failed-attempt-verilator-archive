@@ -27,6 +27,11 @@ FLAGS="-O3 -std=c++17"
 PGO=0
 LTO=auto
 MARCH=
+BOLT=0
+BOLT_DATA=${BOLT_DATA:-}
+BOLT_RUNS=${BOLT_RUNS:-15}
+BOLT_FREQ=${BOLT_FREQ:-50000}
+BOLT_CPU=${BOLT_CPU:-${TRAIN_CPU:-2}}
 REGEN=0
 THREADS=1
 PARTITION=auto
@@ -36,11 +41,15 @@ PIN=${GSIM_MT_PIN:-}
 usage() {
   cat <<EOF
 usage: $0 [--pgo] [--gcc|--clang] [--lto|--no-lto] [--march ISA]
-          [--threads N] [--partition FILE] [--pin LIST]
+          [--bolt] [--threads N] [--partition FILE] [--pin LIST]
           [--regenerate] [--out DIR] [--model DIR]
   --pgo          profile-guided build; compiler selected by --gcc/--clang
                  clang PGO uses -fprofile-instr-generate/use + llvm-profdata
                  GCC PGO uses -fprofile-generate/use (no-v3 backup)
+  --bolt         opt-in post-link BOLT layout (T=1 only).  Uses BOLT_DATA
+                 if set, otherwise records TRAIN_IMAGE for BOLT_RUNS runs at
+                 BOLT_FREQ samples/s (needs perf/perf2bolt; run as root or
+                 with passwordless sudo).  BOLT did not stack with PGO.
   --gcc          GCC compiler (plain by default)
   --clang        clang compiler (plain by default)
   --lto          force link-time optimization on
@@ -72,6 +81,7 @@ while [ $# -gt 0 ]; do
     --no-lto) LTO=0; shift ;;
     --march) MARCH=$2; shift 2 ;;
     --march=*) MARCH=${1#--march=}; shift ;;
+    --bolt) BOLT=1; shift ;;
     --threads) THREADS=$2; shift 2 ;;
     --partition) PARTITION=$2; PARTITION_SET=1; shift 2 ;;
     --pin) PIN=$2; shift 2 ;;
@@ -92,6 +102,10 @@ if [ "$THREADS" -lt 1 ] || [ "$THREADS" -gt 8 ]; then
 fi
 MT=0
 if [ "$THREADS" -gt 1 ]; then MT=1; fi
+if [ "$BOLT" = 1 ] && [ "$MT" = 1 ]; then
+  echo "--bolt supports T=1 only" >&2
+  exit 2
+fi
 
 case "$(basename "$CXX")" in
   g++|gcc|*-g++|*-gcc) COMPILER=gcc ;;
@@ -107,6 +121,9 @@ if [ "$LTO" = auto ]; then
 fi
 if [ "$LTO" = 1 ]; then FLAGS="$FLAGS -flto"; fi
 if [ -n "$MARCH" ]; then FLAGS="$FLAGS -march=$MARCH"; fi
+# BOLT needs static relocations to rewrite and reorder functions; --emit-relocs
+# does not change the generated code (verified: .text byte-identical).
+if [ "$BOLT" = 1 ]; then FLAGS="$FLAGS -Wl,--emit-relocs"; fi
 LLVM_PROFDATA=${LLVM_PROFDATA:-llvm-profdata}
 
 # Model and binary layout: T=1 is unchanged; each MT thread count has its own
@@ -216,6 +233,40 @@ compile() {
   fi
 }
 
+bolt_postlink() {
+  command -v llvm-bolt >/dev/null 2>&1 || {
+    echo "--bolt: llvm-bolt not found" >&2; exit 1; }
+  command -v perf2bolt >/dev/null 2>&1 || {
+    echo "--bolt: perf2bolt not found" >&2; exit 1; }
+  local data=$BOLT_DATA
+  if [ -z "$data" ]; then
+    local perf=(perf)
+    if [ "$(id -u)" != 0 ]; then perf=(sudo -n perf); fi
+    rm -f "$OUT/bolt.perf.data"
+    "${perf[@]}" record -e cycles:u -F "$BOLT_FREQ" \
+      -o "$OUT/bolt.perf.data" -- bash -c '
+        bin=$1; image=$2; runs=$3; cpu=$4
+        for _ in $(seq 1 "$runs"); do
+          taskset -c "$cpu" "$bin" "$image" >/dev/null 2>&1 || true
+        done' _ "$BIN" "$TRAIN_IMAGE" "$BOLT_RUNS" "$BOLT_CPU"
+    if [ "$(id -u)" != 0 ]; then
+      # perf ran through sudo and wrote a root-owned file.
+      sudo -n chown "$(id -u):$(id -g)" "$OUT/bolt.perf.data" \
+        2>/dev/null || true
+    fi
+    # --strict=0: this binary has one .eh_frame PC64 relocation that BOLT's
+    # strict relocation checker leaves unclaimed; it is not in .text.
+    perf2bolt "$BIN" -p "$OUT/bolt.perf.data" -o "$OUT/bolt.fdata" \
+      -ba --strict=0
+    data=$OUT/bolt.fdata
+  fi
+  echo "  bolt: data=$data runs=$BOLT_RUNS freq=$BOLT_FREQ"
+  llvm-bolt "$BIN" -data "$data" \
+    -reorder-blocks=ext-tsp -reorder-functions=hfsort \
+    -split-functions -split-all-cold -o "$BIN.bolt"
+  mv "$BIN.bolt" "$BIN"
+}
+
 case "$KIND" in
   clang|gcc)
     compile
@@ -270,6 +321,13 @@ case "$KIND" in
     ;;
 esac
 
+if [ "$BOLT" = 1 ]; then
+  if [ "$PGO" = 1 ]; then
+    echo "warning: BOLT regressed PGO by ~10% in P11; see P11 report" >&2
+  fi
+  bolt_postlink
+fi
+
 if [ "$MT" = 1 ]; then
   echo "built $BIN ($KIND, threads=$THREADS, $("$CXX" --version | head -1))"
 else
@@ -277,7 +335,14 @@ else
 fi
 echo "  flags: $FLAGS"
 if command -v size >/dev/null 2>&1; then
-  size -A "$BIN" | awk '$1==".text"{print "  .text: "$2" B"}'
+  if [ "$BOLT" = 1 ]; then
+    size -A "$BIN" | awk '$1==".bolt.org.text"{old=$2}
+      $1==".text"{hot=$2} $1==".text.cold"{cold=$2}
+      END{printf "  .text: %d B hot + %d B cold + %d B old = %d B\n",
+                  hot, cold, old, hot+cold+old}'
+  else
+    size -A "$BIN" | awk '$1==".text"{print "  .text: "$2" B"}'
+  fi
 fi
 sha256sum "$BIN"
 if [ "$MT" = 1 ]; then
