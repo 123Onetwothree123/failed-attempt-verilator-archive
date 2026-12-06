@@ -1,51 +1,77 @@
-# P8 status
+# P17 status: EIR on a second real design (XiangShan mini-chisel6)
 
-Date: 2026-12-06. Branch `p8`, worktree `/home/abc/gsim-sv-proto-p8`,
-base `e06d445` (= P7 frozen `2fa3411` + MT docs).
+Branch `p17`, worktree `/home/abc/gsim-sv-proto-p17`, base `origin/master`
+`3a1f501` (EIR backend + g192 release). Owner: P17.
 
-## State: complete; gate passed by P8-A
+## State
 
-Frozen model source `da14bec0...` is unchanged. The two shipped builds are
-compiler configurations:
+M1 done for XiangShan mini-chisel6 (cmark). Extraction passes the op gate
+(1.05 M ops, 0 unsupported ops after the porting extensions) but the design
+needs two backend extensions that NPC did not exercise:
 
-| build | wall s | vs frozen | gate |
-|---|---:|---:|---|
-| plain `clang++ -O3 -std=c++17 -flto` | **3.7841** | 1.0256x vs 3.8809 | <= 3.80 PASS |
-| `clang++ -O3 -std=c++17 -march=x86-64-v3 -fprofile-instr-use=<200k>` | **2.8703** | 1.0344x vs 2.9688 | <= 2.91 PASS |
+1. **external (DPI-C) DRAM**: the 8 GiB SoC memory is `MemRWHelper`, four
+   `ram_read`/`ram_write` DPI lanes. EIR has no external memory.
+2. **DPI-C constants**: 26 Chisel `constantin` readers supply compile-time
+   constants (`initial value = x_constantin_read()`), which the extractor
+   dropped, leaving undriven vars.
 
-PGO is workload-specific (profile = first 200k cycles of the primary NPC
-image), same training regime as the frozen GCC PGO reference. `-march=v3`
-is host-specific (x86-64-v3); `-march=v4` SIGILLs on this AVX-512-less
-Arrow Lake CPU. `-march=native` is worse than v3. BOLT skipped: no `perf`,
-`llvm-bolt` or `perf2bolt` anywhere on the host.
+Both are now handled in this branch (see "Porting changes") and the EIR model
+builds. Correctness against the Verilator baseline is in progress.
 
-Correctness on finalists: full UART `0a299bbf...` (1,510,403 cycles, good
-trap), 200k prefix `1d40202d...`, second image `9a43e64a...`; RSS
-135.9-136.3 MB; `.text` 1,004,785 B plain-LTO / 1,433,321 B PGO+v3.
+## M1 measurements
 
-## Item ledger
+| metric | XiangShan mini-chisel6 (`SimTop`) |
+|---|---|
+| Verilog source | RTLMeter `designs/XiangShan`, rev `8fae59b`; Chisel-generated `SimTop.v` 865,916 lines, 999 modules |
+| Verilog->JSON | `verilator --json-only --no-timing`, 10.7 s, peak RSS 1.56 GB, JSON 424 MB + 70 MB meta |
+| top | `SimTop` (clock/reset first two inputs; `difftest_uart_out_*` top outputs) |
+| vars | 221,732 |
+| ops | 1,047,735 (gate < 2 M) |
+| regs / mems | 77,516 / 403 (402 RTL + `__ext_ram`) |
+| inputs / outputs | 8 / 4 |
+| max width | 32,768 |
+| extraction | 34.0 s, peak RSS 8.96 GB, IR JSON 135 MB |
+| unsupported ops | 0 with `--tolerate-unsupported`; raw reason list below |
+| RTLMeter baseline | cmark 293,571 cycles, 83.57 s wall, 5.07 MB .text, v5.054 |
 
-| item | result | action |
-|---|---|---|
-| P8-A compiler | plain `-flto` +1.77%; clang PGO +31% (not the P6 +0.24%); PGO+v3 +1.65% over PGO; GCC march -2%; PGO+LTO -5% | **KEEP** build flags |
-| P8-B act-batch | k=4 +1.11% isolated (5 rounds), but +0.21% under LTO, -1.67% under PGO+v3 | not shipped; patch kept |
-| P8-C always-active | 8 groups at 99.75% full-image rate, bodies 7.4-13.1 KB; unconditional execution -0.63% | reverted |
-| P8-D field compression | all-narrow -20.4%, cold -0.15%, narrow+fanout1 -11.5%; class-0 storage only 41 KB / 136 MB | reverted |
+Raw unsupported reasons (52 ops, 0.005%, before tolerance):
+`async-reset`, `dynamic-lvalue`, `negedge-clock`, `timing`,
+`fwrite-format`, `partial lvalue SEL`, `unsupported statement LOOP`,
+`unsupported statement STMTEXPR` (ram_write), 4x `FUNCREF` (ram_read +
+constantin), `no driver` for `SimJTAG.TICK_DELAY`, flash/SDCard DPI helpers,
+26 constantin `value` records, and 12 SRAM `array_*_ext.i` loop counters.
 
-## Artifacts
+Every remaining tolerated item is either unused by cmark (JTAG, flash, SD
+card, SDCardHelper) or a Verilator-internal constant record; the
+memory, register and ALU graph is complete.
 
-- `P8-PROGRAM.md`, `P8-REPORT.md` (full tables and reasoning).
-- `bench/p8_build_a.sh` (reproducible compiler matrix; flock + cores 13,14).
-- `bench/p8_ab.py` (interleaved full-image A/B, core 13, `wall/user < 1.15`).
-- `bench/p8_c_analyze.py`, `bench/p8_b_census.py`, `bench/p8_d_census.py`,
-  `bench/p8_act_census.py` (read-only statistics).
-- `bench/p8-codegen-experiments.patch` (B/C/D prototypes, default-off; not
-  applied to the branch).
-- `bench/results/p8/` raw A/B JSON + UARTs; generated models and binaries
-  under `out/p8/` (not committed).
+## Porting changes in this branch
 
-## Next
+- `ir/extract.py` (copy of G1, diff vs G1):
+  - decode Verilator `AstNode::encodeName` in cell `modName` (`__05F` etc.).
+  - `--dpi-const FILE`: DPI-C constant functions -> constants, including
+    `initial x = f()` assignments.
+  - `--ext-ram-depth N`: the global `ram_read`/`ram_write` DPI pair becomes a
+    synthetic 64-bit memory `__ext_ram` (mem_read / mem_write with a mask).
+  - `--tolerate-unsupported`: drop unknown statements/values (recorded in
+    stats) so a partially-supported real design can be measured.
+- `gen/ir.py`, `gen/eir/build.py`, `gen/eir/schema.py`, `gen/eir/codegen.py`:
+  optional byte `mask` on `mem_write`, and `GsimModel::load_mem_raw(name,
+  path)` to preload a memory from the test image.
+- `bench/xs_main.cpp` (EIR harness), `bench/xs_verilator_main.cpp`
+  (Verilator harness with the same contract).
 
-Nothing to pursue on the single-thread line: the model is frozen and the
-remaining 2.6% / 3.4% is compiler selection. If a future workload changes the
-PGO training set, retrain; otherwise ship `-flto` plain and the v3 PGO build.
+Harness contract: 50 reset posedges (matching the RTLMeter tb's `#100` reset
+at a 2-unit clock), then sample `difftest_uart_out_*` (0x0d skipped, as the
+tb does). The DUT's DRAM is an 8 GiB mmap loaded with `program.bin` at index
+0, exactly as RTLMeter `src/common/ram.cpp`.
+
+## EIR build
+
+| metric | value |
+|---|---|
+| EIR `F` tree ops | 1,083,419 |
+| EIR `M` nodes | 164,117 (M_comb 86,307, M_state 77,524, M_sink 286) |
+| groups g192 (cap 35 / cap-ops 192) | 8,216, cut edges 306,745 |
+| codegen wall | 9.6 s, RSS 1.38 GB |
+| model.cpp | 85,244,158 B |

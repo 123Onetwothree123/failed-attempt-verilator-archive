@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 *.o
 *.so
+designs/**/obj-ir/
+designs/**/obj_dir/

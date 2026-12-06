@@ -30,7 +30,7 @@ class Var:
 
 class Op:
     __slots__ = ("id", "op", "width", "signed", "args", "dst", "var", "reg",
-                 "mem", "value", "lsb", "count", "fd", "format", "fmt_args",
+                 "mem", "mask", "value", "lsb", "count", "fd", "format", "fmt_args",
                  "reason", "loc", "enable")
 
     def __init__(self, d):
@@ -43,6 +43,7 @@ class Op:
         self.var = d.get("var")
         self.reg = d.get("reg")
         self.mem = d.get("mem")
+        self.mask = d.get("mask")
         self.value = d.get("value")
         self.lsb = d.get("lsb")
         self.count = d.get("count")

@@ -356,8 +356,9 @@ class _Model:
                  pass_profile=False, lazy_pre=True, dispatch="chain",
                  commit_changed=True, threads=1, partition="auto",
                  absorb="defer", field_cache="off", field_cache_max=32,
-                 field_cache_subset="all"):
+                 field_cache_subset="all", ext_mem=False):
         self.eir = eir
+        self.ext_mem = ext_mem
         self.profile = profile
         self.profile_mt = "none"
         self.pass_profile = pass_profile
@@ -479,6 +480,8 @@ class _Model:
                 self._consumer_add(ref, "node", n["id"])
         for sid, s in enumerate(eir.sinks):
             for key in self._sink_trees(s):
+                if key is None:
+                    continue
                 for ref in eir.refs(key):
                     self._consumer_add(ref, "sink", sid)
 
@@ -513,7 +516,8 @@ class _Model:
     def _sink_trees(self, s):
         kind = s["kind"]
         if kind == "mem_write":
-            return [s.get("addr"), s.get("data"), s.get("enable")]
+            return [s.get("addr"), s.get("data"), s.get("enable"),
+                    s.get("mask")]
         if kind in ("fwrite", "display"):
             out = list(s.get("args", []))
             if s.get("enable") is not None:
@@ -1417,10 +1421,23 @@ class _Emitter:
                                  % (v, offset, total))
             if len(terms) == 1:
                 expr = terms[0]
-            elif ccls >= 2:
+            elif ccls >= 2 and not self.m.ext_mem:
                 expr = terms[0]
                 for term in terms[1:]:
                     expr = "gs_w_or(%s, %s)" % (expr, term)
+            elif ccls >= 2:
+                # Balanced fold: a left-nested chain of width/64 ORs for a
+                # 4096-bit concat is thousands of levels deep and overflows
+                # the C++ front end's bracket limit.
+                level = terms
+                while len(level) > 1:
+                    nxt = []
+                    for i in range(0, len(level) - 1, 2):
+                        nxt.append("gs_w_or(%s, %s)" % (level[i], level[i + 1]))
+                    if len(level) & 1:
+                        nxt.append(level[-1])
+                    level = nxt
+                expr = level[0]
             else:
                 expr = " | ".join(terms)
             return self._finish(expr, ccls, ccls, width)
@@ -1467,10 +1484,23 @@ class _Emitter:
                                  % (val, offset, total))
             if len(terms) == 1:
                 expr = terms[0]
-            elif ccls >= 2:
+            elif ccls >= 2 and not self.m.ext_mem:
                 expr = terms[0]
                 for term in terms[1:]:
                     expr = "gs_w_or(%s, %s)" % (expr, term)
+            elif ccls >= 2:
+                # Balanced fold: a left-nested chain of width/64 ORs for a
+                # 4096-bit concat is thousands of levels deep and overflows
+                # the C++ front end's bracket limit.
+                level = terms
+                while len(level) > 1:
+                    nxt = []
+                    for i in range(0, len(level) - 1, 2):
+                        nxt.append("gs_w_or(%s, %s)" % (level[i], level[i + 1]))
+                    if len(level) & 1:
+                        nxt.append(level[-1])
+                    level = nxt
+                expr = level[0]
             else:
                 expr = " | ".join(terms)
             return self._finish(expr, ccls, ccls, width)
@@ -1707,6 +1737,11 @@ class _Emitter:
             lines.append("if (mw_en_[%d]) {" % wi)
             lines.append("  mw_addr_[%d] = gs_to_u64(%s);" % (wi, addr))
             lines.append("  mw_data%d_[%d] = %s;" % (mc, wi, data))
+            if s.get("mask") is not None:
+                mw = self.eir.tree_width(s["mask"])
+                mask = self._cvt(self._read_tree(s["mask"], ctx), clsv(mw),
+                                 clsv(64))
+                lines.append("  mw_mask_[%d] = gs_to_u64(%s);" % (wi, mask))
             lines.append("}")
         elif kind in ("fwrite", "display"):
             si = m.side_index[sid]
@@ -1809,6 +1844,10 @@ class _Emitter:
         add("  void step();")
         add("  uint64_t cycle() const;")
         add("  bool finished() const;")
+        if m.ext_mem:
+            add("  // Load a raw little-endian binary image into a memory at")
+            add("  // index 0.")
+            add("  bool load_mem_raw(const char* name, const char* path);")
         for v, kind in m.ports:
             cname = self._port_cname(v)
             if kind == "input":
@@ -1887,6 +1926,8 @@ class _Emitter:
                                      m.input_name[v["id"]]))
         add("  std::array<uint64_t, %d> mw_en_;" % len(m.mem_writes))
         add("  std::array<uint64_t, %d> mw_addr_;" % len(m.mem_writes))
+        if m.ext_mem:
+            add("  std::array<uint64_t, %d> mw_mask_;" % len(m.mem_writes))
         for c in sorted(set(m.mw_data_cls.values())) if m.mw_data_cls else []:
             add("  std::array<%s, %d> mw_data%d_;"
                 % (_type_of(c), len(m.mem_writes), c))
@@ -2299,8 +2340,16 @@ class _Emitter:
                 else 0
             mc = m.mem_cls[s["mem"]]
             add("  if (mw_en_[%d]) { uint64_t _a = mw_addr_[%d];" % (wi, wi))
-            add("    if (_a < %d) mem_%s[_a] = mw_data%d_[%d];"
-                % (depth, m.mem_name[s["mem"]], mc, wi))
+            if s.get("mask") is not None:
+                if mc != 0:
+                    raise ValueError("mem_write mask on wide memory")
+                add("    if (_a < %d) mem_%s[_a] = (mem_%s[_a] & ~mw_mask_[%d])"
+                    " | (mw_data%d_[%d] & mw_mask_[%d]);"
+                    % (depth, m.mem_name[s["mem"]],
+                       m.mem_name[s["mem"]], wi, mc, wi, wi))
+            else:
+                add("    if (_a < %d) mem_%s[_a] = mw_data%d_[%d];"
+                    % (depth, m.mem_name[s["mem"]], mc, wi))
             add("    _mw_%d = true; }" % s["mem"])
         for v in m.mem_vars:
             add("  if (_mw_%d) {" % v["id"])
@@ -2708,8 +2757,16 @@ class _Emitter:
                 else 0
             mc = m.mem_cls[s["mem"]]
             add("  if (mw_en_[%d]) { uint64_t _a = mw_addr_[%d];" % (wi, wi))
-            add("    if (_a < %d) mem_%s[_a] = mw_data%d_[%d];"
-                % (depth, m.mem_name[s["mem"]], mc, wi))
+            if s.get("mask") is not None:
+                if mc != 0:
+                    raise ValueError("mem_write mask on wide memory")
+                add("    if (_a < %d) mem_%s[_a] = (mem_%s[_a] & ~mw_mask_[%d])"
+                    " | (mw_data%d_[%d] & mw_mask_[%d]);"
+                    % (depth, m.mem_name[s["mem"]],
+                       m.mem_name[s["mem"]], wi, mc, wi, wi))
+            else:
+                add("    if (_a < %d) mem_%s[_a] = mw_data%d_[%d];"
+                    % (depth, m.mem_name[s["mem"]], mc, wi))
             add("    _mw_%d = true; }" % s["mem"])
         for v in m.mem_vars:
             add("  if (_mw_%d) {" % v["id"])
@@ -2796,6 +2853,8 @@ class _Emitter:
                         add("  dp%d_.fill(0);" % c)
         add("  mw_en_.fill(0);")
         add("  mw_addr_.fill(0);")
+        if m.ext_mem:
+            add("  mw_mask_.fill(~0ULL);")
         for c in sorted(set(m.mw_data_cls.values())) if m.mw_data_cls else []:
             add("  mw_data%d_.fill(%s);" % (c, _zero_of(c)))
         add("  side_en_.fill(0);")
@@ -2840,6 +2899,29 @@ class _Emitter:
             self._emit_mt_ctor_init(add)
         add("}")
         add("")
+        if m.ext_mem:
+            add("bool GsimModel::load_mem_raw(const char* name, const char* path) {")
+            add("  FILE* f = std::fopen(path, \"rb\");")
+            add("  if (f == nullptr) return false;")
+            add("  bool ok = false;")
+            for v in m.mem_vars:
+                add("  if (std::strcmp(name, \"%s\") == 0) {"
+                    % m.mem_name[v["id"]])
+                add("    ok = true;")
+                add("    for (size_t i = 0; i < mem_%s.size(); ++i) {"
+                    % m.mem_name[v["id"]])
+                add("      if (std::fread(&mem_%s[i], 1, sizeof(mem_%s[i]), f)"
+                    % (m.mem_name[v["id"]], m.mem_name[v["id"]]))
+                add("          != sizeof(mem_%s[i])) break;"
+                    % m.mem_name[v["id"]])
+                add("    }")
+                add("    std::fclose(f);")
+                add("    return true;")
+                add("  }")
+            add("  std::fclose(f);")
+            add("  return ok;")
+            add("}")
+            add("")
 
         if m.pass_profile:
             add("GsimModel::~GsimModel() {")
@@ -3095,7 +3177,7 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              pass_profile=False, lazy_pre=True, dispatch="chain",
              group_heat=None, commit_changed=True, threads=1,
              partition="auto", absorb="defer", field_cache="off",
-             field_cache_max=32, field_cache_subset="all"):
+             field_cache_max=32, field_cache_subset="all", ext_mem=False):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
@@ -3112,7 +3194,7 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
                    commit_changed=commit_changed, threads=threads,
                    partition=partition, absorb=absorb,
                    field_cache=field_cache, field_cache_max=field_cache_max,
-                   field_cache_subset=field_cache_subset)
+                   field_cache_subset=field_cache_subset, ext_mem=ext_mem)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -3152,6 +3234,7 @@ def main(argv=None):
     p.add_argument("--partition", default="auto")
     p.add_argument("--mt-absorb", choices=("defer", "poll", "bitmap"),
                    default="defer")
+    p.add_argument("--ext-mem", action="store_true")
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
@@ -3167,7 +3250,8 @@ def main(argv=None):
                      absorb=args.mt_absorb,
                      field_cache=args.field_cache,
                      field_cache_max=args.field_cache_max,
-                     field_cache_subset=args.field_cache_subset)
+                     field_cache_subset=args.field_cache_subset,
+                     ext_mem=args.ext_mem)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 

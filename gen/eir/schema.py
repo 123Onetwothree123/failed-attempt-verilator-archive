@@ -282,6 +282,9 @@ def _sink_errors(sink, path, var_by_id, node_kinds, node_widths, errors):
                 continue
             _validate_tree(sink[key], "%s.%s" % (path, key), node_kinds,
                            node_widths, None, errors)
+        if "mask" in sink:
+            _validate_tree(sink["mask"], "%s.mask" % path, node_kinds,
+                           node_widths, None, errors)
     elif kind in ("fwrite", "display"):
         if kind == "fwrite" and not _is_int(sink.get("fd")):
             errors.append("%s: bad fwrite fd" % path)

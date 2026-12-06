@@ -47,6 +47,8 @@ def _arg_ids(op):
     args.extend(op.fmt_args)
     if op.enable is not None:
         args.append(op.enable)
+    if getattr(op, "mask", None) is not None:
+        args.append(op.mask)
     return args
 
 
@@ -343,12 +345,15 @@ def build(ir_or_doc, policy="cost", max_expr_ops=64, extract=None,
             continue
         sid = len(sinks)
         if op.op == "mem_write":
-            sinks.append({
+            sink = {
                 "id": sid, "kind": "mem_write", "mem": op.mem,
                 "addr": value_tree(op.args[0]),
                 "data": value_tree(op.args[1]),
                 "enable": value_tree(op.args[2]),
-            })
+            }
+            if getattr(op, "mask", None) is not None:
+                sink["mask"] = value_tree(op.mask)
+            sinks.append(sink)
         elif op.op == "fwrite":
             sink = {
                 "id": sid, "kind": "fwrite", "fd": op.fd,

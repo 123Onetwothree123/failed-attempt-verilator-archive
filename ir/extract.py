@@ -50,6 +50,12 @@ class ExtractionError(Exception):
     pass
 
 
+def decode_name(name):
+    """Decode AstNode::encodeName: __0XX is a raw byte, __05F is '_'."""
+    return re.sub(r"__0([0-9A-Fa-f]{2})",
+                  lambda m: chr(int(m.group(1), 16)), name)
+
+
 def parse_const(name):
     """Return (value, signed, has_unknown) for a Verilator CONST name."""
     s = name
@@ -420,7 +426,12 @@ class Elaborator:
                 self._scan_fwrite(stmt, bsigmap)
                 self.statements.append((bsigmap, stmt, locals_))
             elif t == "CELL":
-                child = self.nl.mods.get(stmt.get("modName"))
+                mod_name = stmt.get("modName")
+                child = self.nl.mods.get(mod_name)
+                if child is None and mod_name is not None:
+                    # Cell modName is Verilator's encoded identifier form
+                    # (AstNode::encodeName), while module names are decoded.
+                    child = self.nl.mods.get(decode_name(mod_name))
                 if child is None:
                     raise ExtractionError("unknown module %s"
                                           % stmt.get("modName"))
@@ -473,9 +484,13 @@ class Elaborator:
 
 
 class IRBuilder:
-    def __init__(self, elaborator):
+    def __init__(self, elaborator, dpi_const=None, ext_ram_depth=0):
         self.el = elaborator
         self.nl = elaborator.nl
+        self.dpi_const = dict(dpi_const or {})
+        self.ext_ram_depth = ext_ram_depth
+        self.tolerate_unsupported = False
+        self.ext_ram_vid = None
         self.ops = []
         self.var_ops = {}
         self.driver_ops = {}
@@ -585,13 +600,17 @@ class IRBuilder:
 
     def unsupported_op(self, width, reason):
         self.unsupported.append(reason)
+        if self.tolerate_unsupported:
+            return self.const_op(0, width, False)
         return self.add_op("unsupported", width, False, [], reason=reason)
 
     def _report(self, reason):
         if reason in self._reported:
             return
         self._reported.add(reason)
-        self.unsupported_op(1, reason)
+        self.unsupported.append(reason)
+        if not self.tolerate_unsupported:
+            self.add_op("unsupported", 1, False, [], reason=reason)
 
     def var_op(self, vid):
         if vid in self.var_ops:
@@ -662,6 +681,17 @@ class IRBuilder:
         if t == "CONST":
             val, sgn, _ = parse_const(node.get("name"))
             return self.const_op(val, width, sgn)
+
+        if t == "FUNCREF":
+            name = node.get("name")
+            if name in self.dpi_const:
+                return self.const_op(self.dpi_const[name], width, signed)
+            if name == "ram_read" and self.ext_ram_vid is not None:
+                args = node.get("argsp") or []
+                addr = self.eval_expr(args[0]["exprp"][0], sigmap, local)
+                return self.add_op("mem_read", width, signed, [addr],
+                                   mem=self.ext_ram_vid, loc=loc)
+            return self.unsupported_op(width, "unknown expression FUNCREF")
 
         if t == "CRESET":
             return self.const_op(0, width)
@@ -838,6 +868,22 @@ class IRBuilder:
         elif t == "INITIALAUTOMATICSTMT":
             self._process_block(stmt.get("stmtsp") or [], sigmap, mode, result,
                                 local, guards)
+        elif t == "STMTEXPR":
+            exprs = stmt.get("exprp") or []
+            tref = exprs[0] if exprs else {}
+            if tref.get("type") == "TASKREF" and \
+                    tref.get("name") == "ram_write" and \
+                    self.ext_ram_vid is not None:
+                args = tref.get("argsp") or []
+                vals = [self.eval_expr(a["exprp"][0], sigmap, local)
+                        for a in args]
+                enable = self._conj_guards(guards)
+                op = self.add_op("mem_write", 64, False,
+                                 [vals[0], vals[1], enable],
+                                 mem=self.ext_ram_vid)
+                self.ops[op]["mask"] = vals[2]
+            else:
+                self.unsupported.append("unsupported statement STMTEXPR")
         elif t in ("DISPLAY", "STOP", "FINISH", "SFORMATF", "TIME",
                    "SCOPENAME"):
             pass
@@ -1131,14 +1177,21 @@ class IRBuilder:
                 if not isinstance(lhsp, list) or not lhsp or \
                         not isinstance(rhsp, list) or not rhsp:
                     continue
-                if lhsp[0].get("type") != "VARREF" or \
-                        rhsp[0].get("type") != "CONST":
+                if lhsp[0].get("type") != "VARREF":
                     continue
                 vid = self._vid(sigmap, lhsp[0].get("varp"))
                 if vid is None:
                     continue
-                self.init_consts.setdefault(vid,
-                                            self.eval_expr(rhsp[0], sigmap))
+                rhs = rhsp[0]
+                if rhs.get("type") == "CONST":
+                    self.init_consts.setdefault(
+                        vid, self.eval_expr(rhs, sigmap))
+                elif rhs.get("type") == "FUNCREF" and \
+                        rhs.get("name") in self.dpi_const:
+                    self.init_consts.setdefault(
+                        vid, self.const_op(self.dpi_const[rhs["name"]],
+                                           self._meta[vid]["width"],
+                                           self._meta[vid]["signed"]))
 
     def _assemble(self, vid, pieces):
         m = self._meta[vid]
@@ -1260,8 +1313,7 @@ class IRBuilder:
                     continue
                 fmt_args.append(self.eval_expr(e, sigmap))
         if fmt != "%c":
-            self.unsupported.append("fwrite-format")
-            self.add_op("unsupported", 1, False, [], reason="fwrite-format")
+            self._report("fwrite-format")
             return
         self.add_op("fwrite", 1, False, [], fd=fd, format=fmt,
                     fmt_args=fmt_args)
@@ -1359,11 +1411,24 @@ class IRBuilder:
                             self.comb_block.get(vid) == bidx:
                         self.latch_vars.add(vid)
 
+    def _setup_ext_ram(self):
+        if not self.ext_ram_depth:
+            return
+        vid = len(self._groups)
+        self._groups[vid] = []
+        self._kind[vid] = "mem"
+        self._meta[vid] = {
+            "name": "__ext_ram", "width": 64, "signed": False,
+            "depth": self.ext_ram_depth, "top": False, "direction": None,
+        }
+        self.ext_ram_vid = vid
+
     def build(self):
         sys.setrecursionlimit(20000)
         self.canonical()
         self._collect_blocks()
         self._classify()
+        self._setup_ext_ram()
         self._collect_cont()
         self._collect_pins()
         self._collect_inits()
@@ -1474,17 +1539,21 @@ def run_verilator(sv_files, top, out_dir, includes=()):
     return os.path.join(out_dir, "V%s.tree.json" % top)
 
 
-def extract(tree_path, meta_path=None, top=None, clock="clock", reset="reset"):
+def extract(tree_path, meta_path=None, top=None, clock="clock", reset="reset",
+            dpi_const=None, ext_ram_depth=0, tolerate_unsupported=False):
     t0 = time.time()
     nl = Netlist(tree_path, meta_path, top=top, clock=clock, reset=reset)
     el = Elaborator(nl).elaborate()
-    result = IRBuilder(el).build()
+    builder = IRBuilder(el, dpi_const=dpi_const, ext_ram_depth=ext_ram_depth)
+    builder.tolerate_unsupported = tolerate_unsupported
+    result = builder.build()
     wall = time.time() - t0
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
     return result, wall, rss
 
 
 def main(argv=None):
+    sys.setrecursionlimit(100000)
     ap = argparse.ArgumentParser()
     ap.add_argument("inputs", nargs="*")
     ap.add_argument("--verilator-json", action="store_true")
@@ -1495,6 +1564,9 @@ def main(argv=None):
     ap.add_argument("--stats-out", default=None)
     ap.add_argument("--outdir", default=None)
     ap.add_argument("--include", action="append", default=[])
+    ap.add_argument("--dpi-const", default=None)
+    ap.add_argument("--ext-ram-depth", type=int, default=0)
+    ap.add_argument("--tolerate-unsupported", action="store_true")
     args = ap.parse_args(argv)
 
     if args.verilator_json:
@@ -1512,11 +1584,17 @@ def main(argv=None):
     result = None
     wall = 0.0
     rss = 0.0
+    dpi_const = {}
+    if args.dpi_const:
+        with open(args.dpi_const, "r", encoding="utf-8") as f:
+            dpi_const = json.load(f)
     for path in inputs:
         meta = path[:-len(".tree.json")] + ".tree.meta.json"
-        res, wall, rss = extract(path, meta if os.path.exists(meta) else None,
-                                 top=args.top, clock=args.clock,
-                                 reset=args.reset)
+        res, wall, rss = extract(
+            path, meta if os.path.exists(meta) else None,
+            top=args.top, clock=args.clock, reset=args.reset,
+            dpi_const=dpi_const, ext_ram_depth=args.ext_ram_depth,
+            tolerate_unsupported=args.tolerate_unsupported)
         if result is None:
             result = res
         else:
