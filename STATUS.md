@@ -82,9 +82,9 @@ Branch `p10`, base `e06d445`, merged after P8/P11.  `release/build.sh
 model, screens 8 candidates on a 200k prefix, and decides the top two on a
 full-image A/B.  The default build is unchanged.
 
-- Primary image: `settle-chunk 2` is +1.0% on plain LTO (15 paired rounds,
-  1.0101x pooled over 13 rounds; 1.0166x on the 3-round gate).  The
-  threshold is noisy: a 5-round rerun selected the default.
+- Primary image: `settle-chunk 2` is +1.0% on plain LTO (1.0101x pooled
+  over 13 paired rounds; 1.0166x on the 3-round gate).  The threshold is
+  noisy: a 5-round rerun selected the default.
 - Variant image: +0.6% plain (1.0056x 3-round gate, 1.0111x over 10 rounds,
   held-out tail 1.0121x); the tuner keeps g192 there.
 - BOLT does not stack: plain+BOLT is 1.259x over plain, but chunk2 on top
