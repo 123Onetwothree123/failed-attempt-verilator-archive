@@ -1,0 +1,126 @@
+{
+ "eir": {
+  "gen_vars": 1405,
+  "mux": 39268,
+  "mux_cond": {
+   "_GEN_var": 2567,
+   "and": 1753,
+   "comb:and": 1037,
+   "comb:eq": 2593,
+   "comb:mux": 254,
+   "comb:not": 24,
+   "comb:or": 454,
+   "comb:redand": 118,
+   "comb:redor": 142,
+   "comb:slice": 42,
+   "comb:xor": 8,
+   "eq": 25709,
+   "ge": 1,
+   "gt": 94,
+   "lt": 65,
+   "mux": 24,
+   "ne": 9,
+   "node": 1917,
+   "not": 34,
+   "or": 746,
+   "redand": 30,
+   "redor": 156,
+   "slice": 1487,
+   "xor": 4
+  },
+  "mux_cond_eq": 25709,
+  "mux_cond_eq_const": 28292,
+  "mux_uses_gen": 2567,
+  "mux_width": {
+   "1": 5135,
+   "2-8": 27731,
+   "33-64": 3134,
+   "9-32": 3240,
+   ">64": 28
+  },
+  "reg_nodes": 2707
+ },
+ "gsim_topo": {
+  "edges": 183568,
+  "mux": 16773,
+  "mux_like_ops": 19025,
+  "name_tokens": {
+   "T_": 58784,
+   "WHEN": 1252
+  },
+  "nodes": 144178,
+  "source": "gsim_topo",
+  "when": 2252
+ },
+ "v1ir": {
+  "eq_total": 19303,
+  "gen_var_read_ops": 0,
+  "gen_vars_unread": 1627,
+  "gen_wire_vars": 1627,
+  "mux": 54922,
+  "mux_cond": {
+   "and": 4427,
+   "const": 7,
+   "eq": 33346,
+   "ge": 1,
+   "gt": 77,
+   "lt": 65,
+   "mux": 78,
+   "ne": 9,
+   "not": 59,
+   "or": 1527,
+   "redand": 675,
+   "redor": 283,
+   "slice": 12211,
+   "var": 2145,
+   "xor": 12
+  },
+  "mux_cond_eq": 33346,
+  "mux_cond_eq_const": 33323,
+  "mux_uses_gen": 0,
+  "mux_width": {
+   "1": 7391,
+   "2-8": 39317,
+   "33-64": 4008,
+   "9-32": 4174,
+   ">64": 32
+  },
+  "not_total": 7694,
+  "regs": 2752
+ },
+ "v1pruned": {
+  "eq_total": 14360,
+  "gen_var_read_ops": 0,
+  "gen_vars_unread": 1405,
+  "gen_wire_vars": 1405,
+  "mux": 26466,
+  "mux_cond": {
+   "and": 3798,
+   "eq": 16975,
+   "ge": 1,
+   "gt": 77,
+   "lt": 65,
+   "mux": 67,
+   "ne": 9,
+   "not": 52,
+   "or": 1396,
+   "redand": 146,
+   "redor": 264,
+   "slice": 1522,
+   "var": 2082,
+   "xor": 12
+  },
+  "mux_cond_eq": 16975,
+  "mux_cond_eq_const": 16956,
+  "mux_uses_gen": 0,
+  "mux_width": {
+   "1": 4900,
+   "2-8": 15838,
+   "33-64": 2942,
+   "9-32": 2759,
+   ">64": 27
+  },
+  "not_total": 2039,
+  "regs": 2707
+ }
+}

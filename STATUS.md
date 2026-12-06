@@ -49,3 +49,55 @@ trap), 200k prefix `1d40202d...`, second image `9a43e64a...`; RSS
 Nothing to pursue on the single-thread line: the model is frozen and the
 remaining 2.6% / 3.4% is compiler selection. If a future workload changes the
 PGO training set, retrain; otherwise ship `-flto` plain and the v3 PGO build.
+
+---
+
+# P13 status: front-end distortion census
+
+Date: 2026-12-06. Branch `p13`, worktree `/home/abc/gsim-sv-proto-p13`.
+Read-only measurement; no product code or default codegen changed.
+Full report: `FE-CENSUS.md`.
+
+## State: complete
+
+GSIM **can** dump its graph. `--dump --dump-json --dump-assign-tree
+--dump-stages=TopoSort` gives 144,178 nodes / 183,568 edges with ops, widths
+and signs. `TopoSort` is the first complete stage; the `Init` dump only has
+source supernodes (1,142 reg sources, inputs, outputs) and undercounts ops by
+~3 orders of magnitude. `Final` is used for resolved widths and post-opt
+counts.
+
+| Stage | Primitive data ops |
+|---|---:|
+| GSIM TopoSort (raw FIRRTL) | 92,268 |
+| Verilator AST (pre-extract) | 102,554 (+11.1%) |
+| v1 raw extract | 157,482 (+70.7%) |
+| v1 pruned (EIR input) | 92,418 (+0.2%) |
+| EIR inline instances | 126,536 (+36.9% vs pruned) |
+| GSIM Final (post-opt) | 43,715 (-52.6% vs TopoSort) |
+
+- Composition (pruned v1 / FIRRTL): `eq` 2.21x, `mux+when` 1.39x,
+  `extend` 24.2x, `slice` 0.39x, `add` 0.94x. Total size converges; the mix
+  does not.
+- Case decode: 64.1% of pruned v1 muxes select on `eq(x, const)`; 97.8% of
+  `eq` ops compare against constants.
+- EIR duplication: 34,118 extra inline instances, 81.3% are `mux`+`eq`.
+- Support: 2.57x names / 1.90x bits vs FIRRTL; v1 has 2.37x more register
+  variables (2,707 vs 1,142), 977 of them split vector elements.
+- `_GEN_`: 1,405 pruned v1 wire names, 0 structural reads, 0 FIRRTL names.
+  A `_GEN_` merge pass has no target.
+
+## Artifacts
+
+- `FE-CENSUS.md` (tables, conclusions, repro commands)
+- `bench/p13_fe_census.py`, `bench/p13_attrib.py`, `bench/p13_report.py`
+- `bench/results/p13/*.json` (small)
+- Raw GSIM dumps (not committed): `/home/abc/p13/gsim_topo/`,
+  `/home/abc/p13/gsim_final/`
+
+## Recommendation
+
+Priority: (1) case/one-hot normalization (upper bound -21.9% EIR op traffic;
+gating trade-off must be measured), (2) implicit-width / extension folding
+(-9.8%, no node change), (3) slice/concat chain merging (small, no gating
+change). Do not build a `_GEN_` merge pass.
