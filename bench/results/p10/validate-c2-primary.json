@@ -1,0 +1,22 @@
+{
+ "image_kind": "primary",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "rounds": 3,
+ "full_median": {
+  "default": 3.883766111001023,
+  "candidate": 3.8749170809896896,
+  "speedup": 1.0022836695150839
+ },
+ "prefix_median": {
+  "default": 0.5447168800019426,
+  "candidate": 0.5425336540065473,
+  "speedup": 1.0040241300779638
+ },
+ "heldout_tail_s": {
+  "default": 3.3390492309990805,
+  "candidate": 3.3323834269831423,
+  "speedup": 1.0020003112372855
+ },
+ "all_ok": true,
+ "wall_user_max": 1.0095734660114
+}

@@ -1,4 +1,4 @@
-"""Expression-tree IR (EIR) toolchain for Stage 2."""
+"""EIR: Expression-tree Intermediate Representation (expression-tree IR) toolchain."""
 
 FORMAT = "gsim-sv-eir"
 VERSION = 1

@@ -1,0 +1,160 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "baseline": {
+    "tag": "r0-baseline-a0",
+    "binary": "out/plain/npc",
+    "wall_s": 3.865369576989906,
+    "cpu_s": 3.864897,
+    "ratio": 1.0001222741485494,
+    "rss_kib": 136012,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r0-candidate-a0",
+    "binary": "out/bolt/plain15.bolt",
+    "wall_s": 3.0800844019977376,
+    "cpu_s": 3.079606,
+    "ratio": 1.000155345196021,
+    "rss_kib": 136048,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "baseline": {
+    "tag": "r1-baseline-a0",
+    "binary": "out/plain/npc",
+    "wall_s": 3.8681969129975187,
+    "cpu_s": 3.867715,
+    "ratio": 1.000124598890435,
+    "rss_kib": 135968,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r1-candidate-a0",
+    "binary": "out/bolt/plain15.bolt",
+    "wall_s": 3.021615674995701,
+    "cpu_s": 3.019949,
+    "ratio": 1.0005518884576199,
+    "rss_kib": 136048,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "baseline": {
+    "tag": "r2-baseline-a0",
+    "binary": "out/plain/npc",
+    "wall_s": 3.8845171869907063,
+    "cpu_s": 3.882915,
+    "ratio": 1.0004126247910927,
+    "rss_kib": 136012,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r2-candidate-a0",
+    "binary": "out/bolt/plain15.bolt",
+    "wall_s": 3.083722298993962,
+    "cpu_s": 3.082979,
+    "ratio": 1.000241097650669,
+    "rss_kib": 136044,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 3,
+   "baseline": {
+    "tag": "r3-baseline-a0",
+    "binary": "out/plain/npc",
+    "wall_s": 3.8624768360023154,
+    "cpu_s": 3.862023,
+    "ratio": 1.000117512506351,
+    "rss_kib": 136012,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r3-candidate-a0",
+    "binary": "out/bolt/plain15.bolt",
+    "wall_s": 3.0402371189993573,
+    "cpu_s": 3.038681,
+    "ratio": 1.0005121034420386,
+    "rss_kib": 136048,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 4,
+   "baseline": {
+    "tag": "r4-baseline-a0",
+    "binary": "out/plain/npc",
+    "wall_s": 3.8662864549987717,
+    "cpu_s": 3.865812,
+    "ratio": 1.0001227310067773,
+    "rss_kib": 135948,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r4-candidate-a0",
+    "binary": "out/bolt/plain15.bolt",
+    "wall_s": 3.0402515820023837,
+    "cpu_s": 3.039694,
+    "ratio": 1.0001834335964028,
+    "rss_kib": 135936,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "19",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "baseline": {
+  "median_s": 3.8662864549987717,
+  "min_s": 3.8624768360023154,
+  "max_s": 3.8845171869907063,
+  "rss_kib": 136012,
+  "all_ok": true,
+  "isolated": true
+ },
+ "candidate": {
+  "median_s": 3.0402515820023837,
+  "min_s": 3.021615674995701,
+  "max_s": 3.083722298993962,
+  "rss_kib": 136048,
+  "all_ok": true,
+  "isolated": true
+ },
+ "speedup_median": 1.2704524959137347,
+ "gain_pct": 21.36507169375401,
+ "status": "PASS"
+}

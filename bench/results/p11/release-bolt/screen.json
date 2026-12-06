@@ -1,0 +1,86 @@
+{
+ "baseline": [
+  {
+   "wall": 3.9896611209987896,
+   "user": 3.9887449999999998,
+   "ratio": 1.000229676501955,
+   "ok": true,
+   "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+  },
+  {
+   "wall": 3.959573996005929,
+   "user": 3.958514,
+   "ratio": 1.0002677762427843,
+   "ok": true,
+   "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+  },
+  {
+   "wall": 3.841503154995735,
+   "user": 3.8410450000000016,
+   "ratio": 1.0001192787368367,
+   "ok": true,
+   "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+  }
+ ],
+ "candidates": {
+  "release_bolt": [
+   {
+    "wall": 3.115094289998524,
+    "user": 3.1146609999999995,
+    "ratio": 1.000139113052279,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   {
+    "wall": 3.0748596110061044,
+    "user": 3.074223999999998,
+    "ratio": 1.00020675494242,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   {
+    "wall": 3.019802005001111,
+    "user": 3.0194680000000003,
+    "ratio": 1.0001106171686902,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  ],
+  "bolt15": [
+   {
+    "wall": 3.1211097709892783,
+    "user": 3.120698,
+    "ratio": 1.0001319483619622,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   {
+    "wall": 3.1094004589976976,
+    "user": 3.108898000000001,
+    "ratio": 1.0001616196471215,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   {
+    "wall": 3.0516331660037395,
+    "user": 3.0512450000000007,
+    "ratio": 1.0001272156132133,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  ]
+ },
+ "baseline_median": 3.959573996005929,
+ "release_bolt": {
+  "median": 3.0748596110061044,
+  "speedup_median": 1.2807513190878983,
+  "all_ok": true,
+  "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+ },
+ "bolt15": {
+  "median": 3.1094004589976976,
+  "speedup_median": 1.2734204063513521,
+  "all_ok": true,
+  "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+ }
+}

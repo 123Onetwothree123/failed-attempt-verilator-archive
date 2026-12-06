@@ -1,0 +1,160 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "baseline": {
+    "tag": "r0-baseline-a0",
+    "binary": "out/pgo/npc",
+    "wall_s": 2.9284520670044003,
+    "cpu_s": 2.925649,
+    "ratio": 1.0009581009220179,
+    "rss_kib": 136292,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r0-candidate-a0",
+    "binary": "out/pgo-full/npc",
+    "wall_s": 2.957072106990381,
+    "cpu_s": 2.9566009999999996,
+    "ratio": 1.000159340739715,
+    "rss_kib": 136216,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "baseline": {
+    "tag": "r1-baseline-a0",
+    "binary": "out/pgo/npc",
+    "wall_s": 2.9418888069922104,
+    "cpu_s": 2.94113,
+    "ratio": 1.0002579984537272,
+    "rss_kib": 136296,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r1-candidate-a0",
+    "binary": "out/pgo-full/npc",
+    "wall_s": 2.9020556189934723,
+    "cpu_s": 2.901552,
+    "ratio": 1.0001735688326359,
+    "rss_kib": 136216,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "baseline": {
+    "tag": "r2-baseline-a0",
+    "binary": "out/pgo/npc",
+    "wall_s": 3.043157350999536,
+    "cpu_s": 3.0425039999999997,
+    "ratio": 1.0002147412130062,
+    "rss_kib": 136256,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r2-candidate-a0",
+    "binary": "out/pgo-full/npc",
+    "wall_s": 3.1159946550033055,
+    "cpu_s": 3.1148759999999998,
+    "ratio": 1.0003591330773058,
+    "rss_kib": 136200,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 3,
+   "baseline": {
+    "tag": "r3-baseline-a0",
+    "binary": "out/pgo/npc",
+    "wall_s": 3.1537379329965916,
+    "cpu_s": 3.152507,
+    "ratio": 1.0003904616220016,
+    "rss_kib": 136304,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r3-candidate-a0",
+    "binary": "out/pgo-full/npc",
+    "wall_s": 3.028954576002434,
+    "cpu_s": 3.027797,
+    "ratio": 1.000382316252521,
+    "rss_kib": 136200,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  },
+  {
+   "round": 4,
+   "baseline": {
+    "tag": "r4-baseline-a0",
+    "binary": "out/pgo/npc",
+    "wall_s": 2.9278735120024066,
+    "cpu_s": 2.927027,
+    "ratio": 1.0002892053959211,
+    "rss_kib": 136276,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   },
+   "candidate": {
+    "tag": "r4-candidate-a0",
+    "binary": "out/pgo-full/npc",
+    "wall_s": 2.9076341750042047,
+    "cpu_s": 2.9069849999999997,
+    "ratio": 1.0002233155672302,
+    "rss_kib": 136360,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "19",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "baseline": {
+  "median_s": 2.9418888069922104,
+  "min_s": 2.9278735120024066,
+  "max_s": 3.1537379329965916,
+  "rss_kib": 136304,
+  "all_ok": true,
+  "isolated": true
+ },
+ "candidate": {
+  "median_s": 2.957072106990381,
+  "min_s": 2.9020556189934723,
+  "max_s": 3.1159946550033055,
+  "rss_kib": 136360,
+  "all_ok": true,
+  "isolated": true
+ },
+ "speedup_median": 1.0069607577088588,
+ "gain_pct": -0.5161072016754472,
+ "status": "PASS"
+}

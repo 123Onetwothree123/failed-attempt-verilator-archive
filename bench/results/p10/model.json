@@ -1,0 +1,216 @@
+{
+ "n": 25,
+ "model": {
+  "terms": [
+   "const",
+   "A",
+   "checks",
+   "commits",
+   "calls"
+  ],
+  "coef": {
+   "const": 2.1792880398323754e-06,
+   "A": 1.8835073854352897e-11,
+   "checks": 5.992840795165041e-10,
+   "commits": 5.415710166989806e-10,
+   "calls": 1.2998860286696554e-11
+  },
+  "nnls_iter": 5,
+  "train": {
+   "n": 19,
+   "rmse_rel": 0.02761185223397532,
+   "max_rel": 0.10539218069954641,
+   "r2": 0.6530038116560276
+  }
+ },
+ "static": {
+  "A_features": [
+   "F",
+   "groups",
+   "F_over_G"
+  ],
+  "checks_features": [
+   "groups",
+   "active_words",
+   "F_over_C"
+  ],
+  "A_coef": {
+   "const": 2536.5836262843445,
+   "F": 0.09828149264401209,
+   "groups": -1.3218078833405942,
+   "F_over_G": 34.379482832450975
+  },
+  "checks_coef": {
+   "const": 412.4485528291033,
+   "groups": 1.6147067043128773,
+   "active_words": -10.7149553285103,
+   "F_over_C": -84.19622451397356
+  },
+  "train_A_rmse_rel": 0.014954532072471447,
+  "train_checks_rmse_rel": 0.05257405423864989
+ },
+ "holdout": {
+  "train_n": 19,
+  "test_n": 6,
+  "points": [
+   {
+    "name": "m32",
+    "actual_us_step": 2.776273540785026,
+    "pred_us_step": 2.7695919769243345,
+    "rel_err": -0.002406666260559646
+   },
+   {
+    "name": "b8f4",
+    "actual_us_step": 2.8642847169281556,
+    "pred_us_step": 2.7544946723084043,
+    "rel_err": -0.03833070224160453
+   },
+   {
+    "name": "g160",
+    "actual_us_step": 2.818760851107689,
+    "pred_us_step": 2.795045190381606,
+    "rel_err": -0.008413505784558977
+   },
+   {
+    "name": "g256",
+    "actual_us_step": 2.8857240159669177,
+    "pred_us_step": 2.7767407425481387,
+    "rel_err": -0.03776635354447157
+   },
+   {
+    "name": "lazy_off",
+    "actual_us_step": 2.759733906664984,
+    "pred_us_step": 2.8252590772040493,
+    "rel_err": 0.023743292924298356
+   },
+   {
+    "name": "chunk16",
+    "actual_us_step": 2.6937354766634867,
+    "pred_us_step": 2.7658928837713055,
+    "rel_err": 0.026787116898796055
+   }
+  ],
+  "max_abs_rel_err": 0.03833070224160453,
+  "mean_abs_rel_err": 0.02290793960904819,
+  "within_20pct": true,
+  "model": {
+   "terms": [
+    "const",
+    "A",
+    "checks",
+    "commits",
+    "calls"
+   ],
+   "coef": {
+    "const": 2.1792880398323754e-06,
+    "A": 1.8835073854352897e-11,
+    "checks": 5.992840795165041e-10,
+    "commits": 5.415710166989806e-10,
+    "calls": 1.2998860286696554e-11
+   },
+   "nnls_iter": 5,
+   "train": {
+    "n": 19,
+    "rmse_rel": 0.02761185223397532,
+    "max_rel": 0.10539218069954641,
+    "r2": 0.6530038116560276
+   }
+  },
+  "ranking": {
+   "actual_best": "chunk16",
+   "pred_order": [
+    "b8f4",
+    "chunk16",
+    "m32",
+    "g256",
+    "g160",
+    "lazy_off"
+   ],
+   "top1": false,
+   "top2": true,
+   "top3": true
+  }
+ },
+ "full_model": {
+  "terms": [
+   "const",
+   "A",
+   "checks",
+   "commits",
+   "calls"
+  ],
+  "coef": {
+   "const": 2.2981948722688977e-06,
+   "A": 1.6657608660339888e-11,
+   "checks": 3.590667282160856e-10,
+   "commits": 5.631184776250838e-10,
+   "calls": 1.8192881563149685e-10
+  },
+  "nnls_iter": 5,
+  "train": {
+   "n": 25,
+   "rmse_rel": 0.026877959281782344,
+   "max_rel": 0.10614402106688417,
+   "r2": 0.6041917283124638
+  }
+ },
+ "full_static": {
+  "A_features": [
+   "F",
+   "groups",
+   "F_over_G"
+  ],
+  "checks_features": [
+   "groups",
+   "active_words",
+   "F_over_C"
+  ],
+  "A_coef": {
+   "const": 2406.6057691299266,
+   "F": 0.09799789628931385,
+   "groups": -1.2609650382129918,
+   "F_over_G": 35.071265081502006
+  },
+  "checks_coef": {
+   "const": 292.98950868631334,
+   "groups": -0.36358040591607316,
+   "active_words": 5.194234043744032,
+   "F_over_C": -51.09727182195058
+  },
+  "train_A_rmse_rel": 0.014960995097504846,
+  "train_checks_rmse_rel": 0.06249869129117788
+ },
+ "full_ranking": {
+  "actual_best": "b4f8",
+  "pred_order": [
+   "b4f4",
+   "b4f8",
+   "b6f4",
+   "b8f4",
+   "chunk16",
+   "chunk8",
+   "default",
+   "default",
+   "branch",
+   "m256",
+   "m32",
+   "chunk2",
+   "m128",
+   "b8f8",
+   "g192",
+   "g320",
+   "lazy_off",
+   "g256",
+   "g224",
+   "g160",
+   "g128",
+   "g96",
+   "g64",
+   "commit_scan",
+   "pre_p7"
+  ],
+  "top1": false,
+  "top2": true,
+  "top3": true
+ }
+}

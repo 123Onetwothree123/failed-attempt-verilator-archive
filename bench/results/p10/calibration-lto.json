@@ -1,0 +1,578 @@
+[
+ {
+  "name": "primary:64/4/8-g192-c8-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 8,
+   "cap": 192,
+   "chunk": 8,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.5464635959942825,
+  "structure": {
+   "M": 13772,
+   "F": 98775,
+   "n_fields": 5215,
+   "groups": 795,
+   "active_words": 100,
+   "C": 40014,
+   "wide_ops": 296,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 16620.016,
+   "checks": 317.452,
+   "changes": 24.088,
+   "evals": 24.088,
+   "calls": 1.019,
+   "chunk_calls": 13.243,
+   "exec": 112.318,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "primary"
+ },
+ {
+  "name": "primary:64/4/4-g192-c8-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 4,
+   "cap": 192,
+   "chunk": 8,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.548310608995962,
+  "structure": {
+   "M": 13902,
+   "F": 98092,
+   "n_fields": 5337,
+   "groups": 795,
+   "active_words": 100,
+   "C": 40014,
+   "wide_ops": 284,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 16527.749,
+   "checks": 316.233,
+   "changes": 24.088,
+   "evals": 24.088,
+   "calls": 1.019,
+   "chunk_calls": 13.243,
+   "exec": 110.639,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "primary"
+ },
+ {
+  "name": "primary:64/4/4-g192-c4-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 4,
+   "cap": 192,
+   "chunk": 4,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.5567000459996052,
+  "structure": {
+   "M": 13902,
+   "F": 98092,
+   "n_fields": 5337,
+   "groups": 795,
+   "active_words": 100,
+   "C": 40014,
+   "wide_ops": 284,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 16527.749,
+   "checks": 316.233,
+   "changes": 24.088,
+   "evals": 24.088,
+   "calls": 1.019,
+   "chunk_calls": 25.467,
+   "exec": 110.639,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "primary"
+ },
+ {
+  "name": "primary:64/4/4-g224-c8-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 4,
+   "cap": 224,
+   "chunk": 8,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.5628001220029546,
+  "structure": {
+   "M": 13902,
+   "F": 98092,
+   "n_fields": 5101,
+   "groups": 698,
+   "active_words": 88,
+   "C": 38892,
+   "wide_ops": 284,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 17576.081,
+   "checks": 273.503,
+   "changes": 24.088,
+   "evals": 24.088,
+   "calls": 1.019,
+   "chunk_calls": 11.206,
+   "exec": 101.018,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "primary"
+ },
+ {
+  "name": "primary:64/6/4-g160-c4-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 6,
+   "fanout": 4,
+   "cap": 160,
+   "chunk": 4,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.5773792889958713,
+  "structure": {
+   "M": 9738,
+   "F": 124026,
+   "n_fields": 5990,
+   "groups": 936,
+   "active_words": 117,
+   "C": 42846,
+   "wide_ops": 287,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 18169.359,
+   "checks": 400.681,
+   "changes": 24.088,
+   "evals": 24.088,
+   "calls": 1.019,
+   "chunk_calls": 30.561,
+   "exec": 140.04,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "primary"
+ },
+ {
+  "name": "primary:64/4/8-g224-c4-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 8,
+   "cap": 224,
+   "chunk": 4,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.5777734250004869,
+  "structure": {
+   "M": 13772,
+   "F": 98775,
+   "n_fields": 4984,
+   "groups": 698,
+   "active_words": 88,
+   "C": 38892,
+   "wide_ops": 296,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 17967.955,
+   "checks": 286.727,
+   "changes": 24.088,
+   "evals": 24.088,
+   "calls": 1.019,
+   "chunk_calls": 22.411,
+   "exec": 103.498,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "primary"
+ },
+ {
+  "name": "primary:64/4/8-g224-c4-mask-scan-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 8,
+   "cap": 224,
+   "chunk": 4,
+   "activation": "maskor",
+   "commit": "scan",
+   "lazy": true
+  },
+  "wall": 0.649975424996228,
+  "structure": {
+   "M": 13772,
+   "F": 98775,
+   "n_fields": 4984,
+   "groups": 698,
+   "active_words": 88,
+   "C": 38892,
+   "wide_ops": 296,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 17967.955,
+   "checks": 286.727,
+   "changes": 24.088,
+   "evals": 644.558,
+   "calls": 1.019,
+   "chunk_calls": 22.411,
+   "exec": 103.498,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "primary"
+ },
+ {
+  "name": "primary:64/6/4-g160-c4-mask-scan-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 6,
+   "fanout": 4,
+   "cap": 160,
+   "chunk": 4,
+   "activation": "maskor",
+   "commit": "scan",
+   "lazy": true
+  },
+  "wall": 0.6647670759994071,
+  "structure": {
+   "M": 9738,
+   "F": 124026,
+   "n_fields": 5990,
+   "groups": 936,
+   "active_words": 117,
+   "C": 42846,
+   "wide_ops": 287,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 18169.359,
+   "checks": 400.681,
+   "changes": 24.088,
+   "evals": 621.498,
+   "calls": 1.019,
+   "chunk_calls": 30.561,
+   "exec": 140.04,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "primary"
+ },
+ {
+  "name": "variant:64/4/4-g192-c8-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 4,
+   "cap": 192,
+   "chunk": 8,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.5784590209950693,
+  "structure": {
+   "M": 13902,
+   "F": 98092,
+   "n_fields": 5337,
+   "groups": 795,
+   "active_words": 100,
+   "C": 40014,
+   "wide_ops": 284,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 18458.702,
+   "checks": 327.082,
+   "changes": 25.228,
+   "evals": 25.228,
+   "calls": 1.012,
+   "chunk_calls": 13.152,
+   "exec": 122.874,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "variant"
+ },
+ {
+  "name": "variant:64/4/8-g160-c4-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 8,
+   "cap": 160,
+   "chunk": 4,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.5824255960033042,
+  "structure": {
+   "M": 13772,
+   "F": 98775,
+   "n_fields": 5565,
+   "groups": 936,
+   "active_words": 117,
+   "C": 42846,
+   "wide_ops": 296,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 18039.847,
+   "checks": 379.396,
+   "changes": 25.228,
+   "evals": 25.228,
+   "calls": 1.012,
+   "chunk_calls": 30.35,
+   "exec": 144.009,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "variant"
+ },
+ {
+  "name": "variant:64/4/4-g160-c8-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 4,
+   "cap": 160,
+   "chunk": 8,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.5845700030040462,
+  "structure": {
+   "M": 13902,
+   "F": 98092,
+   "n_fields": 5695,
+   "groups": 936,
+   "active_words": 117,
+   "C": 42846,
+   "wide_ops": 284,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 17818.75,
+   "checks": 377.058,
+   "changes": 25.228,
+   "evals": 25.228,
+   "calls": 1.012,
+   "chunk_calls": 15.175,
+   "exec": 143.268,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "variant"
+ },
+ {
+  "name": "variant:64/4/8-g192-c8-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 8,
+   "cap": 192,
+   "chunk": 8,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.5900200710020727,
+  "structure": {
+   "M": 13772,
+   "F": 98775,
+   "n_fields": 5215,
+   "groups": 795,
+   "active_words": 100,
+   "C": 40014,
+   "wide_ops": 296,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 18557.401,
+   "checks": 329.454,
+   "changes": 25.228,
+   "evals": 25.228,
+   "calls": 1.012,
+   "chunk_calls": 13.152,
+   "exec": 124.591,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "variant"
+ },
+ {
+  "name": "variant:64/6/4-g224-c4-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 6,
+   "fanout": 4,
+   "cap": 224,
+   "chunk": 4,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.598330791995977,
+  "structure": {
+   "M": 9738,
+   "F": 124026,
+   "n_fields": 5365,
+   "groups": 698,
+   "active_words": 88,
+   "C": 38892,
+   "wide_ops": 287,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 22260.513,
+   "checks": 323.813,
+   "changes": 25.228,
+   "evals": 25.228,
+   "calls": 1.012,
+   "chunk_calls": 22.257,
+   "exec": 126.069,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "variant"
+ },
+ {
+  "name": "variant:64/4/4-g192-c4-mask-changed-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 4,
+   "cap": 192,
+   "chunk": 4,
+   "activation": "maskor",
+   "commit": "changed",
+   "lazy": true
+  },
+  "wall": 0.6009887889958918,
+  "structure": {
+   "M": 13902,
+   "F": 98092,
+   "n_fields": 5337,
+   "groups": 795,
+   "active_words": 100,
+   "C": 40014,
+   "wide_ops": 284,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 18458.702,
+   "checks": 327.082,
+   "changes": 25.228,
+   "evals": 25.228,
+   "calls": 1.012,
+   "chunk_calls": 25.292,
+   "exec": 122.874,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "variant"
+ },
+ {
+  "name": "variant:64/6/4-g224-c4-mask-scan-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 6,
+   "fanout": 4,
+   "cap": 224,
+   "chunk": 4,
+   "activation": "maskor",
+   "commit": "scan",
+   "lazy": true
+  },
+  "wall": 0.6737809340120293,
+  "structure": {
+   "M": 9738,
+   "F": 124026,
+   "n_fields": 5365,
+   "groups": 698,
+   "active_words": 88,
+   "C": 38892,
+   "wide_ops": 287,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 22260.513,
+   "checks": 323.813,
+   "changes": 25.228,
+   "evals": 667.219,
+   "calls": 1.012,
+   "chunk_calls": 22.257,
+   "exec": 126.069,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "variant"
+ },
+ {
+  "name": "variant:64/4/8-g160-c4-mask-scan-lazy",
+  "params": {
+   "max_expr": 64,
+   "budget": 4,
+   "fanout": 8,
+   "cap": 160,
+   "chunk": 4,
+   "activation": "maskor",
+   "commit": "scan",
+   "lazy": true
+  },
+  "wall": 0.6842435209982796,
+  "structure": {
+   "M": 13772,
+   "F": 98775,
+   "n_fields": 5565,
+   "groups": 936,
+   "active_words": 117,
+   "C": 42846,
+   "wide_ops": 296,
+   "model_bytes": 8978182
+  },
+  "dynamic": {
+   "A": 18039.847,
+   "checks": 379.396,
+   "changes": 25.228,
+   "evals": 639.095,
+   "calls": 1.012,
+   "chunk_calls": 30.35,
+   "exec": 144.009,
+   "active_group_frac": 1.0,
+   "steps": 203827
+  },
+  "image_kind": "variant"
+ }
+]
