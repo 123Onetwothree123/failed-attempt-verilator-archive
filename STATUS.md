@@ -49,3 +49,72 @@ trap), 200k prefix `1d40202d...`, second image `9a43e64a...`; RSS
 Nothing to pursue on the single-thread line: the model is frozen and the
 remaining 2.6% / 3.4% is compiler selection. If a future workload changes the
 PGO training set, retrain; otherwise ship `-flto` plain and the v3 PGO build.
+
+---
+
+# P15 status: execution model v2 design
+
+Date: 2026-12-06. Branch `v2-design`, worktree `/home/abc/gsim-sv-proto-v2`,
+base master `3a1f501` (P7 frozen defaults + P8 release builds). Owner: P15.
+
+## State: design complete; implementation not started
+
+Deliverable: `V2-DESIGN.md` plus a non-product interface skeleton.  No product
+code and no default codegen changed; master untouched.
+
+## Recommendation in one screen
+
+- Reject **V2-A** (predicate sharing): it is the already-measured P7 b4f4
+  experiment (A -14.3%, 200k prefix +0.11%).  Sharing a cheap eq/mux replaces a
+  2-op recompute with a load plus N activation broadcasts.
+- Reject **V2-B** (small groups + per-group functions): P9 g48/g64/g96 =
+  0.688x/0.864x/0.925x, g192 function form 0.993x.  Also GSIM's
+  `SuperNodeMaxSize=35` counts *nodes* (~238 ENodes/unit), not 20-50 ops.
+- **V2-C** LUT is dead (P12: <=6-bit support = 0.35% of static ops); keep only
+  lazy-arm inlining (P12: 6.49% of A).
+- **V2-D is the only execution-model candidate left**: keep g192 groups but
+  drop comb activity bits (87.8% of static ops already execute every cycle),
+  double-buffer registers, keep activity only for fwrite/display sink gates.
+  Instruction count is a wash (~32.5k vs ~31-33k/step); the bet is on removing
+  data-dependent compares/broadcasts and ~25% of `.text`.
+- Run it as a 2-day spike with G1/G2 kill gates, not a 5-day commitment.
+  Planning median: plain **3.25 s**, PGO **2.55 s**.  P(plain <= 3.0) ~25%,
+  P(PGO <= 2.5) ~45%.
+
+## New read-only measurements (P15)
+
+- `bench/v2_analysis.py` -> `bench/results/v2/census.json`:
+  91.6% of tree ops are <=8 bit, 52.5% are 1 bit; 5,201 fields; 1,083 field
+  evals/cycle; field activation overhead ~8.5-10k ops/cycle (40-47% of A).
+- `bench/v2_case_census.py` -> `bench/results/v2/case.json`:
+  **8,188 case chains** = 55,608 eq+mux ops (**43.9% of F**); 95.6% all-const;
+  dynamic switch/table saving **17.9% / 11.8% of A**; L>=8 chains alone are
+  5.5% of A in 139 sites.
+- E3 warning: `gen/eir/opt.py` reports F 126,536 -> 47,414 and M 9,324 -> 5,262,
+  but the model is **not bit-identical** on the 200k prefix (banner byte 71).
+  `--no-inline --no-extract` is bit-identical but changes almost nothing.
+  The reduction comes from the re-cut stage, which is currently unsound; the
+  47k figure must not be used as a v2 target until fixed.
+
+## Artifacts
+
+- `V2-DESIGN.md`: sections A-G (architectures, decision tree, reuse, 5-day
+  milestones, risks, interfaces, new measurements).
+- `gen/v2/{README.md,IR.md,pipeline.py,codegen.py,__init__.py}`: interface
+  skeleton; `plan()`/`emit()` raise `NotImplementedError`.
+- `tests/v2_smoke.py`: PASS (inputs load, skeleton refuses to emit).
+- `bench/v2_analysis.py`, `bench/v2_case_census.py`.
+
+## Gates for the next agent
+
+- G1 (M1): 200k UART identical; F down >=10%; prefix >=+2%.
+- G2 (M2): ungated 200k identical; prefix >=+8% vs frozen plain; `.text` not
+  larger.  Below +4%: stop ungated and fall back to v1 + normalization.
+- G3 (M3): full + image2 golden; plain >=1.15x, PGO >=1.08x.
+- G4 (M4): only switch the default if plain <=3.0 and PGO <=2.5.
+
+## Compliance
+
+- Core 12; builds under `flock /home/abc/gsim-probe/build.lock`; all temp
+  models under `/tmp/opencode/v2`; no long benchmarks.
+- No master change, no default codegen change, no PR.
