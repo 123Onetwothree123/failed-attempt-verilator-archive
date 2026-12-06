@@ -1,4 +1,4 @@
-# EIR: expression-tree IR, version 1 (Stage 2)
+# EIR: Expression-tree Intermediate Representation, version 1 (Stage 2)
 
 Status: frozen interface for Stage 2. Owner: lead. Derived from v1
 (`docs/IR.md`); v1 remains the extractor output and the reference semantics.
