@@ -35,6 +35,13 @@ TRAIN_IMAGE=/path/to/image.bin ./release/build.sh --pgo
 # GCC PGO no-v3 backup
 TRAIN_IMAGE=/path/to/image.bin ./release/build.sh --pgo --gcc
 
+# Opt-in BOLT block layout on plain LTO (P11).  Needs llvm-bolt, perf and
+# perf2bolt; runs as root or with passwordless sudo unless BOLT_DATA is set.
+TRAIN_IMAGE=/path/to/image.bin ./release/build.sh --bolt
+
+# Reuse an existing fdata (tied to the input binary/build-id)
+BOLT_DATA=/path/to/npc.fdata ./release/build.sh --bolt
+
 # Correctness/run check
 ./release/run.sh out/release/npc \
   /home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin \
@@ -47,6 +54,18 @@ a release config). `--gcc` selects GCC plain; `--pgo` keeps the selected
 compiler and picks clang or GCC PGO accordingly. `MODEL`, `EIR`,
 `GROUP_FILE`, `OUT`, `BUILD_LOCK`, `TRAIN_*` and `LLVM_PROFDATA` are
 environment overrides.
+
+`--bolt` (P11, opt-in) relinks with `-Wl,--emit-relocs`, profiles
+`TRAIN_IMAGE` with `perf` for `BOLT_RUNS` (default 15) runs at `BOLT_FREQ`
+(default 50000) samples/s, converts with `perf2bolt`, and applies
+`-reorder-blocks=ext-tsp -reorder-functions=hfsort -split-functions
+-split-all-cold`.  On this host the hardware PMU is unavailable, so the
+profile is basic IP samples and `perf2bolt --strict=0` is used.  Plain LTO
+improves by 1.27x (3.87 -> 3.04 s) with unchanged UART and RSS; PGO is
+already faster and BOLT regresses it by ~10%, so do not combine them.  Like
+PGO, the result is workload-specific; `BOLT_DATA` skips profiling when an
+fdata for the same binary exists.  `BOLT_CPU` (default `TRAIN_CPU` or core 2)
+selects the training core.
 
 ### Multi-threaded build (opt-in)
 

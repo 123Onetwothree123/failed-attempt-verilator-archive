@@ -49,10 +49,13 @@ Primary image (1,510,403 cycles):
 | 64/6/8-g192-c2 | 0.9868x | 3.7932 s | **1.0166x** |
 | 64/6/8-g192-c8 | 0.9935x | 3.8464 s | 1.0024x |
 
-The tuner selected `settle-chunk 2` (everything else default).  An independent
-10-round A/B on the same binaries gave 3.8584 s vs 3.8287 s (paired median
-1.0092x); pooled over 13 rounds the paired median is 1.0101x (bootstrap
-95% 0.998-1.021).
+The 3-round tuner run selected `settle-chunk 2` (everything else default).
+An independent 10-round A/B on the same binaries gave 3.8584 s vs 3.8287 s
+(paired median 1.0092x); pooled over 13 rounds the paired median is 1.0101x
+(bootstrap 95% 0.998-1.021).  A repeat 5-round tuner run on the same image
+selected the default instead (best finalist chunk8, 1.0093x), confirming
+that the 1% gate sits at the noise floor.  Both result files are committed
+(`autotune-primary-r3.json`, `autotune-primary-r5.json`).
 
 Variant image (1,685,195 cycles): the 3-round A/B measured the same
 candidate at 4.3600 s vs 4.3333 s (paired median 1.0056x), below the 1%

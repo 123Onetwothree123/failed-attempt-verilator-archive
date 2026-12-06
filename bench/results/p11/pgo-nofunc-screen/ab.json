@@ -1,0 +1,29 @@
+{
+ "rounds": [
+  {
+   "baseline": {
+    "tag": "r0-base-a0",
+    "wall": 3.0104757450026227,
+    "user": 2.99503,
+    "ratio": 1.0051571253051297,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r0-cand-a0",
+    "wall": 3.427857564005535,
+    "user": 3.424931,
+    "ratio": 1.000854488457004,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  }
+ ],
+ "baseline_median": 3.0104757450026227,
+ "candidate_median": 3.427857564005535,
+ "speedup_median": 0.8782382840565897,
+ "all_ok": true,
+ "isolated": true,
+ "attempts": 1,
+ "wall_user_max": 1.0051571253051297
+}

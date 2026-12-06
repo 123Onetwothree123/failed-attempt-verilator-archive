@@ -1,66 +1,95 @@
-# P8 status
+# P11 status: BOLT post-link optimization
 
-Date: 2026-12-06. Branch `p8`, worktree `/home/abc/gsim-sv-proto-p8`,
-base `e06d445` (= P7 frozen `2fa3411` + MT docs).
+Branch `p11`, worktree `/home/abc/gsim-sv-proto-p11`, base master `3a1f501`
+(model source `da14bec0...`, plain LTO 3.889 s / PGO+v3 2.927 s reference).
+No upstream/PR work. Measurement: core 19, `bench.lock`, `wall/user < 1.15`;
+builds `build.lock`, `-j2`.
 
-## State: complete; gate passed by P8-A
+## Environment
 
-Frozen model source `da14bec0...` is unchanged. The two shipped builds are
-compiler configurations:
+- `llvm-bolt` 23.1.5 (also tried 23.1.3/23.1.4 from the Arch archive: same bug).
+- `perf` 7.3.7 installed with `sudo pacman -S perf`; `perf record` works as
+  root. `cycles:u` resolves to the software `task-clock:u` event on this host
+  (no hardware PMU / no branch-stack support), so `perf2bolt -ba` (basic IP
+  samples, no brstack) is the only usable profile source.
+- BOLT **instrumentation mode does not work** on this build: JITLink rejects
+  `RequestGOTAndTransformToPCRel32GOTLoadRelaxable` for every x86-64 binary
+  (PIE, non-PIE, static, hello-world). Rewriting relaxable GOTPCREL relocations
+  to plain GOTPCREL did not help. Instrumentation is therefore skipped; every
+  BOLT result below uses perf2bolt fdata.
 
-| build | wall s | vs frozen | gate |
-|---|---:|---:|---|
-| plain `clang++ -O3 -std=c++17 -flto` | **3.7841** | 1.0256x vs 3.8809 | <= 3.80 PASS |
-| `clang++ -O3 -std=c++17 -march=x86-64-v3 -fprofile-instr-use=<200k>` | **2.8703** | 1.0344x vs 2.9688 | <= 2.91 PASS |
+## Results so far (full microbench, 1,510,403 cycles, UART matches)
 
-PGO is workload-specific (profile = first 200k cycles of the primary NPC
-image), same training regime as the frozen GCC PGO reference. `-march=v3`
-is host-specific (x86-64-v3); `-march=v4` SIGILLs on this AVX-512-less
-Arrow Lake CPU. `-march=native` is worse than v3. BOLT skipped: no `perf`,
-`llvm-bolt` or `perf2bolt` anywhere on the host.
+| build | wall s | vs plain | `.text` B | profile |
+|---|---:|---:|---:|---|
+| plain clang `-O3 -flto` | 3.866 (5 rounds) | 1.000 | 1,004,785 | -- |
+| BOLT, 1 run / 4 kHz samples | 3.687 | 1.037 | 469,862 hot + 563,962 cold | 15k samples |
+| BOLT, 1 run / 50 kHz | 3.278 | 1.187 | 576,306 + 455,782 | 210k samples |
+| BOLT, 6 runs / 50 kHz | 3.075 | 1.256 | 613,727 + 413,823 | 1.26M samples |
+| **BOLT, 15 runs / 50 kHz** | **3.040 (5 rounds)** | **1.270** | **622,640 + 404,343** | **3.19M samples** |
+| PGO+v3 | 2.87-3.01 | 1.32 | 1,433,305 | -- |
+| PGO+v3 + BOLT (15 runs) | 3.303 (3 rounds) | 0.890 vs PGO | 656,374 + 455,022 | 2.37M samples |
 
-Correctness on finalists: full UART `0a299bbf...` (1,510,403 cycles, good
-trap), 200k prefix `1d40202d...`, second image `9a43e64a...`; RSS
-135.9-136.3 MB; `.text` 1,004,785 B plain-LTO / 1,433,321 B PGO+v3.
+PGO + BOLT is a 10% regression and does not stack. BOLT block reordering alone
+(`-reorder-blocks=ext-tsp`), blocks+split, and blocks+split+hfsort all regress
+PGO by 10-12%; the PGO profile quality reported by BOLT is 100% CFG
+discontinuity, unlike plain (17%). PGO remains the fastest single build.
+A full-run PGO control (instead of the 200k prefix) was 1.007x in 5 rounds
+(below 1%, not kept), and BOLT on it still regressed to 0.893x, so the
+prefix/full profile mismatch is not the cause.
 
-## Item ledger
+Plain BOLT component screen (2 rounds, same baseline):
+block reorder only 1.269x, split only 1.145x, function reorder only 1.013x,
+full blocks+split+hfsort 1.257x (3.03 s), cdsplit 1.271x, ICF 1.259x,
+cdsort 1.254x, no function reorder 1.210x, reg-reassign 1.232x.  A direct
+3-round A/B against the full candidate puts every component variant at
+0.996-1.002x: block reordering carries almost the whole win, split adds a
+little, function reordering/ICF/alignment are noise.  Keep the full recipe
+(`-reorder-blocks=ext-tsp -reorder-functions=hfsort -split-functions
+-split-all-cold`).
 
-| item | result | action |
-|---|---|---|
-| P8-A compiler | plain `-flto` +1.77%; clang PGO +31% (not the P6 +0.24%); PGO+v3 +1.65% over PGO; GCC march -2%; PGO+LTO -5% | **KEEP** build flags |
-| P8-B act-batch | k=4 +1.11% isolated (5 rounds), but +0.21% under LTO, -1.67% under PGO+v3 | not shipped; patch kept |
-| P8-C always-active | 8 groups at 99.75% full-image rate, bodies 7.4-13.1 KB; unconditional execution -0.63% | reverted |
-| P8-D field compression | all-narrow -20.4%, cold -0.15%, narrow+fanout1 -11.5%; class-0 storage only 41 KB / 136 MB | reverted |
+## Cross-image
 
-## Artifacts
+Variant image `bench/data/microbench_variant_test4x.bin` (golden `9a43e64a...`),
+10 full runs at 50 kHz = 2.42M samples.  On microbench:
+micro-trained BOLT 1.269x, variant-trained BOLT 1.261x (transfer keeps 99% of
+the gain).  On variant: micro-trained 1.266x, variant-trained 1.259x.  Training
+image barely matters; the layout win transfers both ways.  CoreMark5 (different
+workload, golden `ee94ccc0...`): micro-trained 1.283x (14.63 -> 11.40 s),
+variant-trained 1.263x; the win is workload-shape broad, not microbench-specific.
 
-- `P8-PROGRAM.md`, `P8-REPORT.md` (full tables and reasoning).
-- `bench/p8_build_a.sh` (reproducible compiler matrix; flock + cores 13,14).
-- `bench/p8_ab.py` (interleaved full-image A/B, core 13, `wall/user < 1.15`).
-- `bench/p8_c_analyze.py`, `bench/p8_b_census.py`, `bench/p8_d_census.py`,
-  `bench/p8_act_census.py` (read-only statistics).
-- `bench/p8-codegen-experiments.patch` (B/C/D prototypes, default-off; not
-  applied to the branch).
-- `bench/results/p8/` raw A/B JSON + UARTs; generated models and binaries
-  under `out/p8/` (not committed).
+## Release
 
-## Next
+`release/build.sh --bolt` implemented and validated end-to-end (15 runs,
+2.94M samples): `out/release-bolt/npc` is 3.075 s vs 3.960 s plain in a
+3-round screen (1.281x, golden), matching the hand-built candidate.  It
+relinks with `-Wl,--emit-relocs`, uses `BOLT_DATA` or records `TRAIN_IMAGE`,
+then applies BOLT; default path unchanged.  Keep the sparse BOLT output
+as-is; `strip` destroys the sparse hole and does not change `.text`.
 
-Nothing to pursue on the single-thread line: the model is frozen and the
-remaining 2.6% / 3.4% is compiler selection. If a future workload changes the
-PGO training set, retrain; otherwise ship `-flto` plain and the v3 PGO build.
+## Notes
+
+- A P10 autotune job self-deadlocked holding `bench.lock` (nested `Locks(
+  BENCH_LOCK)`: `ab_full` is called inside `with Locks(BENCH_LOCK)` and itself
+  locks the same file on a second fd).  Fixed on `p10`: nested locks raise,
+  every wait is capped at 600 s, and a process-wide `autotune.lock` allows
+  one tuner.
 
 ## P10: cost model and compile-time autotune (opt-in)
 
-Branch `p10`, base `e06d445`, merged after P8.  `release/build.sh
+Branch `p10`, base `e06d445`, merged after P8/P11.  `release/build.sh
 --autotune` scores a 210-point codegen parameter pool with a fitted cost
 model, screens 8 candidates on a 200k prefix, and decides the top two on a
-full-image A/B.  The default build is unchanged (g192, P8 flags).
+full-image A/B.  The default build is unchanged.
 
-- Primary image: selects `settle-chunk 2` (3.856 s vs 3.793 s, paired
-  1.0166x on the 3-round gate; 1.0101x pooled over 13 paired rounds).
-- Variant image: 1.0056x on the 3-round gate, so the tuner keeps g192;
-  independent 10-round 1.0111x, held-out tail 1.0121x.  No regression.
+- Primary image: `settle-chunk 2` is +1.0% on plain LTO (15 paired rounds,
+  1.0101x pooled over 13 rounds; 1.0166x on the 3-round gate).  The
+  threshold is noisy: a 5-round rerun selected the default.
+- Variant image: +0.6% plain (1.0056x 3-round gate, 1.0111x over 10 rounds,
+  held-out tail 1.0121x); the tuner keeps g192 there.
+- BOLT does not stack: plain+BOLT is 1.259x over plain, but chunk2 on top
+  of BOLT is only 1.0042x (primary) / 1.0038x (variant).  Keep BOLT, keep
+  autotune as a tool; `--autotune --bolt` is rejected.
 - Model: 2.3% mean holdout error, ranking-only; top-1/top-2 0/2 on the LTO
   screens, so the chunk seeds are always measured and the A/B decides.
 - Docs: `AUTOTUNE.md`, `P10-PROGRAM.md`, `P10-REPORT.md`; raw JSON under

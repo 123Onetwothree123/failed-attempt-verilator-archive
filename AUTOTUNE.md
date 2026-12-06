@@ -66,8 +66,12 @@ ratios, so they differ slightly from the ratio of the two wall columns.
 
 The effect is 0.5-1%, i.e. at the noise floor of this host.  Paired single
 rounds span 0.91-1.06x from code layout and scheduler effects, so a 3-round
-median can miss or invent a 1% step.  `--rounds 3` is a screen; use
-`--rounds 10` before shipping a near-threshold choice.
+median can miss or invent a 1% step.  A repeat 5-round tuner run on the
+primary image selected the default (best finalist 1.0093x), while the
+3-round run selected chunk2: the 1% gate is threshold-unstable at this
+effect size.  `--rounds 3` is a screen; use `--rounds 10` before shipping a
+near-threshold choice.  Both `autotune.json` files are kept under
+`bench/results/p10/autotune-primary-r{3,5}.json`.
 
 Model error on these runs: the 6-point calibration holdout has 2.3% mean
 absolute error (3.8% max, top-2 hit).  On the LTO autotune screens the
