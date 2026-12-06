@@ -1,51 +1,32 @@
-# P8 status
+# P12 status: execution-layer spike
 
-Date: 2026-12-06. Branch `p8`, worktree `/home/abc/gsim-sv-proto-p8`,
-base `e06d445` (= P7 frozen `2fa3411` + MT docs).
+Date: 2026-12-06. Branch `p12`, worktree `/home/abc/gsim-sv-proto-p12`,
+base master `3a1f501`. Cores 21/22; builds under `build.lock`, timing under
+`bench.lock` (core 22).
 
-## State: complete; gate passed by P8-A
+## State: complete; all three paths negative
 
-Frozen model source `da14bec0...` is unchanged. The two shipped builds are
-compiler configurations:
-
-| build | wall s | vs frozen | gate |
-|---|---:|---:|---|
-| plain `clang++ -O3 -std=c++17 -flto` | **3.7841** | 1.0256x vs 3.8809 | <= 3.80 PASS |
-| `clang++ -O3 -std=c++17 -march=x86-64-v3 -fprofile-instr-use=<200k>` | **2.8703** | 1.0344x vs 2.9688 | <= 2.91 PASS |
-
-PGO is workload-specific (profile = first 200k cycles of the primary NPC
-image), same training regime as the frozen GCC PGO reference. `-march=v3`
-is host-specific (x86-64-v3); `-march=v4` SIGILLs on this AVX-512-less
-Arrow Lake CPU. `-march=native` is worse than v3. BOLT skipped: no `perf`,
-`llvm-bolt` or `perf2bolt` anywhere on the host.
-
-Correctness on finalists: full UART `0a299bbf...` (1,510,403 cycles, good
-trap), 200k prefix `1d40202d...`, second image `9a43e64a...`; RSS
-135.9-136.3 MB; `.text` 1,004,785 B plain-LTO / 1,433,321 B PGO+v3.
-
-## Item ledger
+Final write-up in `P12-REPORT.md`. Frozen default is unchanged: `--measure-mux`
+and `--lazy-arm-max-ops` both default off, and the default generator output is
+byte-identical to `3a1f501` (`cmp` on `model.cpp` + `model.h`).
 
 | item | result | action |
 |---|---|---|
-| P8-A compiler | plain `-flto` +1.77%; clang PGO +31% (not the P6 +0.24%); PGO+v3 +1.65% over PGO; GCC march -2%; PGO+LTO -5% | **KEEP** build flags |
-| P8-B act-batch | k=4 +1.11% isolated (5 rounds), but +0.21% under LTO, -1.67% under PGO+v3 | not shipped; patch kept |
-| P8-C always-active | 8 groups at 99.75% full-image rate, bodies 7.4-13.1 KB; unconditional execution -0.63% | reverted |
-| P8-D field compression | all-narrow -20.4%, cold -0.15%, narrow+fanout1 -11.5%; class-0 storage only 41 KB / 136 MB | reverted |
+| D1-A arms lazy? | **yes**: 1.000 arms/exec at all 34,035 executed sites | no "compute both arms" waste |
+| D1-A eager arm-only nodes | 18.59% of A (3,661 ops/step); single-use same-group 6.49% | prototyped as D2-A |
+| D2-A lazy arm (`--lazy-arm-max-ops 256`) | prefix **+1.1%** (23 rounds, 18>1), full NPC **0.0%** (5 rounds), `.text` -0.19%, UART golden | **not shipped** (default-off artifact) |
+| D1-B support | 194 nodes / 0.35% of ops with ≤6-bit support; group mean 29 leaves | D2-B skipped (<5%) |
+| D1-C narrow packing | 80.6% of ops ≤8 bit but operands are not packed lanes; layout change already -20.4% (P8-D) | D2-C skipped (structurally unsupported) |
+
+Ceiling argument: op evaluation is ~13% of step time (P10 `c_op` × A), and
+wasted ops are 18.6% of A, so a perfect per-node lazy model is ≤2.3% wall.
 
 ## Artifacts
 
-- `P8-PROGRAM.md`, `P8-REPORT.md` (full tables and reasoning).
-- `bench/p8_build_a.sh` (reproducible compiler matrix; flock + cores 13,14).
-- `bench/p8_ab.py` (interleaved full-image A/B, core 13, `wall/user < 1.15`).
-- `bench/p8_c_analyze.py`, `bench/p8_b_census.py`, `bench/p8_d_census.py`,
-  `bench/p8_act_census.py` (read-only statistics).
-- `bench/p8-codegen-experiments.patch` (B/C/D prototypes, default-off; not
-  applied to the branch).
-- `bench/results/p8/` raw A/B JSON + UARTs; generated models and binaries
-  under `out/p8/` (not committed).
-
-## Next
-
-Nothing to pursue on the single-thread line: the model is frozen and the
-remaining 2.6% / 3.4% is compiler selection. If a future workload changes the
-PGO training set, retrain; otherwise ship `-flto` plain and the v3 PGO build.
+- `P12-PROGRAM.md`, `P12-REPORT.md`.
+- `bench/p12_census.py` (D1 static), `bench/p12_ab.py` (alternating A/B).
+- `gen/eir/codegen.py`: `--measure-mux --measure-nodes`, `--lazy-arm-max-ops`
+  (both default off).
+- `bench/results/p12/`: `census.json`, `arm_only.json`, `mux_200k.txt`
+  (40,564 counter lines), `ab-*/`, `full-la256/`, `ctl-ref-ref/`.
+- Models/binaries under `out/p12/` (not committed; cleaned after the report).

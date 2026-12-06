@@ -356,7 +356,8 @@ class _Model:
                  pass_profile=False, lazy_pre=True, dispatch="chain",
                  commit_changed=True, threads=1, partition="auto",
                  absorb="defer", field_cache="off", field_cache_max=32,
-                 field_cache_subset="all"):
+                 field_cache_subset="all", measure_mux=False,
+                 measure_nodes=None, lazy_arm_max_ops=0):
         self.eir = eir
         self.profile = profile
         self.profile_mt = "none"
@@ -383,12 +384,18 @@ class _Model:
         self.mt = self.threads > 1
         if self.mt and profile:
             raise ValueError("--profile requires --threads 1")
+        self.measure_mux = measure_mux
+        self.measure_nodes = set(measure_nodes or ())
+        self.lazy_arm_max_ops = lazy_arm_max_ops
+        if self.measure_mux and self.mt:
+            raise ValueError("--measure-mux requires --threads 1")
         self.unsupported = []
 
         self._index_vars()
         self._index_groups()
         self._index_consumers()
         self._validate_group_order()
+        self._index_arm_only()
         self._choose_inline()
         if self.mt:
             self._assign_partition()
@@ -526,6 +533,37 @@ class _Model:
             return self.group_of_node[cid]
         return self.group_of_sink[cid]
 
+    def _index_arm_only(self):
+        """Nodes whose every materialized read sits inside a mux arm."""
+        seen = {}
+
+        def walk(t, arms):
+            if "node" in t:
+                seen.setdefault(t["node"], []).append(arms)
+                return
+            if "const" in t:
+                return
+            args = t.get("args", ())
+            if t["op"] == "mux":
+                walk(args[0], arms)
+                walk(args[1], True)
+                walk(args[2], True)
+            else:
+                for a in args:
+                    walk(a, arms)
+
+        for n in self.eir.nodes:
+            if n.get("expr") is not None:
+                walk(n["expr"], False)
+        for s in self.eir.sinks:
+            for key in ("addr", "data", "enable"):
+                if s.get(key) is not None:
+                    walk(s[key], False)
+            for a in s.get("args", ()):
+                walk(a, False)
+        self.arm_only = {nid for nid, occ in seen.items()
+                         if occ and all(occ)}
+
     def _choose_inline(self):
         eir = self.eir
         self.node_cls = {n["id"]: clsv(int(n["width"])) for n in eir.nodes}
@@ -566,7 +604,14 @@ class _Model:
             weight = self._expr_weight(n["expr"]) if n.get("expr") is not None \
                 else 0
             self.expand_weight[nid] = weight
-            if cand and weight <= _MAX_INLINE_OPS:
+            lazy_arm = (self.lazy_arm_max_ops > 0
+                        and kind == "comb"
+                        and nid in self.arm_only
+                        and not self.field[nid]
+                        and self.refcount.get(nid, 0) == 1
+                        and nid not in top_driver
+                        and weight <= self.lazy_arm_max_ops)
+            if (cand and weight <= _MAX_INLINE_OPS) or lazy_arm:
                 self.inlined[nid] = True
             else:
                 self.inlined[nid] = False
@@ -1048,6 +1093,16 @@ class _Emitter:
         self.cse_saved = 0
         self._field_cache = {}
         self.mt_q = 0
+        self.mux_n = 0
+        self.mux_meta = []
+        self.node_meta = []
+        for nid in sorted(model.measure_nodes):
+            n = model.eir.node(nid)
+            if n["kind"] != "comb" or n.get("expr") is None:
+                continue
+            if model.inlined.get(nid):
+                continue
+            self.node_meta.append((nid, model._expr_weight(n["expr"])))
 
     def _load_helpers(self):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -1214,8 +1269,12 @@ class _Emitter:
         if m.inlined.get(nid):
             return self._compute(n["expr"], ctx, cond)
         if m.field.get(nid):
-            return self._field_read(nid)
-        return "l%d" % nid
+            expr = self._field_read(nid)
+        else:
+            expr = "l%d" % nid
+        if m.measure_mux and nid in m.measure_nodes:
+            return "gs_meas(gs_node_use, %d, (%s))" % (nid, expr)
+        return expr
 
     def _read_tree(self, t, ctx=None, cond=False):
         if "node" in t:
@@ -1387,6 +1446,14 @@ class _Emitter:
                 return "((uint64_t)(((%s) != 0) ? 1ULL : 0ULL))" % x
             return "((uint64_t)(__builtin_popcountll(%s) & 1ULL))" % x
         if name == "mux":
+            measure = self.m.measure_mux
+            if measure:
+                site = self.mux_n
+                self.mux_n += 1
+                self.mux_meta.append((site,
+                                      self.m._expr_weight(args[1]),
+                                      self.m._expr_weight(args[2]),
+                                      width))
             cond_expr = self._read_tree(args[0], ctx, cond)
             cond_cls = argc[0]
             dcls2 = max([ccls, argc[1], argc[2]])
@@ -1394,6 +1461,11 @@ class _Emitter:
                              argc[1], dcls2)
             els = self._cvt(self._read_tree(args[2], ctx, True),
                             argc[2], dcls2)
+            if measure:
+                cond_expr = "gs_meas(gs_mux_exec, %d, %s)" % (
+                    site, cond_expr)
+                then = "gs_meas(gs_mux_then, %d, (%s))" % (site, then)
+                els = "gs_meas(gs_mux_else, %d, (%s))" % (site, els)
             return self._finish("((%s) ? (%s) : (%s))"
                                 % (truth(cond_expr, cond_cls), then, els),
                                 dcls2, ccls, width)
@@ -1675,6 +1747,8 @@ class _Emitter:
         expr = self._compute(n["expr"], ctx)
         if ctx is not None:
             lines.extend(ctx.pre)
+        if m.measure_mux and nid in m.measure_nodes:
+            lines.append("gs_hit(gs_node_exec, %d);" % nid)
         if m.field.get(nid):
             lines.append("{ %s _n = %s;" % (_type_of(m.node_cls[nid]), expr))
             lines.extend(self._field_change_lines(
@@ -2440,6 +2514,21 @@ class _Emitter:
             add("#include <pthread.h>")
             add("#include <sched.h>")
         add("")
+        if m.measure_mux:
+            add("static std::vector<uint64_t> gs_mux_exec, gs_mux_then;")
+            add("static std::vector<uint64_t> gs_mux_else;")
+            add("static std::vector<uint64_t> gs_node_exec, gs_node_use;")
+            add("static inline void gs_hit(std::vector<uint64_t>& v, "
+                "size_t i) {")
+            add("  if (v.size() <= i) v.resize(i + 1);")
+            add("  ++v[i];")
+            add("}")
+            add("template <class T> static inline T "
+                "gs_meas(std::vector<uint64_t>& v, size_t i, T x) {")
+            add("  gs_hit(v, i);")
+            add("  return x;")
+            add("}")
+            add("")
         add(self.helpers)
         add("")
 
@@ -3071,6 +3160,52 @@ class _Emitter:
         add("void gsim_port_set(GsimModel& m, int i, uint64_t v) {")
         add("  gsim_port_set_lanes(m, i, &v, 1);")
         add("}")
+        if m.measure_mux:
+            n_nodes = len(self.node_meta)
+            add("namespace {")
+            add("static const uint32_t gs_mux_meta[][3] = {")
+            for site, tops, tope, w in self.mux_meta:
+                add("  {%d, %d, %d}," % (tops, tope, w))
+            add("};")
+            add("static const uint32_t gs_node_meta[][2] = {")
+            for nid, ops in self.node_meta:
+                add("  {%d, %d}," % (nid, ops))
+            add("};")
+            add("struct GsMuxDump {")
+            add("  ~GsMuxDump() {")
+            add("    const char* p = std::getenv(\"GSIM_MUXDUMP\");")
+            add("    if (p == nullptr) return;")
+            add("    std::FILE* f = std::fopen(p, \"w\");")
+            add("    if (f == nullptr) return;")
+            add("    for (int i = 0; i < %d; ++i) {"
+                % len(self.mux_meta))
+            add("      size_t j = (size_t)i;")
+            add("      std::fprintf(f, \"M %d %u %u %u %llu %llu %llu\\n\",")
+            add("          i, gs_mux_meta[i][0], gs_mux_meta[i][1],")
+            add("          gs_mux_meta[i][2],")
+            add("          (unsigned long long)(j < gs_mux_exec.size() ?")
+            add("              gs_mux_exec[j] : 0),")
+            add("          (unsigned long long)(j < gs_mux_then.size() ?")
+            add("              gs_mux_then[j] : 0),")
+            add("          (unsigned long long)(j < gs_mux_else.size() ?")
+            add("              gs_mux_else[j] : 0));")
+            add("    }")
+            add("    for (int i = 0; i < %d; ++i) {" % n_nodes)
+            add("      size_t j = (size_t)gs_node_meta[i][0];")
+            add("      std::fprintf(f, \"N %u %u %llu %llu\\n\",")
+            add("          gs_node_meta[i][0], gs_node_meta[i][1],")
+            add("          (unsigned long long)(j < gs_node_exec.size() ?")
+            add("              gs_node_exec[j] : 0),")
+            add("          (unsigned long long)(j < gs_node_use.size() ?")
+            add("              gs_node_use[j] : 0));")
+            add("    }")
+            add("    std::fclose(f);")
+            add("  }")
+            add("};")
+            add("static GsMuxDump gs_mux_dump_instance;")
+            add("}")
+            add("")
+
         return "\n".join(lines) + "\n"
 
     def generate(self, out_dir):
@@ -3095,7 +3230,8 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              pass_profile=False, lazy_pre=True, dispatch="chain",
              group_heat=None, commit_changed=True, threads=1,
              partition="auto", absorb="defer", field_cache="off",
-             field_cache_max=32, field_cache_subset="all"):
+             field_cache_max=32, field_cache_subset="all", measure_mux=False,
+             measure_nodes=None, lazy_arm_max_ops=0):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
@@ -3112,7 +3248,9 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
                    commit_changed=commit_changed, threads=threads,
                    partition=partition, absorb=absorb,
                    field_cache=field_cache, field_cache_max=field_cache_max,
-                   field_cache_subset=field_cache_subset)
+                   field_cache_subset=field_cache_subset,
+                   measure_mux=measure_mux, measure_nodes=measure_nodes,
+                   lazy_arm_max_ops=lazy_arm_max_ops)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -3152,7 +3290,17 @@ def main(argv=None):
     p.add_argument("--partition", default="auto")
     p.add_argument("--mt-absorb", choices=("defer", "poll", "bitmap"),
                    default="defer")
+    p.add_argument("--measure-mux", action="store_true")
+    p.add_argument("--measure-nodes", default=None)
+    p.add_argument("--lazy-arm-max-ops", type=int, default=0)
     args = p.parse_args(argv)
+    measure_nodes = None
+    if args.measure_nodes:
+        import json as _json
+        obj = _json.load(open(args.measure_nodes))
+        if isinstance(obj, dict):
+            obj = obj.get("nodes", obj.get("arm_only", []))
+        measure_nodes = [int(x) for x in obj]
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
                      inline=not args.no_inline, dirty_regs=args.dirty_regs,
@@ -3167,7 +3315,10 @@ def main(argv=None):
                      absorb=args.mt_absorb,
                      field_cache=args.field_cache,
                      field_cache_max=args.field_cache_max,
-                     field_cache_subset=args.field_cache_subset)
+                     field_cache_subset=args.field_cache_subset,
+                     measure_mux=args.measure_mux,
+                     measure_nodes=measure_nodes,
+                     lazy_arm_max_ops=args.lazy_arm_max_ops)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 

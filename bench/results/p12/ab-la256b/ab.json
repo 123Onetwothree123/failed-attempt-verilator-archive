@@ -1,0 +1,137 @@
+{
+ "rounds": [
+  {
+   "baseline": {
+    "tag": "r0-base-a0",
+    "wall": 0.5888486140029272,
+    "user": 0.5883849999999999,
+    "ratio": 1.0007879432734132,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   },
+   "candidate": {
+    "tag": "r0-cand-a0",
+    "wall": 0.6120859160000691,
+    "user": 0.609775,
+    "ratio": 1.003789784756786,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r1-base-a1",
+    "wall": 0.6012041070061969,
+    "user": 0.6008990000000001,
+    "ratio": 1.0005077508969007,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   },
+   "candidate": {
+    "tag": "r1-cand-a1",
+    "wall": 0.5940432140050689,
+    "user": 0.5935369999999998,
+    "ratio": 1.0008528769142768,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r2-base-a2",
+    "wall": 0.6019445050042123,
+    "user": 0.6014529999999999,
+    "ratio": 1.0008171960306331,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   },
+   "candidate": {
+    "tag": "r2-cand-a2",
+    "wall": 0.5953645179979503,
+    "user": 0.5949910000000002,
+    "ratio": 1.0006277708367861,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r3-base-a3",
+    "wall": 0.5968050800001947,
+    "user": 0.5962920000000003,
+    "ratio": 1.0008604509203451,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   },
+   "candidate": {
+    "tag": "r3-cand-a3",
+    "wall": 0.5886891539994394,
+    "user": 0.5883530000000001,
+    "ratio": 1.0005713474724176,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r4-base-a4",
+    "wall": 0.608523379007238,
+    "user": 0.6081619999999994,
+    "ratio": 1.000594215040135,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   },
+   "candidate": {
+    "tag": "r4-cand-a4",
+    "wall": 0.5931051609950373,
+    "user": 0.5926099999999999,
+    "ratio": 1.0008355596345615,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r5-base-a5",
+    "wall": 0.5934840359986993,
+    "user": 0.5931200000000008,
+    "ratio": 1.0006137644974011,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   },
+   "candidate": {
+    "tag": "r5-cand-a5",
+    "wall": 0.5915365519904299,
+    "user": 0.5912389999999995,
+    "ratio": 1.0005032685435675,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r6-base-a6",
+    "wall": 0.6011502269975608,
+    "user": 0.6008199999999999,
+    "ratio": 1.000549627172133,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   },
+   "candidate": {
+    "tag": "r6-cand-a6",
+    "wall": 0.600011271002586,
+    "user": 0.599644,
+    "ratio": 1.0006124817434778,
+    "ok": true,
+    "sha": "1d40202d1791457795e3ffd1ff5e82b6b098ff2a4866deb779746780a0d6f274"
+   }
+  }
+ ],
+ "baseline_median": 0.6011502269975608,
+ "candidate_median": 0.5940432140050689,
+ "speedup_median": 1.0110520308270783,
+ "all_ok": true,
+ "isolated": true,
+ "attempts": 7,
+ "wall_user_max": 1.003789784756786
+}
