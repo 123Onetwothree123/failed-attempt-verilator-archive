@@ -3,15 +3,16 @@
 Branch `p17`, worktree `/home/abc/gsim-sv-proto-p17`, base `origin/master`
 `3a1f501` (EIR backend + g192 release). Owner: P17.
 
-## State: M1 complete, M2 blocked (first mismatch cycle 4023)
+## State: M1 and M2 complete (bit-identical); M3 not run
 
-Final: the design extracts and builds but never retires an instruction. The
-Verilator baseline raises `difftest_uart_out_valid` first at cycle 4023; the
-EIR model never does over 293,571 cycles (0 vs 404 UART bytes). The model is
-not frozen (400-560 changed regs/cycle) and the DRAM image is loaded
-identically, so the remaining difference is execution semantics. Full data,
-including the masked-SRAM fix and the minimal reproducer, is in
-`P17-REPORT.md`.
+Final: the EIR model is bit-identical to Verilator on XiangShan
+mini-chisel6 cmark -- 200k prefix 34 UART bytes, full 293,571 cycles 404
+bytes, `cmp` against the reference passes. Root cause of the long
+zero-retirement was the 0x10000000 DPI-C boot flash, not the datapath:
+`FlashHelper.v` calls `flash_read(addr, out)`, the extractor dropped it and
+`out` read 0. `--ext-flash-depth` plus a preloaded `__ext_flash` fixes it.
+Details, reference trace and the fix are in `P17-M2-DIAGNOSIS.md`; the M3
+`-O3`/PGO measurements were not run (rebuild box).
 
 ## M1
 

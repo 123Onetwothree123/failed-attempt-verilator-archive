@@ -489,7 +489,11 @@ class IRBuilder:
         self.nl = elaborator.nl
         self.dpi_const = dict(dpi_const or {})
         self.ext_ram_depth = ext_ram_depth
+        self.ext_flash_depth = 0
+        self.ext_flash_vid = None
         self.tolerate_unsupported = False
+        self.audit_names = []
+        self.audit_path = None
         self.ext_ram_vid = None
         self.ops = []
         self.var_ops = {}
@@ -507,6 +511,7 @@ class IRBuilder:
         self._meta = {}
         self._kind = {}
         self.blocks = []
+        self.assign_blocks = {}
         self.comb_block = {}
         self.dly_block = {}
         self.cont_pieces = {}
@@ -883,6 +888,30 @@ class IRBuilder:
         elif t == "STMTEXPR":
             exprs = stmt.get("exprp") or []
             tref = exprs[0] if exprs else {}
+            if tref.get("type") == "TASKREF" and \
+                    tref.get("name") == "flash_read" and \
+                    self.ext_flash_vid is not None:
+                args = tref.get("argsp") or []
+                addr = self.eval_expr(args[0]["exprp"][0], sigmap, local)
+                idx = self.add_op("slice", max(1, self.ops[addr]["width"] - 3),
+                                  False, [addr], lsb=3)
+                val = self.add_op("mem_read", 64, False, [idx],
+                                  mem=self.ext_flash_vid)
+                out = args[1]["exprp"][0]
+                if out.get("type") == "VARREF":
+                    vid = self._vid(sigmap, out.get("varp"))
+                    if vid is None:
+                        self.unsupported.append("flash_read unknown output")
+                        return
+                    pieces = []
+                    self._lvalue_pieces(out, sigmap, True, pieces)
+                    for kind, tvid, lsb, w in pieces:
+                        self._write_target(tvid, lsb, w, val, mode, True,
+                                           result, local)
+                else:
+                    self.unsupported.append("flash_read output kind %s"
+                                            % out.get("type"))
+                return
             if tref.get("type") == "TASKREF" and \
                     tref.get("name") == "ram_write" and \
                     self.ext_ram_vid is not None:
@@ -1506,6 +1535,19 @@ class IRBuilder:
             def rec(node):
                 if isinstance(node, dict):
                     t = node.get("type")
+                    if t == "STMTEXPR":
+                        ex = (node.get("exprp") or [{}])[0]
+                        if ex.get("type") == "TASKREF" and \
+                                ex.get("name") == "flash_read" and \
+                                len(ex.get("argsp") or []) > 1:
+                            out = ex["argsp"][1]["exprp"][0]
+                            pieces = []
+                            self._lvalue_pieces(out, sigmap, True, pieces)
+                            for _k, vid, _l, _w in pieces:
+                                targets.add(vid)
+                                self.dly_block.setdefault(vid, bidx)
+                                self.assign_blocks.setdefault(vid, []).append(
+                                    (bidx, "ASSIGNDLY"))
                     if t in ("ASSIGN", "ASSIGNDLY"):
                         lhsp = node.get("lhsp")
                         if isinstance(lhsp, list) and lhsp:
@@ -1520,6 +1562,8 @@ class IRBuilder:
                             self._lvalue_pieces(lhsp[0], sigmap, True, pieces)
                             for _k, vid, _l, _w in pieces:
                                 targets.add(vid)
+                                self.assign_blocks.setdefault(vid, []).append(
+                                    (bidx, t))
                                 if t == "ASSIGNDLY":
                                     self.dly_block.setdefault(vid, bidx)
                                 else:
@@ -1545,6 +1589,18 @@ class IRBuilder:
                             self.comb_block.get(vid) == bidx:
                         self.latch_vars.add(vid)
 
+    def _setup_ext_flash(self):
+        if not self.ext_flash_depth:
+            return
+        vid = len(self._groups)
+        self._groups[vid] = []
+        self._kind[vid] = "mem"
+        self._meta[vid] = {
+            "name": "__ext_flash", "width": 64, "signed": False,
+            "depth": self.ext_flash_depth, "top": False, "direction": None,
+        }
+        self.ext_flash_vid = vid
+
     def _setup_ext_ram(self):
         if not self.ext_ram_depth:
             return
@@ -1557,12 +1613,61 @@ class IRBuilder:
         }
         self.ext_ram_vid = vid
 
+    def _dump_audit(self, path):
+        by_name = {}
+        for vid in self._groups:
+            m = self._meta.get(vid)
+            if m:
+                by_name.setdefault(m["name"], vid)
+        out = {}
+        for name in self.audit_names:
+            vid = by_name.get(name)
+            if vid is None:
+                out[name] = {"found": False}
+                continue
+            blocks = self.assign_blocks.get(vid, [])
+            entry = {
+                "found": True,
+                "kind": self.kind_of(vid),
+                "width": self._meta[vid]["width"],
+                "chosen_dly_block": self.dly_block.get(vid),
+                "chosen_comb_block": self.comb_block.get(vid),
+                "assignments": [],
+                "next_refs": [],
+            }
+            for bidx, t in blocks:
+                sigmap, always, _l = self.blocks[bidx]
+                entry["assignments"].append({
+                    "block": bidx, "assign": t,
+                    "loc": self.nl.loc(always.get("loc")),
+                    "edges": self._sense_edges(always),
+                })
+            if vid in self.reg_next_ops:
+                h = self.reg_next_ops[vid]
+                seen = set()
+                def walk(i):
+                    if i in seen:
+                        return
+                    seen.add(i)
+                    o = self.ops[i]
+                    if o["op"] == "var":
+                        v = self._meta[o["var"]]["name"]
+                        if v not in entry["next_refs"]:
+                            entry["next_refs"].append(v)
+                    for a in o.get("args", []):
+                        walk(a)
+                walk(self.ops[h]["args"][0])
+            out[name] = entry
+        with open(path, "w") as f:
+            json.dump(out, f, indent=1, sort_keys=True)
+
     def build(self):
         sys.setrecursionlimit(20000)
         self.canonical()
         self._collect_blocks()
         self._classify()
         self._setup_ext_ram()
+        self._setup_ext_flash()
         self._collect_cont()
         self._collect_pins()
         self._collect_inits()
@@ -1578,6 +1683,8 @@ class IRBuilder:
         self.build_fwrite()
         if self.el.timing:
             self._report("timing")
+        if self.audit_path:
+            self._dump_audit(self.audit_path)
         return self.emit()
 
 
@@ -1674,12 +1781,18 @@ def run_verilator(sv_files, top, out_dir, includes=()):
 
 
 def extract(tree_path, meta_path=None, top=None, clock="clock", reset="reset",
-            dpi_const=None, ext_ram_depth=0, tolerate_unsupported=False):
+            dpi_const=None, ext_ram_depth=0, tolerate_unsupported=False,
+            audit=None, audit_names=None, ext_flash_depth=0):
     t0 = time.time()
     nl = Netlist(tree_path, meta_path, top=top, clock=clock, reset=reset)
     el = Elaborator(nl).elaborate()
     builder = IRBuilder(el, dpi_const=dpi_const, ext_ram_depth=ext_ram_depth)
     builder.tolerate_unsupported = tolerate_unsupported
+    builder.ext_flash_depth = ext_flash_depth
+    builder.audit_path = audit
+    if audit_names:
+        with open(audit_names) as f:
+            builder.audit_names = [l.strip() for l in f if l.strip()]
     result = builder.build()
     wall = time.time() - t0
     rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
@@ -1700,7 +1813,10 @@ def main(argv=None):
     ap.add_argument("--include", action="append", default=[])
     ap.add_argument("--dpi-const", default=None)
     ap.add_argument("--ext-ram-depth", type=int, default=0)
+    ap.add_argument("--ext-flash-depth", type=int, default=0)
     ap.add_argument("--tolerate-unsupported", action="store_true")
+    ap.add_argument("--audit", default=None)
+    ap.add_argument("--audit-names", default=None)
     args = ap.parse_args(argv)
 
     if args.verilator_json:
@@ -1728,7 +1844,9 @@ def main(argv=None):
             path, meta if os.path.exists(meta) else None,
             top=args.top, clock=args.clock, reset=args.reset,
             dpi_const=dpi_const, ext_ram_depth=args.ext_ram_depth,
-            tolerate_unsupported=args.tolerate_unsupported)
+            ext_flash_depth=args.ext_flash_depth,
+            tolerate_unsupported=args.tolerate_unsupported,
+            audit=args.audit, audit_names=args.audit_names)
         if result is None:
             result = res
         else:

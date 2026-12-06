@@ -37,7 +37,7 @@ stage_extract() {
   "$GUARD" 10 -- python3 "$ROOT/ir/extract.py" \
     "$OUT/ir/xs-obj/VSimTop.tree.json" --top SimTop --clock clock \
     --reset reset --dpi-const "$OUT/ir/xs.dpi-const.json" \
-    --ext-ram-depth 134217728 --tolerate-unsupported \
+    --ext-ram-depth 134217728 --ext-flash-depth 4096 --tolerate-unsupported \
     --out "$OUT/ir/xs.ir.json" --stats-out "$OUT/ir/xs.stats.json"
 }
 

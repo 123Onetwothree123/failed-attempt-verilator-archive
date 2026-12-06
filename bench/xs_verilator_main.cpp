@@ -11,6 +11,9 @@
 
 #include "VSimTop.h"
 #include "verilated.h"
+#ifdef P17_PUBLIC
+#include "VSimTop___024root.h"
+#endif
 
 namespace {
 constexpr uint64_t kEmuRamSize = 8ull * 1024 * 1024 * 1024;  // bytes
@@ -56,9 +59,12 @@ int main(int argc, char** argv) {
   const char* image = argv[1];
   uint64_t max_cycles = ~uint64_t(0);
   const char* uart_path = nullptr;
+  uint64_t probe_cycles = 130;
   for (int i = 2; i < argc; ++i) {
     if (std::strcmp(argv[i], "--uart-out") == 0 && i + 1 < argc) {
       uart_path = argv[++i];
+    } else if (std::strcmp(argv[i], "--probe-cycles") == 0 && i + 1 < argc) {
+      probe_cycles = std::strtoull(argv[++i], nullptr, 0);
     } else {
       max_cycles = std::strtoull(argv[i], nullptr, 0);
     }
@@ -84,6 +90,40 @@ int main(int argc, char** argv) {
   top->difftest_uart_in_ch = 0xff;
 
   uint64_t cycles = 0;
+#ifdef P17_PUBLIC
+  auto dump_probes = [&]() {
+    if (cycles >= probe_cycles) return;
+    auto* r = top->rootp;
+    std::fprintf(stderr,
+        "V %llu %lu %lu %lu %lu %lu %lu %lu %lu %lu %lu %lu %lu %lu %lu %lu "
+        "%lu %lu %lu %lu %lu %lu %lu %lu\n",
+        (unsigned long long)cycles,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__reset_sync_resetSync__DOT__pipe_reset,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__backend__DOT__ctrlBlock__DOT__rob__DOT__instrCntReg,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__backend__DOT__ctrlBlock__DOT__rob__DOT__commitInstrCounter,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__backend__DOT__ctrlBlock__DOT__data_cf_pc,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ifu__DOT__f1_ftq_req_startAddr,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ifu__DOT__f1_ftq_req_nextStartAddr,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ifu__DOT__f2_half_snpc_0,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ftq__DOT__entry_fetch_status_0,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__icache__DOT__missUnit__DOT__entries_0__DOT__state,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__icache__DOT__mainPipe__DOT__missSlot_valid,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ifu__DOT__f0_fire,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ifu__DOT__f1_fire,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__bpu__DOT__predictors__DOT__ftb__DOT__io_s0_fire_1,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__bpu__DOT__predictors__DOT__ftb__DOT__io_s1_fire_1,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ftq__DOT__bpu_in_fire,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__bpu__DOT__predictors__DOT__ftb__DOT__s1_pc_dup_0,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__bpu__DOT__predictors__DOT__ftb__DOT__s2_pc_dup_0,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ftq__DOT__ifuPtr_value,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ftq__DOT__bpuPtr_value,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ftq__DOT__commPtr_value,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__backend__DOT__ctrlBlock__DOT__frontendFlushValid,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__backend__DOT__ctrlBlock__DOT__redirectGen__DOT__s1_redirect_valid_reg,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__ifu__DOT__f3_pc_0,
+        (unsigned long)r->SimTop__DOT__l_soc__DOT__core_with_l2__DOT__core__DOT__frontend__DOT__bpu__DOT__predictors__DOT__ftb__DOT__REG_1);
+  };
+#endif
   uint64_t chars = 0;
   uint64_t hash = 1469598103934665603ull;
   uint64_t valid_high = 0;
@@ -91,6 +131,9 @@ int main(int argc, char** argv) {
   auto tick = [&]() {
     top->clock = 0;
     top->eval();
+#ifdef P17_PUBLIC
+    dump_probes();
+#endif
     top->clock = 1;
     // Sample the pre-edge outputs, as the RTL testbench's posedge block does.
     if (top->reset == 0 && top->difftest_uart_out_valid != 0) {

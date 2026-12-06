@@ -50,6 +50,9 @@ int main(int argc, char** argv) {
   }
   // The RTLMeter tb patches the iteration count into word 0x200/8.
   model.set_mem("__ext_ram", 0x200 / 8, iterations);
+  // RTLMeter flash.cpp: boot stub at 0x10000000 (addiw/slli/jr to 0x80000000).
+  model.set_mem("__ext_flash", 0, 0x01f292930010029bull);
+  model.set_mem("__ext_flash", 1, 0x00028067ull);
   model.set_clock(1);
   model.set_difftest_perfCtrl_clean(0);
   model.set_difftest_perfCtrl_dump(0);

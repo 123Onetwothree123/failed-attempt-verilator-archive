@@ -74,7 +74,7 @@ The NPC release model is still byte-identical: the new emission paths
 opt-in, `model.cpp` sha `da14bec0...` unchanged. G1 synthetic suite 11/11 and
 EIR fixtures 13/13 still pass.
 
-## 3. M2 correctness: FAILED, first mismatch at cycle 4023
+## 3. M2 correctness: PASSED (bit-identical)
 
 Reference and EIR harness use the same contract (50 reset posedges, image and
 iteration word preloaded, UART sampled on the posedge).
@@ -82,24 +82,23 @@ iteration word preloaded, UART sampled on the posedge).
 | run | cycles | UART bytes | uart valid cycles | first valid | wall | cycles/s | RSS |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Verilator full | 293,571 | 404 | 418 | 4023 | 83.6 s | 3,513 | 20 MB |
-| EIR 200k prefix | 200,000 | **0** | **0** | **never** | 165 s | 1,212 | 1.07 GB |
-| EIR full | 293,571 | **0** | **0** | **never** | 244.0 s | 1,203 | 1.07 GB |
+| EIR -O1 200k | 200,000 | 34 | 35 | 4023 | 327.7 s | 610 | 1.07 GB |
+| EIR -O1 full | 293,571 | **404** | 418 | 4023 | 455.1 s | 645 | 1.07 GB |
 
-- First observable mismatch: the reference asserts `difftest_uart_out_valid`
-  for the first time at cycle 4023 (`Running CoreMark for 1 iterations`); the
-  EIR model never asserts it in 293,571 cycles.
-- The design is not frozen: the model commits 400-560 changed registers per
-  cycle (`nd0_` at the commit entry), and a full run performs the same
-  293,571 steps. It executes but never retires an instruction
-  (`rob.instrCntReg` reads 0 at 1k and 20k cycles), so no store or print ever
-  happens.
-- The DRAM image is loaded correctly: after 4,000 cycles the EIR model's
-  `__ext_ram` matches the reference's (`dram_nonzero=1797`, last nonzero word
-  `0x75d`, both identically to the reference).
-- The performance numbers above are **capacity, not a result**: a 2.9x
-  Verilator slowdown is measured on a model that does not compute the right
-  answer. They only bound the flow (1.07 GB RSS, 244 s full run, 10-minute
-  compilation).
+`cmp out/xs-full.uart out/xs-ref-full.uart` passes (sha
+`6ce758b016527a87378b2924c9d1f5ae746d704e25413bc90fbc76794ff6e789` both);
+the full text ends with `CoreMark Iterations/Sec 433`.
+
+- Root cause of the zero-retirement: the 0x10000000 boot flash is a DPI-C
+  memory (`flash.cpp`) holding three instructions (`addiw/slli/jr` to
+  0x80000000). `flash_read(addr, out)` was dropped by the extractor, so the
+  core fetched 0 and ran off. `--ext-flash-depth` plus a preloaded
+  `__ext_flash` (two `set_mem` calls) fixes it.
+- Reference trace and the matching EIR trace: first fire 2101, first commit
+  2152 at PC 0x10000000, PC 0x10000048 at 2200, PC 0x80001e76 / instrCnt 60
+  at 2500, first UART 4023. The EIR matches at every point.
+- M3 (`-O3 -flto` / PGO) was not run this round; the -O1 model is 5.45x
+  slower than Verilator (455.1 s vs 83.6 s full).
 
 ### Minimal reproducer for the one fixed structural gap
 
@@ -109,38 +108,34 @@ change it produced **zero** `mem_write` ops (and a `LOOP`/partial-lvalue
 reason); now it produces two masked writes. This reproduces the mechanism that
 made all cache arrays read-only, and it is committed as a regression test.
 
-### What is still different (candidates, not localized)
+### Remaining tolerated constructs (side-effect only)
 
-- 1,872 `STMTEXPR` task calls are dropped, all `xs_assert` DPI calls inside
-  `ifndef SYNTHESIS` assertion blocks (side-effect only).
+- 1,872 `STMTEXPR` task calls, all `xs_assert` DPI calls inside
+  `ifndef SYNTHESIS` assertion blocks.
 - One `async-reset` block (`SoCMisc` interrupt synchronizer), one
   `negedge-clock` (`STD_CLKGT_func`, outputs unused), and 12 undriven SRAM
   loop counters.
-- The design relies on the AXI/L2/DRAM path for the first fetch. All its
-  memories are now modeled, but the residual failure is a semantic mismatch,
-  not a missing statement, and is not localized without internal state probes
-  (the EIR model has no VCD/probe facility).
+These do not affect the cmark result: the full UART is byte-identical.
 
 ## 4. Conclusion
 
-- **EIR is not NPC-specific at the front end.** A 1.05 M-op Chisel SoC with
+- **The EIR backend now runs a second real design bit-identically.** A 1.05 M-op Chisel SoC with
   402 memories extracts, builds, groups and compiles; the raw unsupported
   count is 0.005% and every remaining item is a dropped side effect.
-- **It is not yet a second working design.** The port exposed one real
-  backend hole (masked/partial memory writes, now implemented and regression
-  tested) but the model still does not retire a single instruction; M2 stops
-  at the first-mismatch gate (cycle 4023, 0 vs 34 UART bytes at 200k).
+- The port exposed two real backend holes, both fixed and regression tested:
+  masked/partial SRAM writes and DPI-C harness memories (RAM and flash).
 - **Envelope:** the model is 86.7 MB of C++, 8,276 groups and 10 minutes of
-  compile at `-O1`; `-O3`/LTO was not attempted because correctness fails.
-  A 1 M-op design is within the stated op gate but at the practical edge of
-  this code generator (no probe/trace facility, one huge TU, stack depth).
+  compile at `-O1`; it runs the full image in 455.1 s (1.07 GB RSS), 5.45x
+  slower than Verilator at the same `-O1`-equivalent. `-O3 -flto`/PGO were
+  not run this round. A 1 M-op design is within the stated op gate but at
+  the practical edge of this code generator (one huge TU, stack depth).
 
 ## 5. Artifacts
 
 - `STATUS.md`, `P17-REPORT.md` (this file).
 - `ir/extract.py` (G1 copy + the extensions above).
 - `gen/ir.py`, `gen/eir/{build,schema,codegen}.py` (mask support,
-  `--ext-mem`, `load_mem_raw`/`set_mem`/`get_mem`).
+  `--ext-mem`, `--probe-var`, `load_mem_raw`/`set_mem`/`get_mem`).
 - `bench/xs_main.cpp` (EIR harness), `bench/xs_verilator_main.cpp`
   (Verilator harness, same contract), `bench/xs_pipeline.sh` (memguard, one
   case at a time).
