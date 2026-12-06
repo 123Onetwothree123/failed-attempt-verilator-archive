@@ -113,3 +113,21 @@ Porting fix in this branch:
 
 After the fix all 402 memories have writes (760 masked mem_writes), EIR
 F=1,090,571 / M=165,706, 8,276 groups.
+
+## M2 diagnosis (2026-12-06, later)
+
+Added a read-only probe API (`gen.eir.codegen --probe-var NAME`,
+`GsimModel::probe(i)`) and read both probed regs and arbitrary class-0 regs
+via gdb (no rebuild for the latter).
+
+Result: reset is released (`pipe_reset` 3->2->0), the reset vector reaches the
+BPU (`io_reset_vector` = `0x10000000`, `ftb.s1_pc_dup_0` = `0x10000000`), but
+**no frontend fire ever asserts**: `ifu.f0_fire`/`f1_fire`,
+`ftb.io_s0_fire_1`/`s1_fire_1`, `ftq.bpu_in_fire` and every FTQ pointer are 0
+from cycle 50 to 100; `ftb.s2_pc_dup_0` never advances, and the only memory
+request is address 0 (`_GEN_0 = 0x70000000`). So the failure is the
+frontend start-up handshake, not reset/DRAM/execution. Details:
+`P17-M2-DIAGNOSIS.md`; probe list: `bench/xs_probes.txt`.
+
+The NPC release hash is still `da14bec0...`; the probe/list additions are
+opt-in.

@@ -22,11 +22,14 @@ int main(int argc, char** argv) {
   uint64_t max_cycles = ~uint64_t(0);
   const char* uart_path = nullptr;
   uint64_t iterations = 1;
+  uint64_t probe_cycles = 130;
   for (int i = 2; i < argc; ++i) {
     if (std::strcmp(argv[i], "--uart-out") == 0 && i + 1 < argc) {
       uart_path = argv[++i];
     } else if (std::strcmp(argv[i], "--iterations") == 0 && i + 1 < argc) {
       iterations = std::strtoull(argv[++i], nullptr, 0);
+    } else if (std::strcmp(argv[i], "--probe-cycles") == 0 && i + 1 < argc) {
+      probe_cycles = std::strtoull(argv[++i], nullptr, 0);
     } else {
       max_cycles = std::strtoull(argv[i], nullptr, 0);
     }
@@ -60,6 +63,16 @@ int main(int argc, char** argv) {
   model.set_reset(0);
 
   uint64_t cycles = 50;
+  const int nprobe = gs_probe_count();
+  auto dump_probes = [&]() {
+    if (cycles >= probe_cycles) return;
+    for (int k = 0; k < nprobe; ++k)
+      std::fprintf(stderr, "P %llu %d %s %llu\n",
+                   static_cast<unsigned long long>(cycles), k,
+                   gs_probe_name(k),
+                   static_cast<unsigned long long>(model.probe(k)));
+  };
+  dump_probes();
   uint64_t chars = 0;
   uint64_t hash = 1469598103934665603ull;
   uint64_t valid_high = 0;
@@ -78,6 +91,7 @@ int main(int argc, char** argv) {
     }
     model.step();
     ++cycles;
+    dump_probes();
   }
   if (uart != stdout) std::fclose(uart);
 

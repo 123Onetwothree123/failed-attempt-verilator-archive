@@ -1,0 +1,14 @@
+l_soc.reset_sync_resetSync.pipe_reset
+l_soc.core_with_l2.core.backend.ctrlBlock.rob.instrCntReg
+l_soc.core_with_l2.core.backend.ctrlBlock.rob.commitInstrCounter
+l_soc.core_with_l2.core.backend.ctrlBlock.data_cf_pc
+l_soc.core_with_l2.core.frontend.ifu.f1_ftq_req_startAddr
+l_soc.core_with_l2.core.frontend.ifu.f1_ftq_req_nextStartAddr
+l_soc.core_with_l2.core.frontend.ifu.f2_half_snpc_0
+l_soc.core_with_l2.core.frontend.ftq.entry_fetch_status_0
+l_soc.core_with_l2.core.frontend.icache.missUnit.entries_0.state
+l_soc.core_with_l2.core.frontend.icache.missUnit.entries_0.respDataReg_0
+l_soc.core_with_l2.core.frontend.icache.mainPipe.missSlot_valid
+memory.ram._rdata_mem_read_data_0
+memory.ram._rdata_mem_read_data_1
+memory.ram.rdata_mem._GEN_0

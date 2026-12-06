@@ -356,8 +356,9 @@ class _Model:
                  pass_profile=False, lazy_pre=True, dispatch="chain",
                  commit_changed=True, threads=1, partition="auto",
                  absorb="defer", field_cache="off", field_cache_max=32,
-                 field_cache_subset="all", ext_mem=False):
+                 field_cache_subset="all", ext_mem=False, probes=None):
         self.eir = eir
+        self.probe_names = list(probes or [])
         self.ext_mem = ext_mem
         self.profile = profile
         self.profile_mt = "none"
@@ -398,9 +399,40 @@ class _Model:
         self._index_mems()
         self._index_sinks()
         self._index_ports()
+        self._resolve_probes()
         self._index_activation()
         self._index_reg_act()
         self._compute_stats()
+
+    def _resolve_probes(self):
+        self.probes = []
+        if not self.probe_names:
+            return
+        by_name = {v["name"]: v for v in self.eir.vars}
+        reg_node = {}
+        for n in self.eir.nodes:
+            if n["kind"] == "reg" and n.get("var") is not None:
+                reg_node.setdefault(n["var"], n["id"])
+        for name in self.probe_names:
+            v = by_name.get(name)
+            if v is None:
+                raise ValueError("probe var not found: %s" % name)
+            vid = v["id"]
+            if v["kind"] == "input":
+                self.probes.append((name, "input", self.input_cls[vid],
+                                    self.input_name[vid]))
+            elif v["kind"] == "reg":
+                nid = reg_node.get(vid)
+                if nid is None:
+                    raise ValueError("probe reg has no node: %s" % name)
+                _vid, c, idx = self.reg_slot[nid]
+                self.probes.append((name, "reg", c, idx))
+            else:
+                nid = self.driver_node.get(vid)
+                if nid is None or nid not in self.field_idx:
+                    raise ValueError("probe var is not a field: %s" % name)
+                c, idx = self.field_idx[nid]
+                self.probes.append((name, "field", c, idx))
 
     def _index_vars(self):
         eir = self.eir
@@ -1861,6 +1893,8 @@ class _Emitter:
         add("  void step();")
         add("  uint64_t cycle() const;")
         add("  bool finished() const;")
+        if m.probes:
+            add("  uint64_t probe(int i) const;")
         if m.ext_mem:
             add("  // Load a raw little-endian binary image into a memory at")
             add("  // index 0.")
@@ -2027,6 +2061,10 @@ class _Emitter:
                 % _ACTIVE_WIDTH)
         add("};")
         add("")
+        if m.probes:
+            add("/// Read-only debug probes requested by --probe-var.")
+            add("int gs_probe_count();")
+            add("const char* gs_probe_name(int i);")
         add("/// Number of top-level ports (inputs then outputs).")
         add("int gsim_port_count();")
         add("/// Name of port i.")
@@ -3197,6 +3235,33 @@ class _Emitter:
         add("void gsim_port_set(GsimModel& m, int i, uint64_t v) {")
         add("  gsim_port_set_lanes(m, i, &v, 1);")
         add("}")
+        if m.probes:
+            add("int gs_probe_count() { return %d; }" % len(m.probes))
+            add("const char* gs_probe_name(int i) {")
+            add("  static const char* const n[%d] = {%s};"
+                % (len(m.probes),
+                   ", ".join(cxx_string(p[0]) for p in m.probes)))
+            add("  return (i >= 0 && i < %d) ? n[i] : \"\";" % len(m.probes))
+            add("}")
+            add("uint64_t GsimModel::probe(int i) const {")
+            add("  switch (i) {")
+            for i, (name, kind, c, idx) in enumerate(m.probes):
+                if kind == "input":
+                    arr = "in_%s" % idx
+                elif kind == "reg":
+                    arr = "reg%d_[%d]" % (c, idx)
+                else:
+                    arr = "%s[%d]" % (_arr_of(c), idx)
+                if c == 0:
+                    expr = arr
+                elif c == 1:
+                    expr = "((uint64_t)(%s))" % arr
+                else:
+                    expr = "%s.l[0]" % arr
+                add("    case %d: return %s;" % (i, expr))
+            add("    default: return 0;")
+            add("  }")
+            add("}")
         return "\n".join(lines) + "\n"
 
     def generate(self, out_dir):
@@ -3221,7 +3286,8 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              pass_profile=False, lazy_pre=True, dispatch="chain",
              group_heat=None, commit_changed=True, threads=1,
              partition="auto", absorb="defer", field_cache="off",
-             field_cache_max=32, field_cache_subset="all", ext_mem=False):
+             field_cache_max=32, field_cache_subset="all", ext_mem=False,
+             probes=None):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
@@ -3238,7 +3304,8 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
                    commit_changed=commit_changed, threads=threads,
                    partition=partition, absorb=absorb,
                    field_cache=field_cache, field_cache_max=field_cache_max,
-                   field_cache_subset=field_cache_subset, ext_mem=ext_mem)
+                   field_cache_subset=field_cache_subset, ext_mem=ext_mem,
+                   probes=probes)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -3279,6 +3346,7 @@ def main(argv=None):
     p.add_argument("--mt-absorb", choices=("defer", "poll", "bitmap"),
                    default="defer")
     p.add_argument("--ext-mem", action="store_true")
+    p.add_argument("--probe-var", action="append", default=[])
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
@@ -3295,7 +3363,7 @@ def main(argv=None):
                      field_cache=args.field_cache,
                      field_cache_max=args.field_cache_max,
                      field_cache_subset=args.field_cache_subset,
-                     ext_mem=args.ext_mem)
+                     ext_mem=args.ext_mem, probes=args.probe_var)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
