@@ -16,19 +16,20 @@ per cycle** (0.9% of the 2,707 registers), broadcast as a 43-word bitmap.
 
 What kills it is *not* replication and *not* the barrier. It is that a static
 partition cannot follow the activity wavefront. The partitions with the least
-replication leave the busiest slice with **90-94% of the cycle's work** (one
+replication leave the busiest slice with **90-94%** of a T=1 cycle's work (one
 slice owns almost everything). The partitions that do spread work still leave
-it with **65-77% at P=2, 41-54% at P=4 and 26-40% at P=8**, because the
-duplicated cone is active in every slice. The best static partition found does
-14,381 ops/cycle in its busiest slice against 21,494 ops/cycle of T=1 work,
-i.e. a work-parallelism ceiling of **1.49x before any synchronization**.
+it with **80% at P=2, 68% at P=4 and 59% at P=8**, because the duplicated cone
+is active in every slice. The best static partition found
+(P=8, exact-union balanced) does 12,738 ops/cycle in its busiest slice against
+21,494 ops/cycle of T=1 work, i.e. a work-parallelism ceiling of **1.69x before
+any synchronization**; at P=2 the ceiling is only 1.24x.
 
 | model | P=2 | P=4 | P=8 | gate |
 |---|---:|---:|---:|---|
-| activity-aware RepCut, 1 barrier/cycle at the measured 98/250/420 ns | **1.17x** | **1.30x** | 1.20x | P=2 < 1.2x |
-| activity-aware RepCut, 2 barriers/cycle (paper Eval+GlobalUpdate) | 1.12x | 1.16x | 1.00x | |
-| activity-aware RepCut, 1 barrier at the 477 ns in-model cost | 1.00x | 1.17x | 1.17x | |
-| activity-aware RepCut, 2 barriers at the 477 ns in-model cost | 0.84x | 0.96x | 0.96x | |
+| activity-aware RepCut, 1 barrier/cycle at the measured 98/250/420 ns | **1.19x** | **1.28x** | **1.32x** | P=2 < 1.2x |
+| activity-aware RepCut, 2 barriers/cycle (paper Eval+GlobalUpdate) | 1.14x | 1.14x | 1.09x | |
+| activity-aware RepCut, 1 barrier at the 477 ns in-model cost | 1.01x | 1.15x | 1.29x | |
+| activity-aware RepCut, 2 barriers at the 477 ns in-model cost | 0.85x | 0.95x | 1.04x | |
 | full-cycle RepCut (paper semantics: all logic, every cycle) | 0.33x | 0.53x | 0.89x | |
 
 Predicted speedups are `2.578 us / (busiest_slice_ops x 0.120 ns + barriers)`
@@ -37,10 +38,10 @@ commit, no activity-word scan, no re-grouping overhead, perfect pinning, and no
 cross-slice field traffic. Every omitted term is negative, so these are upper
 bounds.
 
-**No-go, no prototype.** The P=2 ceiling is 1.17x with everything free and a
+**No-go, no prototype.** The P=2 ceiling is 1.19x with everything free and a
 98 ns barrier; the prototype stop rule is 1.05x. A prototype cannot clear it
-with margin, and the best point anywhere in the design space (P=4, group-level
-replication) reaches 1.30x only with a single 250 ns barrier and zero overhead.
+with margin, and the best point anywhere in the design space (P=8, exact-union
+balanced) reaches 1.32x only with a single 420 ns barrier and zero overhead.
 
 ## 1. What was measured
 
@@ -149,10 +150,11 @@ Full-image trace, per cycle `max_p work_p` compared with `sum_p work_p`:
 | 2 | rr (node) | 0.28 | 18,495 | 0.52 | 0.78 | 0.67 | 10,705 | 1.11 | 1.07 |
 | 2 | greedy (group) | 0.12 | 17,710 | 0.75 | 0.80 | 0.73 | 10,705 | 1.16 | 1.11 |
 | 2 | rr (group) | 0.41 | 19,734 | 0.51 | 0.76 | 0.65 | 10,705 | 1.05 | 1.01 |
-| 4 | greedy (group) | 0.37 | **14,381** | 0.41 | 0.57 | 0.49 | 5,353 | **1.30** | 1.16 |
+| 4 | greedy (group) | 0.37 | 14,381 | 0.41 | 0.57 | 0.49 | 5,353 | 1.30 | 1.16 |
 | 4 | contig (node) | 0.33 | 15,563 | 0.36 | 0.71 | 0.54 | 5,353 | 1.22 | 1.09 |
 | 4 | rr (node) | 0.71 | 16,190 | 0.27 | 0.59 | 0.44 | 5,353 | 1.18 | 1.06 |
 | 4 | rr (group) | 1.08 | 18,364 | 0.27 | 0.55 | 0.41 | 5,353 | 1.05 | 0.95 |
+| 8 | exact-union + LS (active) | 0.44 | **12,738** | — | — | — | 2,676 | **1.32** | 1.09 |
 | 8 | contig (node) | 0.66 | 14,416 | 0.25 | 0.57 | 0.40 | 2,676 | 1.20 | 1.00 |
 | 8 | rr (node) | 1.51 | 15,094 | 0.14 | 0.43 | 0.28 | 2,676 | 1.16 | 0.97 |
 | 8 | contig (group) | 1.42 | 15,556 | 0.17 | 0.46 | 0.30 | 2,676 | 1.13 | 0.95 |
@@ -171,13 +173,37 @@ Readings:
    the whole design) dominate the sum. Those bursts are exactly when the
    whole machine is active, and no static partition can hand them out evenly.
 2. **Low replication and balance are mutually exclusive here.** The Pareto
-   front is flat at 14.4-17.6 k busiest-slice ops at P=2..8. Increasing P from
-   2 to 4 buys 3.2 k ops; P=8 buys nothing more (14.4 k) because replication
-   (0.66-2.0x) grows as fast as the split.
+   front is 17.3-17.9 k busiest-slice ops at P=2, 14.7 k at P=4 and 12.7 k at
+   P=8, while replication rises 0.00 -> 0.21 -> 0.44. Each extra pair of
+   threads buys about 2.5 k ops of the 21.5 k cycle, i.e. diminishing returns
+   of roughly 1/2, 1/3, 1/4 of the ideal.
 3. **The gap to the oracle is static imbalance, not synchronization.** A
    dynamic per-cycle split (impossible without migrating state) would give
-   2.9x at P=4 with one 250 ns barrier. The static partition gets 1.30x. The
+   2.9x at P=4 with one 250 ns barrier. The static partition gets 1.28x. The
    missing factor is the wavefront.
+
+### 4.1 Is the frontier a partitioner artifact?
+
+The greedy in section 4 tracks an approximate load. `bench/p16_partition_search.py`
+re-partitions with the *exact* union work of each replica set (static or
+activity-weighted) and then runs a local search that moves landmark groups
+whenever it lowers the maximum. Judged on the full trace:
+
+| P | objective | R static | busiest slice ops/cyc | per-slice mean | x 1 bar | x 2 bar |
+|---:|---|---:|---:|---|---:|---:|
+| 2 | static | 0.005 | 17,264 | 9,531 / 12,099 | 1.19 | 1.14 |
+| 2 | active | 0.087 | 17,945 | 12,743 / 11,805 | 1.15 | 1.10 |
+| 4 | static | 0.120 | 15,920 | 847 / 10,555 / 4,878 / 9,529 | 1.19 | 1.07 |
+| 4 | active | 0.214 | 14,671 | 6,156 / 10,060 / 8,218 / 4,642 | 1.28 | 1.14 |
+| 8 | static | 0.120 | 15,920 (uses 4 slices) | — | — | — |
+| 8 | active | 0.439 | **12,738** | 4,639 / 3,550 / 3,083 / 3,303 / 4,541 / 5,705 / 9,529 / 723 | 1.32 | 1.09 |
+
+The exact-union partitioner and local search move the frontier by under 5% at
+P=2/P=4 and 11% at P=8. The limit is structural, not a weak heuristic: the
+remaining imbalance is the duplicated cone (active in every slice) plus burst
+cycles, and both grow with P as fast as the split does. Note the P=8 point is
+the only one above 1.3x and it pays the T=8 barrier (420 ns); its two-barrier
+value is 1.09x.
 
 ## 5. Why paper-style RepCut is much worse on GSIM
 
@@ -221,7 +247,7 @@ no mismatch term.
 RepCut converts the last three rows into the first two. That is the real win of
 the scheme, and it is large: the 59.8% cross-slice cost of the barrier build
 disappears. It is still not enough, because the 18.6% work term only falls to
-~14% (1.30x) and the barrier remains.
+~14% (1.28x) and the barrier remains.
 
 ## 7. Gate
 
@@ -234,9 +260,9 @@ Prompt gates:
   (it is replaced by 0.9%/cycle of register changes), so the gate does not
   apply to RepCut; it applies to the snapshot/repair variant, which is dead for
   the reason in section 5.
-- **predicted upper bound < 1.2x -> stop.** **Hit at P=2**: 1.17x with a single
-  98 ns barrier and zero serial overhead, 1.12x with two barriers, 1.00x with
-  one 477 ns in-model barrier and 0.84x with two. The prototype stop rule is
+- **predicted upper bound < 1.2x -> stop.** **Hit at P=2**: 1.19x with a single
+  98 ns barrier and zero serial overhead, 1.14x with two barriers, 1.01x with
+  one 477 ns in-model barrier and 0.85x with two. The prototype stop rule is
   1.05x at P=2.
 - **P=2 prototype < 1.05x -> stop.** Not run, by the row above.
 
@@ -260,7 +286,8 @@ actually measured, and the P=2-first rule caps the program at 1.17x.
    flat because the cone-overlap/replication trade-off is flat, not because the
    greedy is weak; a KaHyPar run on the intersection hypergraph (RepCut's own
    partitioner) would move the frontier by tens of percent at most. It would
-   not move the 14,381 ops/cycle floor enough to reach 1.5x.
+   not move the 12,738 ops/cycle floor (P=8) enough to reach 1.5x at a
+   two-barrier cost.
 
 ## 9. Reproduce
 
@@ -281,10 +308,12 @@ python3 bench/p16_repcut_feasibility.py
 # per-cycle slice work (activity-aware RepCut upper bound)
 python3 bench/p16_cycle_work_node.py --level both
 python3 bench/p16_cycle_work.py            # group-level only variant
+python3 bench/p16_partition_search.py      # exact-union balance + local search
 ```
 
 Artifacts: `bench/results/p16/feasibility.json`,
-`bench/results/p16/cycle_work_node.json`, `bench/results/p16/summary.md`,
+`bench/results/p16/cycle_work_node.json`,
+`bench/results/p16/partition_search.json`, `bench/results/p16/summary.md`,
 `bench/p16-cycle-mask.patch`. The 300 MB trace and generated models are under
 `out/p16/` (gitignored).
 
