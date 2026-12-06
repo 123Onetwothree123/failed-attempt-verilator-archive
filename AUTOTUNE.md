@@ -248,3 +248,23 @@ release flow is unchanged.
   structural model is a ranker, not a portable absolute-time predictor.
 - **Group cap granularity.** The cap is an op cap; a design with no natural
   cut near the cap can make several caps equivalent.
+
+## Measured result on the NPC (negative)
+
+The full search was run on two images under the release plain flags
+(`clang++ -O3 -std=c++17 -flto`).  No candidate cleared +1% after
+confirmation: primary best 0.9984x / 0.9984x, variant best 1.0015x
+(15 rounds).  Default g192 is kept.  `-flto` absorbs the sub-1% codegen gains
+that are visible on the non-LTO build, and the five-term model has no
+code-layout term for the chunk-size inversion.  See `P10-REPORT.md`.
+
+Use `autotune confirm --out DIR --rounds 15` after a run that selects a
+candidate: the 3-5 round screen on this shared host has 1-2% outliers, so a
+candidate survives only if the longer confirmation is still >=1%.
+
+## Cache hit
+
+A second `run` with the same IR, image kind, budget and model coefficients
+returns the existing `autotune.json` in under 5 seconds.  Use `--force` to
+remeasure.  The measured warm-cache autotune (8 candidates, cached builds)
+is about 30 s plus the final A/B.

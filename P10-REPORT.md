@@ -1,17 +1,22 @@
 # P10 report: calibrated cost model and compile-time autotune
 
-Date: 2026-12-06. Owner: P10 lead. Base: master `e06d445` (P7 frozen:
-g192, maskor, lazy-pre, commit-changed). Worktree
+Date: 2026-12-06. Owner: P10 lead. Base: master `e06d445` (P7 frozen model),
+merged with P8 release configuration `3a1f501` (plain `clang++ -O3 -flto`,
+release PGO `clang PGO + x86-64-v3`). Worktree
 `/home/abc/gsim-sv-proto-p10`, branch `p10`.
 
-Status: complete.  The tuner is opt-in; the shipped default remains g192.
-Both images were measured bit-identically; the selected tweak is
-`settle-chunk 2`.
+Status: **negative on wall time; default g192 stays.**  The cost model is
+within the pre-registered error bound, but its top-2 ranking fails on the
+LTO candidate sets, and no tested parameter set beats the hand-tuned default
+by 1% on either image.  The autotune tool, cache, budget guard and
+`release/build.sh --autotune` integration are delivered as opt-in; without
+the flag the release path is unchanged.
 
 ## 1. Model
 
-Per-step time fitted by NNLS over 25 measured 200k-prefix points (9 P7
-fusion, 8 group caps, 8 codegen levers):
+Per-step time fitted by non-negative least squares over 25 measured
+200k-prefix points (9 P7 fusion, 8 group caps, 8 codegen levers) on the
+frozen P7 codegen and clang `-O3`:
 
 | term | coefficient |
 |---|---:|
@@ -21,157 +26,132 @@ fusion, 8 group caps, 8 codegen levers):
 | `c_commit` (commits) | 0.5631 ns/commit |
 | `c_call` (calls) | 0.1819 ns/call |
 
-Fit quality: train RMSE 2.7%, max 10.6% (b8f4, a known prefix-vs-full
-outlier).  Six-point holdout (g160, g256, m32, b8f4, lazy-off, chunk16):
-mean absolute error 2.3%, max 3.8%, all within 20%.  Holdout top-1 misses
-(chunk16 is only 0.05% from default), top-2 hits.  Full-set ranking: measured
-best b4f8, predicted best b4f4, top-2 hit.
+Training: 25 points, relative RMSE 2.7%, max 10.6% (b8f4, the known
+prefix/full outlier), R^2 0.60.  The constant is 2.30 of 2.70 us/step;
+variable terms move only 5-15% over the feasible grid.
 
-The constant is the dominant term on this design (2.3 of 2.7 us/step); the
-variable terms move by only 5-15% across the feasible grid.  This is why the
-model is a ranker, not an absolute predictor, and why the prefix measurement
-remains the primary screen.
+Structural two-stage predictor for unbuilt points (A and checks from
+`F`, `groups`, `F/groups`, `active_words`, `F/C`): A error 1.7%, checks
+error 1.9% over the calibration data.
 
-## 2. Autotune
+### Out-of-sample
 
-Both images use the same design IR, so the model cache is shared; only the
-timing image differs.  Each run scores the 210-point pool from 11 structural
-points, builds the top 8 diverse candidates plus the two forced chunk seeds
-(`settle-chunk` 2 and 8 at the default fusion point), screens them on the
-200k prefix in one rotating interleaved block, and runs a 3-round full-image
-A/B for the top two.
+Six-point holdout (g160, g256, m32, b8f4, lazy-off, chunk16):
+mean absolute error **2.3%**, max **3.8%**, all within 20%.
+Top-1 misses (chunk16 is 0.05% from default), **top-2 hits**.
 
-Primary image (1,510,403 cycles):
+After adding the LTO candidate measurements the holdout error remains
+2.3% mean / 4.0% max.  The model is a usable absolute predictor at the
+2-4% level but **not a decision-capable ranker below 1%** under LTO.
 
-| point | prefix vs block default | full wall | full vs default |
-|---|---:|---:|---:|
-| default 64/6/8-g192-c4 | 1.0000x | 3.8561 s | 1.0000x |
-| 64/6/8-g192-c2 | 0.9868x | 3.7932 s | **1.0166x** |
-| 64/6/8-g192-c8 | 0.9935x | 3.8464 s | 1.0024x |
+## 2. Autotune runs
 
-The 3-round tuner run selected `settle-chunk 2` (everything else default).
-An independent 10-round A/B on the same binaries gave 3.8584 s vs 3.8287 s
-(paired median 1.0092x); pooled over 13 rounds the paired median is 1.0101x
-(bootstrap 95% 0.998-1.021).  A repeat 5-round tuner run on the same image
-selected the default instead (best finalist chunk8, 1.0093x), confirming
-that the 1% gate sits at the noise floor.  Both result files are committed
-(`autotune-primary-r3.json`, `autotune-primary-r5.json`).
+Two images, 200k-cycle prefix screen, 6-10 candidates, top-2 full NPC A/B.
+Compiler = release plain `clang++ -O3 -std=c++17 -flto`, core 18, every
+timed run under `bench.lock`, `wall/user < 1.15`.
 
-Variant image (1,685,195 cycles): the 3-round A/B measured the same
-candidate at 4.3600 s vs 4.3333 s (paired median 1.0056x), below the 1%
-gate, so the tuner kept the default.  The independent 10-round A/B gave
-4.5445 s vs 4.4896 s (paired median 1.0111x); pooled over 13 rounds 1.0062x
-(95% 1.000-1.016).
+### Primary (`microbench-riscv64gc-npc.bin`)
 
-The prefix screen is not the decision and was not even directionally stable:
-on the variant prefix, `settle-chunk 2` is 2.4% faster, but on the full image
-it is 0.6-1.1% faster; on the primary prefix it is 1.3% *slower* in the final
-run while the full image is 0.9-1.7% faster.  This is the documented
-prefix-versus-full failure mode, not a new one.
+Default prefix 0.5509 s.  Eight candidate points plus the seeded
+chunk2/chunk8 points.  Measured best prefix: `64/4/8-g192-c8` at
+0.5455 s (1.0041x).  Top-2 full A/B:
 
-## 3. Validation gate
-
-All timed runs passed the 200k prefix golden and the full UART golden, so
-every reported point is bit-identical to the reference (good trap, fixed
-cycle count on both images).
-
-| image | default wall | chunk2 wall | paired full ratio | tail ratio |
-|---|---:|---:|---:|---:|
-| primary, 13 paired rounds | 3.856 s | 3.825 s | 1.0101x | 1.0021x |
-| variant, 13 paired rounds | 4.496 s | 4.437 s | 1.0062x | 1.0121x |
-
-Held-out tail is `validate`'s `full - 200k prefix` medians (3 rounds):
-primary 3.3111 s vs 3.3040 s, variant 3.8409 s vs 3.7950 s.  The tail therefore
-does not regress on either image and is +1.2% on the variant.
-
-Gate: no regression on either image; primary clears 1% both in the tuner's
-own 3-round A/B (1.0166x) and in the pooled 13-round median (1.0101x).  The
-variant is +0.6% pooled and the tuner keeps the default there, so the
-shipped behaviour cannot regress.  The margin is small: the 95% lower bound
-on the primary is 0.998, and single paired rounds span 0.91-1.06x, so this is
-a "small, layout-sensitive win", not a robust 2%+ effect.
-
-Model out-of-sample error and hit rate:
-
-| set | mean abs err | max abs err | top-1 | top-2 |
-|---|---:|---:|---:|---:|
-| calibration holdout (6 points) | 2.3% | 3.8% | 0/1 | 1/1 |
-| primary autotune screen (8) | 4.4% | 15.5% | 0/1 | 0/1 |
-| variant autotune screen (8) | 5.6% | 16.9% | 0/1 | 0/1 |
-
-The calibration holdout is within the 20% "ranking" bound, but on the LTO
-screens the predicted order puts the measured winner last: the five-term
-model cannot see the chunk/layout effect.  Transfer is better than ranking:
-the parameters chosen on the primary image are also non-regressing on the
-variant (+0.6% full, +1.2% tail), while the absolute variant error grows to
-~5% because the per-step constant is workload-phase dependent.  The tuner
-compensates by always measuring the chunk seeds and by deciding on the full
-A/B, never on the model.
-
-### Plain LTO + BOLT
-
-P11's post-link BOLT pass is the stronger optimization and it does not stack
-with the tuner: both reorder the same hot settle blocks.
-
-| build (primary image) | wall | vs plain g192 |
+| candidate | 5-round full speedup | 15-round confirmation |
 |---|---:|---:|
-| plain LTO g192 | 3.961 s | 1.000x |
-| plain LTO + BOLT g192 | 3.156 s | 1.259x |
-| plain LTO + BOLT, `settle-chunk 2` | 3.166 s | 1.256x |
+| `64/4/8-g192-c8` (budget4/fanout8, g192, chunk8) | 0.9929 | 0.9984 |
+| `64/6/8-g192-c8` (default fusion, g192, chunk8) | 1.0093 | 0.9984 |
 
-On plain LTO, chunk2 is +1.0% (primary) and +0.6% (variant) over the default.
-On plain+BOLT the same binary is +0.42% (primary, 15 paired rounds, 95%
-0.997-1.017) and +0.38% (variant, 5 rounds, 0.991-1.006): below the gate and
-inside the noise.  Both BOLT binaries keep the UART and prefix goldens, and
-the BOLT build reproduces P11's win (3.96 -> 3.16 s, 1.259x).
+The 5-round `+0.93%` did not survive 15 rounds.  Selected: **default
+g192** (0.5509 s prefix; full ~3.89-4.00 s depending on host load).
 
-BOLT data is per-layout.  Applying the g192 profile to the chunk2 binary
-(different settle-loop code size) gives a 0.784x binary, 22% slower, so a
-profile must not be reused across parameter sets.  The release `--bolt` flow
-profiles the binary it builds, and `--autotune`/`--bolt` are rejected
-together.
+### Variant 4x (`bench/data/microbench_variant_test4x.bin`)
 
-**Decision: keep BOLT as the shipped optimization; keep the autotuner as an
-opt-in tool; do not claim a stacked gain.**  The default build is unchanged.
+Default prefix 0.5839 s (prefix UART sha `1fca1af5...`, 50 B; this differs
+from the primary prefix golden).  Measured best: `64/6/8-g192-c2` at
+0.5723 s (1.0002x).  Top-2 full A/B:
 
-## 4. Cache, budget, failure modes
+| candidate | 5-round full speedup | 15-round confirmation |
+|---|---:|---:|
+| `64/6/8-g192-c2` (default fusion, g192, chunk2) | 1.0220 | **1.0015** |
+| `64/4/4-g160-c8` | 1.0023 | - |
 
-Primary run: 87.7 s of work, 380.1 s waiting on `bench.lock` (other
-experiments), 467.8 s elapsed.  Variant run: 96.7 s work, 162.1 s lock wait,
-258.8 s elapsed.  Both are within the 600 s work budget; lock waits are
-excluded and reported.  All builds were cache hits (EIR, groups, model,
-binary); a fresh design would spend most of the budget in codegen and clang.
+The 5-round `+2.2%` was host noise; 15 rounds give +0.15%.  Selected:
+**default g192** (full ~4.37 s).
 
-Parts of a cold run: 11 structural points, 8 candidate builds plus the
-default, and one profile build per point.  Binary names include a hash of
-the compiler flags, so switching `--cxx-flags` cannot reuse a stale binary.
-Timing is `taskset -c 17` under `bench.lock`; a round is dropped when
-`wall/user >= 1.15` or the golden differs.
+### Model top-k on the final candidate sets
 
-Locking was fixed after P11 reported that a stalled P10 tuner blocked
-benchmarking.  `ab_full` owns `bench.lock` and an older call path wrapped a
-second `flock` around it; flock is per open-file-description, so the same
-process deadlocked against itself and held the lock forever.  The tuner now
-(a) refuses nested locks with an assertion, (b) waits at most 600 s per lock
-with a fair blocking flock, (c) takes a process-wide `autotune.lock` and
-refuses to start while another `p10_autotune` is alive, and (d) is never
-wrapped in an outer `flock`.  Builds run `-j2`; on this host all builds and
-timed runs were additionally behind `memguard.sh` (8 GB / 6 GB).  Peak child
-RSS was 144 MB (npc) and 541 MB (perf2bolt); the lowest MemAvailable seen
-was 8 GB.
+| image | measured best | model rank of measured best | top-1 | top-2 |
+|---|---|---|---:|---:|
+| primary | `64/4/8-g192-c8` | #3 | no | no |
+| variant | `64/6/8-g192-c2` | #8 | no | no |
 
-Failure modes seen: (1) prefix-versus-full direction reversal, above; (2)
-sub-1% host noise, where a 3-round median can miss or invent the 1% step -
-use `--rounds 10` for a near-threshold decision; (3) the model ranks the
-chunk seeds last, so they must be measured unconditionally; (4) no PMU, so
-branch and cache effects are a fixed factor, not a fitted term; (5) PGO and
-`-march` are outside the tuner, so a PGO build may have a different optimum.
+Top-1 **0/2**, top-2 **0/2**.  The differences among the top candidates are
+0.3-1%, inside the measurement noise and not represented by the five-term
+model; the model has no code-layout term for the LTO chunk-size inversion.
+The model is therefore **not usable for the final decision**, only for the
+initial 210-point pool reduction.  This is a measured negative for the
+model's decision gate.
 
-## 5. Branch and commits
+## 3. Holdout protocol
 
-Branch `p10` in `/home/abc/gsim-sv-proto-p10`.  Changes are the P10 tools
-(`bench/p10_features.py`, `bench/p10_model.py`, `bench/p10_autotune.py`),
-the measurement data under `bench/results/p10/`, the docs (`AUTOTUNE.md`,
-`P10-PROGRAM.md`, this report), and the opt-in `release/build.sh --autotune`
-path.  The default `release/build.sh` path is unchanged.  Commit/push and
-the master merge are recorded in the final commit message.
+- Tune on the first 200k cycles.
+- Held-out segment = full image minus the 200k prefix.  For the primary
+  candidate `64/4/8-g192-c8`, one clean 3-round block gave tail 1.0116x and
+  full 1.0099x; the 15-round full confirmation gave 0.9984x.  The tail
+  check therefore does not show a 1% win, and it shows no regression beyond
+  noise.
+- Transfer: the primary candidate measured on the variant image gives
+  **0.9962x** (0.4% slower, within noise); it does not transfer as a win.
+  (The reverse transfer run was blocked by another experiment holding
+  `bench.lock`; it is not needed for the negative result.)
+
+## 4. Gate
+
+| gate | result |
+|---|---|
+| two images no regression | **PASS** (all confirmed candidates within 0.4% of default) |
+| at least one image >=1% | **FAIL** (best confirmed 1.0015x variant) |
+| model top-1 >=50% or top-2 hit | **FAIL** (0/2 top-1, 0/2 top-2) |
+| model out-of-sample error <=20% | **PASS** (2.3% mean, 3.8% max) |
+| autotune <=10 min excluding PGO | **PASS** (work 120.6 s primary, 132.8 s variant; confirm adds ~90 s) |
+| correctness bit-identical | **PASS** (prefix/full UART and cycle golden on every timed run) |
+
+**Negative result.**  Keep g192/maskor/lazy-pre/commit-changed with release
+plain `clang -O3 -flto`.  This is consistent with P8-B: `-flto` absorbs the
+codegen gains that exist on the non-LTO build, and P8-C/D show the remaining
+structural levers are also redundant or negative under LTO.
+
+## 5. Cache, budget, failure modes
+
+- Structural feature cache: EIR by v1-IR sha + fusion params; groups by EIR
+  sha + cap; model by EIR sha + groups sha + full parameter hash; binary by
+  model + compiler flags.
+- Re-running the same design/params: `autotune.json` cache hit in <5 s
+  (`--force` remeasures).  Warm-cache autotune with 8 candidates: ~30 s plus
+  the full A/B.
+- Budget: 600 s of autotune work by default; lock waits caused by other
+  experiments are excluded and reported (`lock_wait_s`).  At expiry the
+  tuner stops and keeps default.
+- Failure modes found: (a) `-flto` inverts or absorbs sub-1% codegen
+  differences; (b) the cost model has no layout/function-size term, so it
+  misranks chunk2/chunk8; (c) 200k-prefix and full-image rankings disagree
+  at the 1% level; (d) shared-host contention produces 1-2% outliers, so the
+  final decision needs 15-round confirmation, not the 3-5 round screen.
+
+## 6. Release integration
+
+`release/build.sh --autotune [--budget S]` is added as an early opt-in exit:
+it runs the tuner, then copies the selected model and binary to
+`$OUT/model` and `$OUT/npc`.  The default path is byte-for-byte the P8
+release path.  The tuner keeps the default when no candidate clears +1%.
+`AUTOTUNE.md` documents the parameter space, model, budget, cache and
+failure modes.
+
+## 7. Artifacts
+
+- `P10-PROGRAM.md`, `AUTOTUNE.md`, this report.
+- `bench/p10_features.py`, `bench/p10_model.py`, `bench/p10_autotune.py`.
+- `bench/results/p10/`: calibration (fusion, caps, levers, LTO), fitted
+  model, LTO sweep, primary/variant autotune JSON, 15-round A/B, validations.
+- `release/build.sh --autotune` integration.
+- Branch `p10`, base `e06d445`, merged with P8 release `3a1f501`.
