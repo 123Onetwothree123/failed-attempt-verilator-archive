@@ -27,7 +27,7 @@ COMPARE_OPS = {
 }
 
 BINOPS = {
-    "ADD": "add", "SUB": "sub", "MUL": "mul",
+    "ADD": "add", "SUB": "sub", "MUL": "mul", "MULS": "mul",
     "DIV": "div", "DIVS": "div",
     "MODDIV": "mod", "MODDIVS": "mod",
     "AND": "and", "OR": "or", "XOR": "xor",
@@ -604,11 +604,11 @@ class IRBuilder:
             return self.const_op(0, width, False)
         return self.add_op("unsupported", width, False, [], reason=reason)
 
-    def _report(self, reason):
+    def _report(self, reason, loc=None):
         if reason in self._reported:
             return
         self._reported.add(reason)
-        self.unsupported.append(reason)
+        self.unsupported.append(reason + (" @ " + loc if loc else ""))
         if not self.tolerate_unsupported:
             self.add_op("unsupported", 1, False, [], reason=reason)
 
@@ -770,7 +770,7 @@ class IRBuilder:
             b = self.eval_expr(node["rhsp"][0], sigmap, local)
             op = BINOPS[t]
             sgn = signed
-            if t in ("DIVS", "MODDIVS", "SHIFTRS"):
+            if t in ("DIVS", "MODDIVS", "SHIFTRS", "MULS"):
                 sgn = True
             return self.add_op(op, width, sgn, [a, b], loc=loc)
 
@@ -835,6 +835,15 @@ class IRBuilder:
         return self.add_op("mux", m["width"], m["signed"],
                            [cond, then_op, else_op])
 
+    def _same_value(self, a, b):
+        if a == b:
+            return True
+        oa = self.ops[a]
+        ob = self.ops[b]
+        return (oa["op"] == "const" and ob["op"] == "const"
+                and oa["value"] == ob["value"]
+                and oa["width"] == ob["width"])
+
     def _merge(self, cond, then_map, else_map, base):
         out = {}
         for vid in set(then_map) | set(else_map):
@@ -844,7 +853,8 @@ class IRBuilder:
                 tv = self._default_old(vid)
             if ev is None:
                 ev = self._default_old(vid)
-            out[vid] = tv if tv == ev else self._mux(vid, cond, tv, ev)
+            out[vid] = tv if self._same_value(tv, ev) \
+                else self._mux(vid, cond, tv, ev)
         return out
 
     def _process_block(self, stmts, sigmap, mode, result, local, guards):
@@ -868,6 +878,8 @@ class IRBuilder:
         elif t == "INITIALAUTOMATICSTMT":
             self._process_block(stmt.get("stmtsp") or [], sigmap, mode, result,
                                 local, guards)
+        elif t == "LOOP":
+            self._process_loop(stmt, sigmap, mode, result, local, guards)
         elif t == "STMTEXPR":
             exprs = stmt.get("exprp") or []
             tref = exprs[0] if exprs else {}
@@ -883,12 +895,78 @@ class IRBuilder:
                                  mem=self.ext_ram_vid)
                 self.ops[op]["mask"] = vals[2]
             else:
-                self.unsupported.append("unsupported statement STMTEXPR")
+                self.unsupported.append("unsupported statement STMTEXPR @ %s"
+                                        % self.nl.loc(stmt.get("loc")))
         elif t in ("DISPLAY", "STOP", "FINISH", "SFORMATF", "TIME",
                    "SCOPENAME"):
             pass
         else:
-            self.unsupported.append("unsupported statement %s" % t)
+            self.unsupported.append("unsupported statement %s @ %s"
+                                    % (t, self.nl.loc(stmt.get("loc"))))
+
+    def _const_value(self, opid):
+        o = self.ops[opid]
+        name = o["op"]
+        args = o.get("args") or []
+        if name == "const":
+            return int(o["value"])
+        if len(args) != 2:
+            return None
+        a = self._const_value(args[0])
+        b = self._const_value(args[1])
+        if a is None or b is None:
+            return None
+        if name == "gt":
+            return int(a > b)
+        if name == "lt":
+            return int(a < b)
+        if name == "ge":
+            return int(a >= b)
+        if name == "le":
+            return int(a <= b)
+        if name == "eq":
+            return int(a == b)
+        if name == "ne":
+            return int(a != b)
+        if name == "add":
+            return a + b
+        if name == "sub":
+            return a - b
+        if name == "mul":
+            return a * b
+        if name == "and":
+            return a & b
+        if name == "or":
+            return a | b
+        if name == "xor":
+            return a ^ b
+        if name == "shl":
+            return a << b
+        if name == "shr":
+            return a >> b
+        return None
+
+    def _process_loop(self, stmt, sigmap, mode, result, local, guards):
+        body = stmt.get("stmtsp") or []
+        test = next((s for s in body if s.get("type") == "LOOPTEST"), None)
+        loc = self.nl.loc(stmt.get("loc"))
+        if test is None:
+            self.unsupported.append("unsupported statement LOOP @ %s" % loc)
+            return
+        for _ in range(4096):
+            cond = self._cond_of(test["condp"][0], sigmap, local)
+            value = self._const_value(cond)
+            if value is None:
+                self.unsupported.append(
+                    "unsupported statement LOOP (dynamic) @ %s" % loc)
+                return
+            if not value:
+                return
+            for item in body:
+                if item.get("type") == "LOOPTEST":
+                    continue
+                self._process_stmt(item, sigmap, mode, result, local, guards)
+        self.unsupported.append("unsupported statement LOOP (limit) @ %s" % loc)
 
     def _process_if(self, stmt, sigmap, mode, result, local, guards):
         cond = self._cond_of(stmt["condp"][0], sigmap, local)
@@ -1051,6 +1129,55 @@ class IRBuilder:
             self.add_op("mem_write", self._meta[mem_vid]["width"], False,
                         [addr, data, enable], mem=mem_vid)
             return
+        if lval.get("type") == "SEL" and \
+                (lval.get("fromp") or [{}])[0].get("type") == "ARRAYSEL":
+            base = lval["fromp"][0]
+            mem_vid = self._vid(sigmap, (base.get("fromp") or [{}])[0]
+                                .get("varp"))
+            if mem_vid is None:
+                self.unsupported.append("mem write to unknown memory")
+                return
+            lsb_node = (lval.get("lsbp") or [None])[0]
+            if lsb_node is None:
+                self.unsupported.append("mem write without lsb")
+                return
+            if lsb_node.get("type") == "SEL":
+                lsb_op = self.eval_expr(lsb_node["fromp"][0], sigmap, local)
+            else:
+                lsb_op = self.eval_expr(lsb_node, sigmap, local)
+            lsb = self._const_value(lsb_op)
+            elem_w = self._meta[mem_vid]["width"]
+            width = self.nl.dtype(lval)["width"]
+            if lsb == 0 and width >= elem_w:
+                addr = self.eval_expr(base["bitp"][0], sigmap, local)
+                data = self.eval_expr(rhsp[0], sigmap, local)
+                enable = self._conj_guards(guards)
+                self.add_op("mem_write", elem_w, False,
+                            [addr, data, enable], mem=mem_vid)
+                return
+            if lsb is not None:
+                addr = self.eval_expr(base["bitp"][0], sigmap, local)
+                data = self.eval_expr(rhsp[0], sigmap, local)
+                data = self._zext_to(data, width)
+                parts = []
+                if elem_w > lsb + width:
+                    parts.append(self.const_op(0, elem_w - lsb - width))
+                parts.append(data)
+                if lsb > 0:
+                    parts.append(self.const_op(0, lsb))
+                shifted = parts[0] if len(parts) == 1 else \
+                    self.add_op("concat", elem_w, False, parts)
+                mask_value = (((1 << width) - 1) << lsb) & \
+                    ((1 << elem_w) - 1)
+                mask_op = self.const_op(mask_value, elem_w)
+                enable = self._conj_guards(guards)
+                op = self.add_op("mem_write", elem_w, False,
+                                 [addr, shifted, enable], mem=mem_vid)
+                self.ops[op]["mask"] = mask_op
+                return
+            self.unsupported.append("partial mem lvalue SEL @ %s"
+                                    % self.nl.loc(lval.get("loc")))
+            return
         if self._lvalue_has_dynamic(lval):
             self._report("dynamic-lvalue")
             return
@@ -1058,7 +1185,9 @@ class IRBuilder:
         pieces = []
         self._lvalue_pieces(lval, sigmap, True, pieces)
         if not pieces:
-            self.unsupported.append("partial lvalue %s" % lval.get("type"))
+            self.unsupported.append("partial lvalue %s @ %s"
+                                    % (lval.get("type"),
+                                       self.nl.loc(lval.get("loc"))))
             return
         total = sum(p[3] for p in pieces)
         offset = total
@@ -1380,8 +1509,13 @@ class IRBuilder:
                     if t in ("ASSIGN", "ASSIGNDLY"):
                         lhsp = node.get("lhsp")
                         if isinstance(lhsp, list) and lhsp:
-                            if self._lvalue_has_dynamic(lhsp[0]):
-                                self._report("dynamic-lvalue")
+                            lv = lhsp[0]
+                            handled = (lv.get("type") == "SEL" and
+                                       (lv.get("fromp") or [{}])[0].get(
+                                           "type") == "ARRAYSEL")
+                            if not handled and self._lvalue_has_dynamic(lv):
+                                self._report("dynamic-lvalue",
+                                             self.nl.loc(node.get("loc")))
                             pieces = []
                             self._lvalue_pieces(lhsp[0], sigmap, True, pieces)
                             for _k, vid, _l, _w in pieces:
@@ -1400,9 +1534,9 @@ class IRBuilder:
             rec(always)
             edges = self._sense_edges(always)
             if any(e not in (None, "POS") for e in edges):
-                self._report("negedge-clock")
+                self._report("negedge-clock", self.nl.loc(always.get("loc")))
             if len(edges) > 1:
-                self._report("async-reset")
+                self._report("async-reset", self.nl.loc(always.get("loc")))
             if mode == "comb":
                 definite = self._definite_stmts(always.get("stmtsp") or [],
                                                 sigmap)

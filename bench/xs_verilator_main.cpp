@@ -65,6 +65,8 @@ int main(int argc, char** argv) {
   }
   Ram ram(image);
   g_ram = &ram;
+  // The RTLMeter tb patches the iteration count into word 0x200/8.
+  ram.mem[0x200 / 8] = 1;
   std::FILE* uart = stdout;
   if (uart_path != nullptr) {
     uart = std::fopen(uart_path, "wb");
@@ -84,12 +86,16 @@ int main(int argc, char** argv) {
   uint64_t cycles = 0;
   uint64_t chars = 0;
   uint64_t hash = 1469598103934665603ull;
+  uint64_t valid_high = 0;
+  uint64_t first_valid = 0;
   auto tick = [&]() {
     top->clock = 0;
     top->eval();
     top->clock = 1;
     // Sample the pre-edge outputs, as the RTL testbench's posedge block does.
     if (top->reset == 0 && top->difftest_uart_out_valid != 0) {
+      ++valid_high;
+      if (first_valid == 0) first_valid = cycles;
       const int ch = static_cast<int>(top->difftest_uart_out_ch & 0xffu);
       if (ch != 0x0d) {
         std::fputc(ch, uart);
@@ -107,10 +113,39 @@ int main(int argc, char** argv) {
 
   top->final();
   if (uart != stdout) std::fclose(uart);
-  std::fprintf(stderr, "VSIM cycles=%llu uart_bytes=%llu uart_fnv=%016llx\n",
+  uint64_t changed = 0, nonzero = 0, last = 0;
+  const uint64_t words = 1u << 21;
+  std::vector<uint8_t> img;
+  {
+    std::FILE* f = std::fopen(image, "rb");
+    if (f != nullptr) {
+      uint8_t buf[4096];
+      size_t n;
+      while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0)
+        img.insert(img.end(), buf, buf + n);
+      std::fclose(f);
+    }
+  }
+  for (uint64_t i = 0; i < words; ++i) {
+    const uint64_t v = ram.mem[i];
+    uint64_t iv = 0;
+    for (int b = 0; b < 8 && i * 8 + b < img.size(); ++b)
+      iv |= static_cast<uint64_t>(img[i * 8 + b]) << (8 * b);
+    if (v != iv) ++changed;
+    if (v != 0) { ++nonzero; last = i; }
+  }
+  std::fprintf(stderr,
+               "VSIM cycles=%llu uart_bytes=%llu uart_fnv=%016llx "
+               "valid=%llu first=%llu dram_changed=%llu dram_nonzero=%llu "
+               "dram_last=0x%llx\n",
                static_cast<unsigned long long>(cycles),
                static_cast<unsigned long long>(chars),
-               static_cast<unsigned long long>(hash));
+               static_cast<unsigned long long>(hash),
+               static_cast<unsigned long long>(valid_high),
+               static_cast<unsigned long long>(first_valid),
+               static_cast<unsigned long long>(changed),
+               static_cast<unsigned long long>(nonzero),
+               static_cast<unsigned long long>(last));
   delete top;
   return 0;
 }

@@ -828,9 +828,12 @@ class _Model:
         self.mem_write_index = {sid: i for i, sid in enumerate(self.mem_writes)}
         self.side_index = {sid: i for i, sid in enumerate(self.side_sinks)}
         self.mw_data_cls = {}
+        self.any_mask = False
         for sid in self.mem_writes:
             s = eir.sinks[sid]
             self.mw_data_cls[sid] = self.mem_cls[s["mem"]]
+            if s.get("mask") is not None:
+                self.any_mask = True
 
     def _index_ports(self):
         eir = self.eir
@@ -1740,8 +1743,8 @@ class _Emitter:
             if s.get("mask") is not None:
                 mw = self.eir.tree_width(s["mask"])
                 mask = self._cvt(self._read_tree(s["mask"], ctx), clsv(mw),
-                                 clsv(64))
-                lines.append("  mw_mask_[%d] = gs_to_u64(%s);" % (wi, mask))
+                                 mc)
+                lines.append("  mw_mask%d_[%d] = %s;" % (mc, wi, mask))
             lines.append("}")
         elif kind in ("fwrite", "display"):
             si = m.side_index[sid]
@@ -1832,8 +1835,22 @@ class _Emitter:
         add("")
         add("using gs_u128 = unsigned __int128;")
         add("using gs_s128 = __int128;")
+        if m.any_mask:
+            add("static inline uint64_t gs_masked_store(uint64_t o, "
+                "uint64_t d, uint64_t m) { return (o & ~m) | (d & m); }")
+            add("static inline gs_u128 gs_masked_store(gs_u128 o, "
+                "gs_u128 d, gs_u128 m) { return (o & ~m) | (d & m); }")
         add("static constexpr int GSIM_LANES = %d;" % m.max_lanes)
         add("template <int L> struct GsimWideT { uint64_t l[L]; };")
+        if m.any_mask:
+            add("template <int L> static inline GsimWideT<L> gs_masked_store(")
+            add("    const GsimWideT<L>& o, const GsimWideT<L>& d,")
+            add("    const GsimWideT<L>& m) {")
+            add("  GsimWideT<L> r;")
+            add("  for (int i = 0; i < L; ++i)")
+            add("    r.l[i] = (o.l[i] & ~m.l[i]) | (d.l[i] & m.l[i]);")
+            add("  return r;")
+            add("}")
         add("")
         add("/// GSIM-style 2-state execution model. See docs/EIR.md.")
         add("class GsimModel {")
@@ -1848,6 +1865,8 @@ class _Emitter:
             add("  // Load a raw little-endian binary image into a memory at")
             add("  // index 0.")
             add("  bool load_mem_raw(const char* name, const char* path);")
+            add("  bool set_mem(const char* name, uint64_t idx, uint64_t v);")
+            add("  bool get_mem(const char* name, uint64_t idx, uint64_t* v) const;")
         for v, kind in m.ports:
             cname = self._port_cname(v)
             if kind == "input":
@@ -1926,8 +1945,10 @@ class _Emitter:
                                      m.input_name[v["id"]]))
         add("  std::array<uint64_t, %d> mw_en_;" % len(m.mem_writes))
         add("  std::array<uint64_t, %d> mw_addr_;" % len(m.mem_writes))
-        if m.ext_mem:
-            add("  std::array<uint64_t, %d> mw_mask_;" % len(m.mem_writes))
+        if m.any_mask:
+            for c in sorted(set(m.mw_data_cls.values())):
+                add("  std::array<%s, %d> mw_mask%d_;"
+                    % (_type_of(c), len(m.mem_writes), c))
         for c in sorted(set(m.mw_data_cls.values())) if m.mw_data_cls else []:
             add("  std::array<%s, %d> mw_data%d_;"
                 % (_type_of(c), len(m.mem_writes), c))
@@ -2341,12 +2362,10 @@ class _Emitter:
             mc = m.mem_cls[s["mem"]]
             add("  if (mw_en_[%d]) { uint64_t _a = mw_addr_[%d];" % (wi, wi))
             if s.get("mask") is not None:
-                if mc != 0:
-                    raise ValueError("mem_write mask on wide memory")
-                add("    if (_a < %d) mem_%s[_a] = (mem_%s[_a] & ~mw_mask_[%d])"
-                    " | (mw_data%d_[%d] & mw_mask_[%d]);"
-                    % (depth, m.mem_name[s["mem"]],
-                       m.mem_name[s["mem"]], wi, mc, wi, wi))
+                add("    if (_a < %d) mem_%s[_a] = gs_masked_store("
+                    "mem_%s[_a], mw_data%d_[%d], mw_mask%d_[%d]);"
+                    % (depth, m.mem_name[s["mem"]], m.mem_name[s["mem"]],
+                       mc, wi, mc, wi))
             else:
                 add("    if (_a < %d) mem_%s[_a] = mw_data%d_[%d];"
                     % (depth, m.mem_name[s["mem"]], mc, wi))
@@ -2758,12 +2777,10 @@ class _Emitter:
             mc = m.mem_cls[s["mem"]]
             add("  if (mw_en_[%d]) { uint64_t _a = mw_addr_[%d];" % (wi, wi))
             if s.get("mask") is not None:
-                if mc != 0:
-                    raise ValueError("mem_write mask on wide memory")
-                add("    if (_a < %d) mem_%s[_a] = (mem_%s[_a] & ~mw_mask_[%d])"
-                    " | (mw_data%d_[%d] & mw_mask_[%d]);"
-                    % (depth, m.mem_name[s["mem"]],
-                       m.mem_name[s["mem"]], wi, mc, wi, wi))
+                add("    if (_a < %d) mem_%s[_a] = gs_masked_store("
+                    "mem_%s[_a], mw_data%d_[%d], mw_mask%d_[%d]);"
+                    % (depth, m.mem_name[s["mem"]], m.mem_name[s["mem"]],
+                       mc, wi, mc, wi))
             else:
                 add("    if (_a < %d) mem_%s[_a] = mw_data%d_[%d];"
                     % (depth, m.mem_name[s["mem"]], mc, wi))
@@ -2853,8 +2870,9 @@ class _Emitter:
                         add("  dp%d_.fill(0);" % c)
         add("  mw_en_.fill(0);")
         add("  mw_addr_.fill(0);")
-        if m.ext_mem:
-            add("  mw_mask_.fill(~0ULL);")
+        if m.any_mask:
+            for c in sorted(set(m.mw_data_cls.values())):
+                add("  mw_mask%d_.fill(%s);" % (c, _zero_of(c)))
         for c in sorted(set(m.mw_data_cls.values())) if m.mw_data_cls else []:
             add("  mw_data%d_.fill(%s);" % (c, _zero_of(c)))
         add("  side_en_.fill(0);")
@@ -2920,6 +2938,32 @@ class _Emitter:
                 add("  }")
             add("  std::fclose(f);")
             add("  return ok;")
+            add("}")
+            add("")
+            add("bool GsimModel::set_mem(const char* name, uint64_t idx, "
+                "uint64_t v) {")
+            for v in m.mem_vars:
+                if m.mem_cls[v["id"]] != 0:
+                    continue
+                add("  if (std::strcmp(name, \"%s\") == 0) {" % m.mem_name[v["id"]])
+                add("    if (idx >= mem_%s.size()) return false;" % m.mem_name[v["id"]])
+                add("    mem_%s[idx] = v;" % m.mem_name[v["id"]])
+                add("    return true;")
+                add("  }")
+            add("  return false;")
+            add("}")
+            add("")
+            add("bool GsimModel::get_mem(const char* name, uint64_t idx, "
+                "uint64_t* v) const {")
+            for v in m.mem_vars:
+                if m.mem_cls[v["id"]] != 0:
+                    continue
+                add("  if (std::strcmp(name, \"%s\") == 0) {" % m.mem_name[v["id"]])
+                add("    if (idx >= mem_%s.size()) return false;" % m.mem_name[v["id"]])
+                add("    *v = mem_%s[idx];" % m.mem_name[v["id"]])
+                add("    return true;")
+                add("  }")
+            add("  return false;")
             add("}")
             add("")
 

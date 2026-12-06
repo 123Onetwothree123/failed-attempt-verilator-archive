@@ -3,7 +3,7 @@
 #
 # Every heavy step is wrapped in memguard (available >= 10 GiB before a build).
 # Usage: bench/xs_pipeline.sh <stage...>
-#   json extract eir group codegen build ref run-prefix run-full
+#   json extract eir group codegen build ref run-prefix run-full ref-run
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -17,6 +17,10 @@ GEN_FILES=(
   "$RTL/common/SDCardHelper.v" "$RTL/common/STD_CLKGT_func.v"
   "$RTL/mini-chisel6/arrays.v" "$RTL/mini-chisel6/constantin.v"
   "$RTL/mini-chisel6/Difftest.v" "$RTL/mini-chisel6/SimTop.v"
+)
+CPP_FILES=(
+  "$RTL/mini-chisel6/constantin.cpp" "$RTL/common/assert.cpp"
+  "$RTL/common/flash.cpp" "$RTL/common/sdcard.cpp"
 )
 INCS=(-I"$RTL/common" -I"$RTL/mini-chisel6")
 
@@ -34,11 +38,11 @@ stage_extract() {
     "$OUT/ir/xs-obj/VSimTop.tree.json" --top SimTop --clock clock \
     --reset reset --dpi-const "$OUT/ir/xs.dpi-const.json" \
     --ext-ram-depth 134217728 --tolerate-unsupported \
-    --out "$OUT/ir/xs2.ir.json" --stats-out "$OUT/ir/xs2.stats.json"
+    --out "$OUT/ir/xs.ir.json" --stats-out "$OUT/ir/xs.stats.json"
 }
 
 stage_eir() {
-  "$GUARD" 10 -- python3 -m gen.eir.build --ir "$OUT/ir/xs2.ir.json" \
+  "$GUARD" 10 -- python3 -m gen.eir.build --ir "$OUT/ir/xs.ir.json" \
     --out "$OUT/eir/xs.eir.json" --policy cost
 }
 
@@ -55,7 +59,7 @@ stage_codegen() {
 }
 
 stage_build() {
-  "$GUARD" 10 -- clang++ -O1 -std=c++17 -fbracket-depth=100000 \
+  "$GUARD" 10 -- clang++ -O1 -std=c++17 -fbracket-depth=20000 \
     -I "$OUT/model-xs" "$OUT/model-xs/model.cpp" "$ROOT/bench/xs_main.cpp" \
     -o "$OUT/model-xs/xs"
 }
@@ -65,18 +69,27 @@ stage_ref() {
   "$GUARD" 10 -- env VERILATOR_ROOT=/home/abc/verilator \
     /home/abc/verilator/bin/verilator --cc --exe --build --timing -j 2 \
     -Wno-fatal --quiet-stats --top-module SimTop --Mdir "$OUT/vxs" \
-    -CFLAGS "-O2" "${INCS[@]}" +define+PRINTF_COND=0 +define+VERILATOR_5=1 \
-    "${GEN_FILES[@]}" "$ROOT/bench/xs_verilator_main.cpp" -o xsv
+    -CFLAGS "-O2 -I$RTL/common -DPRINTF_COND=0" "${INCS[@]}" \
+    +define+PRINTF_COND=0 +define+VERILATOR_5=1 \
+    "${GEN_FILES[@]}" "${CPP_FILES[@]}" \
+    "$ROOT/bench/xs_verilator_main.cpp" -o xsv
 }
 
-stage_run_prefix() {
-  "$GUARD" 6 -- "$OUT/model-xs/xs" "$IMAGE" 200000 \
-    --uart-out "$OUT/xs-prefix.uart"
+run_eir() {
+  "$GUARD" 6 -- bash -c "ulimit -s 524288; exec taskset -c 15 \
+    '$OUT/model-xs/xs' '$IMAGE' $1 --uart-out '$OUT/xs-$2.uart'"
 }
 
-stage_run_full() {
-  "$GUARD" 6 -- "$OUT/model-xs/xs" "$IMAGE" 293571 \
-    --uart-out "$OUT/xs-full.uart"
+run_ref() {
+  "$GUARD" 6 -- bash -c "ulimit -s 524288; exec taskset -c 16 \
+    '$OUT/vxs/xsv' '$IMAGE' $1 --uart-out '$OUT/xs-ref-$2.uart'"
 }
 
-for s in "$@"; do "stage_$s"; done
+for s in "$@"; do
+  case "$s" in
+    run-prefix) run_eir 200000 prefix ;;
+    run-full) run_eir 293571 full ;;
+    ref-run) run_ref 293571 full ;;
+    *) "stage_$s" ;;
+  esac
+done

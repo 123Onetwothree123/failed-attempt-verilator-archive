@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 #include "model.h"
 
@@ -20,9 +21,12 @@ int main(int argc, char** argv) {
   const char* image = argv[1];
   uint64_t max_cycles = ~uint64_t(0);
   const char* uart_path = nullptr;
+  uint64_t iterations = 1;
   for (int i = 2; i < argc; ++i) {
     if (std::strcmp(argv[i], "--uart-out") == 0 && i + 1 < argc) {
       uart_path = argv[++i];
+    } else if (std::strcmp(argv[i], "--iterations") == 0 && i + 1 < argc) {
+      iterations = std::strtoull(argv[++i], nullptr, 0);
     } else {
       max_cycles = std::strtoull(argv[i], nullptr, 0);
     }
@@ -41,6 +45,8 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "load_mem_raw %s failed\n", image);
     return 2;
   }
+  // The RTLMeter tb patches the iteration count into word 0x200/8.
+  model.set_mem("__ext_ram", 0x200 / 8, iterations);
   model.set_clock(1);
   model.set_difftest_perfCtrl_clean(0);
   model.set_difftest_perfCtrl_dump(0);
@@ -56,9 +62,13 @@ int main(int argc, char** argv) {
   uint64_t cycles = 50;
   uint64_t chars = 0;
   uint64_t hash = 1469598103934665603ull;
+  uint64_t valid_high = 0;
+  uint64_t first_valid = 0;
   while (cycles < max_cycles) {
-    model.step();
-    if (model.get_difftest_uart_out_valid() != 0) {
+    const bool valid = model.get_difftest_uart_out_valid() != 0;
+    if (valid) {
+      ++valid_high;
+      if (first_valid == 0) first_valid = cycles;
       const int ch = static_cast<int>(model.get_difftest_uart_out_ch() & 0xffu);
       if (ch != 0x0d) {
         std::fputc(ch, uart);
@@ -66,12 +76,43 @@ int main(int argc, char** argv) {
         ++chars;
       }
     }
+    model.step();
     ++cycles;
   }
   if (uart != stdout) std::fclose(uart);
-  std::fprintf(stderr, "XSIM cycles=%llu uart_bytes=%llu uart_fnv=%016llx\n",
+
+  // Progress probe: how much of DRAM has been written past the image?
+  std::FILE* f = std::fopen(image, "rb");
+  std::vector<uint8_t> img;
+  if (f != nullptr) {
+    uint8_t buf[4096];
+    size_t n;
+    while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0)
+      img.insert(img.end(), buf, buf + n);
+    std::fclose(f);
+  }
+  uint64_t changed = 0, nonzero = 0, last = 0;
+  const uint64_t words = 1u << 21;
+  for (uint64_t i = 0; i < words; ++i) {
+    uint64_t v = 0;
+    if (!model.get_mem("__ext_ram", i, &v)) break;
+    uint64_t iv = 0;
+    for (int b = 0; b < 8 && i * 8 + b < img.size(); ++b)
+      iv |= static_cast<uint64_t>(img[i * 8 + b]) << (8 * b);
+    if (v != iv) ++changed;
+    if (v != 0) { ++nonzero; last = i; }
+  }
+  std::fprintf(stderr,
+               "XSIM cycles=%llu uart_bytes=%llu uart_fnv=%016llx "
+               "valid=%llu first=%llu dram_changed=%llu dram_nonzero=%llu "
+               "dram_last=0x%llx\n",
                static_cast<unsigned long long>(cycles),
                static_cast<unsigned long long>(chars),
-               static_cast<unsigned long long>(hash));
+               static_cast<unsigned long long>(hash),
+               static_cast<unsigned long long>(valid_high),
+               static_cast<unsigned long long>(first_valid),
+               static_cast<unsigned long long>(changed),
+               static_cast<unsigned long long>(nonzero),
+               static_cast<unsigned long long>(last));
   return 0;
 }

@@ -3,7 +3,17 @@
 Branch `p17`, worktree `/home/abc/gsim-sv-proto-p17`, base `origin/master`
 `3a1f501` (EIR backend + g192 release). Owner: P17.
 
-## State
+## State: M1 complete, M2 blocked (first mismatch cycle 4023)
+
+Final: the design extracts and builds but never retires an instruction. The
+Verilator baseline raises `difftest_uart_out_valid` first at cycle 4023; the
+EIR model never does over 293,571 cycles (0 vs 404 UART bytes). The model is
+not frozen (400-560 changed regs/cycle) and the DRAM image is loaded
+identically, so the remaining difference is execution semantics. Full data,
+including the masked-SRAM fix and the minimal reproducer, is in
+`P17-REPORT.md`.
+
+## M1
 
 M1 done for XiangShan mini-chisel6 (cmark). Extraction passes the op gate
 (1.05 M ops, 0 unsupported ops after the porting extensions) but the design
@@ -15,8 +25,8 @@ needs two backend extensions that NPC did not exercise:
    constants (`initial value = x_constantin_read()`), which the extractor
    dropped, leaving undriven vars.
 
-Both are now handled in this branch (see "Porting changes") and the EIR model
-builds. Correctness against the Verilator baseline is in progress.
+Both are handled in this branch and the model builds; see the final state
+above for M2.
 
 ## M1 measurements
 
@@ -75,3 +85,31 @@ tb does). The DUT's DRAM is an 8 GiB mmap loaded with `program.bin` at index
 | groups g192 (cap 35 / cap-ops 192) | 8,216, cut edges 306,745 |
 | codegen wall | 9.6 s, RSS 1.38 GB |
 | model.cpp | 85,244,158 B |
+
+## Update: masked/part-select SRAM writes
+
+The first EIR run booted to 0 UART bytes vs the reference's 34 at 200k cycles.
+Root cause: Chisel writes SRAMs as
+
+```verilog
+for (i=0;i<2;i=i+1)
+  if (wmask[i]) ram[addr][i*256 +: 256] <= wdata[i*256 +: 256];
+```
+
+Verilator keeps this as `LOOP` + `SEL(ARRAYSEL, dynamic lsb)`. The G1
+extractor dropped the whole statement, so **144 of 402 memories, including
+every I-cache/D-cache/L2/L3 data and tag array, had reads and no writes**.
+The core could not fetch or commit.
+
+Porting fix in this branch:
+
+- `ir/extract.py`: constant-trip-count `LOOP` unrolling, `SEL(ARRAYSEL)`
+  lvalues (whole-element and masked part-select), and `MULS`.
+- `gen/eir/*`: `mem_write` masks of any element width (per class), applied
+  with `gs_masked_store`; full/part writes compose in sink order.
+- `tests/p17/loop_mem.sv` + `check_extract.py`: minimal regression; the same
+  construct produced zero mem_writes before the change and two masked writes
+  now.
+
+After the fix all 402 memories have writes (760 masked mem_writes), EIR
+F=1,090,571 / M=165,706, 8,276 groups.
