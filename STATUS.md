@@ -488,3 +488,24 @@ The MT codegen implementation, owner maps, diagnostics and exact rebuild
 commands are in `m2-mt:STATUS.md` and `bench/mt/build_mt.py`. T=1 source
 identity: `model.cpp` `da14bec0...` with
 `--dirty-regs --activation=maskor --lazy-pre --commit-changed --threads 1`.
+
+## P9 status: per-group functions vs g192 fused inline
+
+Branch `p9`, worktree `/home/abc/gsim-sv-proto-p9`, base master `e06d445`
+(P7 defaults + maskor + g192).
+
+- P9-A done: `--group-func {off,inline,noinline,plain}` in
+  `gen/eir/codegen.py`; default off is byte-identical to the P7 g192 model.
+  g192 noinline prefix/full UART bit-identical (`1d40202d...` /
+  `0a299bbf...`). g192 noinline: prefix 0.9972x, full 0.993-0.996x,
+  `.text` +5.4%, compile CPU -16%.
+- P9-B done: g48/g64/g96/g128/g192 under per-group functions.
+  200k prefix vs g192 inline: 0.688 / 0.864 / 0.925 / 0.970 / 0.990.
+  Same-grouping inline codegen: g48 0.791, g64 0.904, g96 0.929.
+  No point >= 1%; no full-NPC winner.
+- Full NPC checks: g64 inline 0.900x, g96 inline 0.932x, g192 noinline
+  0.996x; all UART bit-identical.
+- Verdict: H2 (inline/code bloat) rejected; H1 (small-group fixed overhead)
+  confirmed. Current fused+inline g192 is optimal on this IR. Stop
+  "smaller groups + per-group function" direction.
+- Details: `P9-PROGRAM.md`, `P9-REPORT.md`; no upstream/PR.

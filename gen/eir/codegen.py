@@ -356,7 +356,7 @@ class _Model:
                  pass_profile=False, lazy_pre=True, dispatch="chain",
                  commit_changed=True, threads=1, partition="auto",
                  absorb="defer", field_cache="off", field_cache_max=32,
-                 field_cache_subset="all"):
+                 field_cache_subset="all", group_func="off"):
         self.eir = eir
         self.profile = profile
         self.profile_mt = "none"
@@ -367,6 +367,7 @@ class _Model:
         self.field_cache = field_cache
         self.field_cache_max = field_cache_max
         self.field_cache_subset = field_cache_subset
+        self.group_func = group_func
         self.inline_enabled = inline
         self.dirty_regs = dirty_regs
         self.policy = policy
@@ -383,6 +384,13 @@ class _Model:
         self.mt = self.threads > 1
         if self.mt and profile:
             raise ValueError("--profile requires --threads 1")
+        if self.group_func != "off":
+            if self.mt or profile or self.pass_profile:
+                raise ValueError("--group-func requires threads=1 and no "
+                                 "profile")
+            if self.dispatch != "chain" or self.field_cache != "off":
+                raise ValueError("--group-func requires --dispatch chain and "
+                                 "--field-cache off")
         self.unsupported = []
 
         self._index_vars()
@@ -1776,6 +1784,30 @@ class _Emitter:
             self._emit_sink(sid, body, ctx)
         return body, ctx
 
+    def _group_func_defs(self, add):
+        m = self.m
+        if m.group_func == "inline":
+            attr = "inline "
+        elif m.group_func == "noinline":
+            attr = "__attribute__((noinline)) "
+        else:
+            attr = ""
+        ids = set()
+        for gid in range(m.n_groups):
+            body, ctx = self._group_body(gid)
+            if not body:
+                continue
+            self.cse_saved += ctx.saved if ctx is not None else 0
+            add("%suint8_t GsimModel::g%d() {" % (attr, gid))
+            add("  uint8_t f = 0;")
+            for ln in body:
+                add("  " + ln)
+            add("  return f;")
+            add("}")
+            add("")
+            ids.add(gid)
+        return ids
+
     def _activation(self, targets):
         return self._set_active_lines(targets)
 
@@ -1847,6 +1879,9 @@ class _Emitter:
             add("  void commit();")
             for k in range(self._n_chunks()):
                 add("  void settle_c%d();" % k)
+            if m.group_func != "off":
+                for gid in range(m.n_groups):
+                    add("  uint8_t g%d();" % gid)
             if m.pass_profile:
                 add("  void settle_p(int _phase);")
                 for k in range(self._n_chunks()):
@@ -2447,6 +2482,8 @@ class _Emitter:
             self._emit_mt_runtime(add)
             self._emit_mt_slices(add)
         else:
+            if m.group_func != "off":
+                self._group_func_ids = self._group_func_defs(add)
             for k in range(self._n_chunks()):
                 start = k * m.settle_words
                 end = min(m.n_words, start + m.settle_words)
@@ -2500,6 +2537,10 @@ class _Emitter:
                     bins = []
                     for b in range(n_valid):
                         gid = w * _ACTIVE_WIDTH + b
+                        if m.group_func != "off":
+                            if gid in self._group_func_ids:
+                                bins.append((b, gid, None, 0))
+                            continue
                         body = []
                         for nid in m.group_nodes[gid]:
                             if m.inlined.get(nid):
@@ -2527,7 +2568,11 @@ class _Emitter:
                             ops = 0
                         self.cse_saved += ctx.saved if ctx is not None else 0
                         bins.append((b, gid, body, ops))
-                    if m.dispatch == "switch":
+                    if m.group_func != "off":
+                        for b, gid, _body, _ops in bins:
+                            add("    if (f & 0x%02X) { f |= g%d(); }"
+                                % (1 << b, gid))
+                    elif m.dispatch == "switch":
                         add("    while (f) {")
                         add("      int _b = __builtin_ctz((unsigned)f);")
                         add("      f = (uint8_t)(f & (f - 1));")
@@ -3095,7 +3140,8 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              pass_profile=False, lazy_pre=True, dispatch="chain",
              group_heat=None, commit_changed=True, threads=1,
              partition="auto", absorb="defer", field_cache="off",
-             field_cache_max=32, field_cache_subset="all"):
+             field_cache_max=32, field_cache_subset="all",
+             group_func="off"):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
@@ -3112,7 +3158,8 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
                    commit_changed=commit_changed, threads=threads,
                    partition=partition, absorb=absorb,
                    field_cache=field_cache, field_cache_max=field_cache_max,
-                   field_cache_subset=field_cache_subset)
+                   field_cache_subset=field_cache_subset,
+                   group_func=group_func)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -3148,6 +3195,9 @@ def main(argv=None):
     p.add_argument("--field-cache-max", type=int, default=32)
     p.add_argument("--field-cache-subset", choices=("all", "live"),
                    default="all")
+    p.add_argument("--group-func",
+                   choices=("off", "inline", "noinline", "plain"),
+                   default="off")
     p.add_argument("--threads", type=int, default=1)
     p.add_argument("--partition", default="auto")
     p.add_argument("--mt-absorb", choices=("defer", "poll", "bitmap"),
@@ -3167,7 +3217,8 @@ def main(argv=None):
                      absorb=args.mt_absorb,
                      field_cache=args.field_cache,
                      field_cache_max=args.field_cache_max,
-                     field_cache_subset=args.field_cache_subset)
+                     field_cache_subset=args.field_cache_subset,
+                     group_func=args.group_func)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
