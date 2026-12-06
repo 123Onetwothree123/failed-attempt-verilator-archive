@@ -46,16 +46,18 @@ UART and 200k prefix goldens.
 Each image ran 8 candidates; the default-fusion chunk2/chunk8 seeds are
 always measured because the model has no layout term.  On the primary image
 the 200k prefix ranked `64/4/8-g192-c8` first (0.5455 s); a 5-round full A/B
-gave 0.9929x for it and 1.0093x for `64/6/8-g192-c8`.  The 15-round
-`confirm` reduced both to 0.9984x, so nothing cleared 1%.  On the variant
-image the 5-round A/B for `64/6/8-g192-c2` gave 1.0220x; 15 rounds gave
-1.0015x.  **No candidate clears +1% on either image after confirmation, so
-the tuner keeps g192** (default, bit-identical).
+gave 0.9929x for it and 1.0093x for `64/6/8-g192-c8`; the 15-round
+`confirm` reduced both to 0.9984x.  The seeded `64/6/8-g192-c2` (chunk2) was
+not a top-2 finalist in that run, so it was confirmed separately: 1.0088x
+over 15 rounds.  On the variant image the 5-round A/B for chunk2 gave
+1.0220x; 15 rounds gave 1.0015x.  **No candidate reaches +1% on either
+image, so the tuner keeps g192** (default, bit-identical).
 
 The longer paired runs show why the screen is not enough.  `settle-chunk 2`
-on plain LTO is +1.0% on the primary over 13 rounds (1.0101x, bootstrap 95%
-0.998-1.021) but only +0.4% on the variant over 25 rounds (1.0043x,
-1.000-1.014); a 3-round gate selected it, a 5-round gate did not.  Paired
+on plain LTO is +0.9-1.0% on the primary (1.0088x over 15 rounds; 1.0101x
+pooled over 13 earlier rounds, bootstrap 95% 0.998-1.021) but only +0.4% on
+the variant over 25 rounds (1.0043x, 1.000-1.014); a 3-round gate selected
+it, a 5-round gate did not.  Paired
 single rounds span 0.91-1.06x from code layout and host load, so the ~1%
 differences are at the noise floor.  Use `--rounds 3` for the screen and
 `confirm --rounds 15` before shipping a near-threshold choice.

@@ -5,12 +5,14 @@ merged with P8 release configuration `3a1f501` (plain `clang++ -O3 -flto`,
 release PGO `clang PGO + x86-64-v3`). Worktree
 `/home/abc/gsim-sv-proto-p10`, branch `p10`.
 
-Status: **negative on wall time; default g192 stays.**  The cost model is
-within the pre-registered error bound, but its top-2 ranking fails on the
-LTO candidate sets, and no tested parameter set beats the hand-tuned default
-by 1% on either image.  The autotune tool, cache, budget guard and
-`release/build.sh --autotune` integration are delivered as opt-in; without
-the flag the release path is unchanged.
+Status: **negative on the strict wall-time gate; default g192 stays.**  The
+best candidate is `settle-chunk 2`, which is +0.9% on the primary and +0.4%
+on the variant after pooling 25 paired rounds; both are below the
+pre-registered +1% threshold, and the confidence intervals include 1.000.
+The cost model is within the pre-registered error bound, but its top-2
+ranking fails on the LTO candidate sets.  The autotune tool, cache, budget
+guard and `release/build.sh --autotune` integration are delivered as opt-in;
+without the flag the release path is unchanged.
 
 ## 1. Model
 
@@ -54,14 +56,17 @@ timed run under `bench.lock`, `wall/user < 1.15`.
 
 Default prefix 0.5509 s.  Eight candidate points plus the seeded
 chunk2/chunk8 points.  Measured best prefix: `64/4/8-g192-c8` at
-0.5455 s (1.0041x).  Top-2 full A/B:
+0.5455 s (1.0041x).  Top-2 full A/B, plus the forced `settle-chunk 2` seed:
 
-| candidate | 5-round full speedup | 15-round confirmation |
+| candidate | 5-round full speedup | longer confirmation |
 |---|---:|---:|
-| `64/4/8-g192-c8` (budget4/fanout8, g192, chunk8) | 0.9929 | 0.9984 |
-| `64/6/8-g192-c8` (default fusion, g192, chunk8) | 1.0093 | 0.9984 |
+| `64/4/8-g192-c8` (budget4/fanout8, g192, chunk8) | 0.9929 | 0.9984 (15) |
+| `64/6/8-g192-c8` (default fusion, g192, chunk8) | 1.0093 | 0.9984 (15) |
+| `64/6/8-g192-c2` (default fusion, g192, chunk2) | 0.9994 | **1.0088 (15)** |
 
-The 5-round `+0.93%` did not survive 15 rounds.  Selected: **default
+Pooling the earlier 10-round `settle-chunk 2` A/B with the fresh 15-round
+confirmation gives **1.0088x** on 25 paired rounds (95% interval
+0.93-1.05, one 0.91 outlier), below the +1% gate.  Selected: **default
 g192** (0.5509 s prefix; full ~3.89-4.00 s depending on host load).
 
 ### Variant 4x (`bench/data/microbench_variant_test4x.bin`)
@@ -70,13 +75,15 @@ Default prefix 0.5839 s (prefix UART sha `1fca1af5...`, 50 B; this differs
 from the primary prefix golden).  Measured best: `64/6/8-g192-c2` at
 0.5723 s (1.0002x).  Top-2 full A/B:
 
-| candidate | 5-round full speedup | 15-round confirmation |
+| candidate | 5-round full speedup | longer confirmation |
 |---|---:|---:|
-| `64/6/8-g192-c2` (default fusion, g192, chunk2) | 1.0220 | **1.0015** |
+| `64/6/8-g192-c2` (default fusion, g192, chunk2) | 1.0220 | **1.0037 (15)** |
 | `64/4/4-g160-c8` | 1.0023 | - |
 
-The 5-round `+2.2%` was host noise; 15 rounds give +0.15%.  Selected:
-**default g192** (full ~4.37 s).
+The 5-round `+2.2%` was host noise.  Pooling the earlier 10-round
+`settle-chunk 2` A/B with the 15-round confirmation gives **1.0043x** on 25
+paired rounds (95% interval 0.95-1.04).  Selected: **default g192**
+(full ~4.37 s).
 
 ### Model top-k on the final candidate sets
 
@@ -110,15 +117,18 @@ model's decision gate.
 | gate | result |
 |---|---|
 | two images no regression | **PASS** (all confirmed candidates within 0.4% of default) |
-| at least one image >=1% | **FAIL** (best confirmed 1.0015x variant) |
+| at least one image >=1% | **FAIL** (pooled best 1.0088x primary, 1.0043x variant) |
 | model top-1 >=50% or top-2 hit | **FAIL** (0/2 top-1, 0/2 top-2) |
 | model out-of-sample error <=20% | **PASS** (2.3% mean, 3.8% max) |
 | autotune <=10 min excluding PGO | **PASS** (work 120.6 s primary, 132.8 s variant; confirm adds ~90 s) |
 | correctness bit-identical | **PASS** (prefix/full UART and cycle golden on every timed run) |
 
-**Negative result.**  Keep g192/maskor/lazy-pre/commit-changed with release
-plain `clang -O3 -flto`.  This is consistent with P8-B: `-flto` absorbs the
-codegen gains that exist on the non-LTO build, and P8-C/D show the remaining
+**Negative result by the pre-registered +1% gate.**  Keep
+g192/maskor/lazy-pre/commit-changed with release plain `clang -O3 -flto`.
+The `settle-chunk 2` effect is small (+0.4-0.9% pooled, one 0.91 outlier,
+95% intervals crossing 1.00) and layout-sensitive; it is not strong enough
+to adopt.  This is consistent with P8-B: `-flto` absorbs most of the codegen
+gains that exist on the non-LTO build, and P8-C/D show the remaining
 structural levers are also redundant or negative under LTO.
 
 
