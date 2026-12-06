@@ -132,7 +132,8 @@ P14-A removes 12,141 zext (F 114,450, -9.55%) but is wall-neutral, and with B
 it is 4.2% slower than B alone because the removed casts were materialization
 boundaries (executed ops/cycle 16,484 vs 16,299). P14-C census after B:
 dead/duplicate/constant candidates 0; 2 non-identity full case chains remain;
-`patterns`/`bits` change <0.03%.
+`patterns`/`bits` change <0.03%. Counting from the raw extract, N1 DCE plus
+casefold is 163,621 -> 74,809 = -54.3%, above GSIM's -52.6%.
 
 ## Reproduce
 

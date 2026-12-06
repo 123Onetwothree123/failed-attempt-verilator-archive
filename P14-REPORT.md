@@ -153,6 +153,11 @@ frozen N1's 98,475. There is no bounded P14-C pass to add. The remaining
 difference to GSIM's 43,715 final ops is live Boolean minimization
 (`mux`/`and`/`or`/`not`), not dead/duplicate/constant code.
 
+The P14-C *target* is nevertheless met by P14-B when counted from the raw
+extract: 163,621 -> 74,809 is **-54.3%**, slightly better than GSIM's -52.6%
+(92,268 -> 43,715). The 41.3% figure was DCE alone; casefold supplies the
+missing pattern reduction.
+
 ## Keep / revert
 
 | item | result | action |
