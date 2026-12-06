@@ -1,51 +1,48 @@
-# P8 status
+# P19 status
 
-Date: 2026-12-06. Branch `p8`, worktree `/home/abc/gsim-sv-proto-p8`,
-base `e06d445` (= P7 frozen `2fa3411` + MT docs).
+Date: 2026-12-06. Branch `p19`, worktree `/home/abc/gsim-sv-proto-p19`,
+base P18 `3a1f501`.
 
-## State: complete; gate passed by P8-A
+## State: complete; suite gate passed
 
-Frozen model source `da14bec0...` is unchanged. The two shipped builds are
-compiler configurations:
-
-| build | wall s | vs frozen | gate |
-|---|---:|---:|---|
-| plain `clang++ -O3 -std=c++17 -flto` | **3.7841** | 1.0256x vs 3.8809 | <= 3.80 PASS |
-| `clang++ -O3 -std=c++17 -march=x86-64-v3 -fprofile-instr-use=<200k>` | **2.8703** | 1.0344x vs 2.9688 | <= 2.91 PASS |
-
-PGO is workload-specific (profile = first 200k cycles of the primary NPC
-image), same training regime as the frozen GCC PGO reference. `-march=v3`
-is host-specific (x86-64-v3); `-march=v4` SIGILLs on this AVX-512-less
-Arrow Lake CPU. `-march=native` is worse than v3. BOLT skipped: no `perf`,
-`llvm-bolt` or `perf2bolt` anywhere on the host.
-
-Correctness on finalists: full UART `0a299bbf...` (1,510,403 cycles, good
-trap), 200k prefix `1d40202d...`, second image `9a43e64a...`; RSS
-135.9-136.3 MB; `.text` 1,004,785 B plain-LTO / 1,433,321 B PGO+v3.
+Seven points were built and measured at T=1/2/4/8 (A, B, Brc, C, D, Drc, F),
+100k cycles, 3 interleaved rounds.  All are bit-identical across T.  T=4
+speedups: A 2.78x, B 2.20x, Brc 2.18x, C 0.69x, D 2.23x, Drc 2.30x, F 1.21x.
+The two negatives are the live-cut pipeline C and the bursty/state-heavy
+wavefront F; RepCut on B is neutral (2.18x vs 2.20x) and on D gains 3%
+(2.30x vs 2.23x).
 
 ## Item ledger
 
 | item | result | action |
 |---|---|---|
-| P8-A compiler | plain `-flto` +1.77%; clang PGO +31% (not the P6 +0.24%); PGO+v3 +1.65% over PGO; GCC march -2%; PGO+LTO -5% | **KEEP** build flags |
-| P8-B act-batch | k=4 +1.11% isolated (5 rounds), but +0.21% under LTO, -1.67% under PGO+v3 | not shipped; patch kept |
-| P8-C always-active | 8 groups at 99.75% full-image rate, bodies 7.4-13.1 KB; unconditional execution -0.63% | reverted |
-| P8-D field compression | all-narrow -20.4%, cold -0.15%, narrow+fanout1 -11.5%; class-0 storage only 41 KB / 136 MB | reverted |
+| suite generation | `gen_design.py` emits A/B/Brc/C/D/Drc/F EIR + g192 groups + owner maps | shipped |
+| single-thread models | all seven build and verify | shipped |
+| MT T=2/4/8 | A/B/D clear 1.5x at T=4; C/F do not | measured |
+| RepCut B | +0.34% static, 8 fields -> 0, no gain (2.18x vs 2.20x) | negative |
+| RepCut D | +0.02% static, 1 field -> 0, +3% at T=4 (2.30x vs 2.23x) | small positive |
+| C RepCut | 8-stage chain needs 3.5x replication at P=8, above the 3x gate | no prototype |
+| cycle masks | measurement-only `--cycle-masks`; busiest slice 0.25-0.30, F p90 0.334 | shipped |
 
 ## Artifacts
 
-- `P8-PROGRAM.md`, `P8-REPORT.md` (full tables and reasoning).
-- `bench/p8_build_a.sh` (reproducible compiler matrix; flock + cores 13,14).
-- `bench/p8_ab.py` (interleaved full-image A/B, core 13, `wall/user < 1.15`).
-- `bench/p8_c_analyze.py`, `bench/p8_b_census.py`, `bench/p8_d_census.py`,
-  `bench/p8_act_census.py` (read-only statistics).
-- `bench/p8-codegen-experiments.patch` (B/C/D prototypes, default-off; not
-  applied to the branch).
-- `bench/results/p8/` raw A/B JSON + UARTs; generated models and binaries
-  under `out/p8/` (not committed).
+- `P19-PROGRAM.md`, `P19-REPORT.md`, `P19-MATRIX.md`.
+- `bench/p19/gen_design.py`, `run_suite.py`, `p19_main.cpp`, `report.py`.
+- `bench/results/p19/*.json` (raw runs, verification, masks, cross stats).
+- `gen/eir/codegen.py`: `--cycle-masks` measurement option (default off).
+- Generated IR/binaries under `out/p19/` (gitignored).
+
+## Memory
+
+Peak RSS 168.3 MB; minimum available 7.7 GB.  Builds under
+`memguard.sh 8` + `build.lock`, runs under `memguard.sh 6` + `bench.lock`,
+one at a time, `-j2` where make is used.
 
 ## Next
 
-Nothing to pursue on the single-thread line: the model is frozen and the
-remaining 2.6% / 3.4% is compiler selection. If a future workload changes the
-PGO training set, retrain; otherwise ship `-flto` plain and the v3 PGO build.
+The RepCut question is answered for this suite: it only pays for live cross
+fields that the spatial runtime cannot absorb (D, 3%).  A useful follow-up is a
+design with high cross activity and a *cheap* boundary (many independent
+producers feeding a shared consumer) where replication is below 1.5x and the
+spatial cut is hot; C is the opposite (expensive cascade).  F can be pushed
+toward NPC's 2,707-register shape to measure the fixed-cost curve directly.

@@ -356,11 +356,14 @@ class _Model:
                  pass_profile=False, lazy_pre=True, dispatch="chain",
                  commit_changed=True, threads=1, partition="auto",
                  absorb="defer", field_cache="off", field_cache_max=32,
-                 field_cache_subset="all"):
+                 field_cache_subset="all", cycle_masks=None):
         self.eir = eir
         self.profile = profile
         self.profile_mt = "none"
         self.pass_profile = pass_profile
+        self.cycle_masks = cycle_masks
+        if cycle_masks and not pass_profile:
+            raise ValueError("cycle_masks requires pass_profile")
         self.lazy_pre = lazy_pre
         self.dispatch = dispatch
         self.commit_changed = commit_changed
@@ -383,6 +386,8 @@ class _Model:
         self.mt = self.threads > 1
         if self.mt and profile:
             raise ValueError("--profile requires --threads 1")
+        if self.mt and cycle_masks:
+            raise ValueError("--cycle-masks requires --threads 1")
         self.unsupported = []
 
         self._index_vars()
@@ -1963,6 +1968,9 @@ class _Emitter:
             add("  std::array<uint64_t, 256> pp_fhist_;")
             add("  std::array<uint64_t, %d> pp_bitfreq_;"
                 % _ACTIVE_WIDTH)
+        if m.cycle_masks:
+            add("  FILE* cmask_fp_;")
+            add("  std::array<uint8_t, %d> cmask_;" % m.n_words)
         add("};")
         add("")
         add("/// Number of top-level ports (inputs then outputs).")
@@ -2534,6 +2542,9 @@ class _Emitter:
                         add("      switch (_b) {")
                         for b, gid, body, ops in bins:
                             add("      case %d: {" % b)
+                            if m.cycle_masks:
+                                add("        cmask_[%d] |= 0x%02X;"
+                                    % (gid >> 3, 1 << (gid & 7)))
                             if m.pass_profile:
                                 add("        if (pp_stamp_[%d] == "
                                     "(uint32_t)pp_steps_) ++pp_dup_; "
@@ -2560,6 +2571,9 @@ class _Emitter:
                         add("      goto *jt%d_[_b];" % w)
                         for b, gid, body, ops in bins:
                             add("      J%d_%d: {" % (w, b))
+                            if m.cycle_masks:
+                                add("        cmask_[%d] |= 0x%02X;"
+                                    % (gid >> 3, 1 << (gid & 7)))
                             if m.pass_profile:
                                 add("        if (pp_stamp_[%d] == "
                                     "(uint32_t)pp_steps_) ++pp_dup_; "
@@ -2577,6 +2591,9 @@ class _Emitter:
                         add("    }")
                     else:
                         for b, gid, body, ops in bins:
+                            if m.cycle_masks:
+                                add("    if (f & 0x%02X) cmask_[%d] |= 0x%02X;"
+                                    % (1 << b, gid >> 3, 1 << (gid & 7)))
                             if m.pass_profile:
                                 add("    if (f & 0x%02X) { "
                                     "if (pp_stamp_[%d] == (uint32_t)pp_steps_) "
@@ -2742,8 +2759,14 @@ class _Emitter:
                 add("  pp_steps_++;")
                 if not m.lazy_pre:
                     add("  settle_p(0);")
+                if m.cycle_masks:
+                    add("  if (cmask_fp_) { std::fwrite(cmask_.data(), 1, %d,"
+                        " cmask_fp_); cmask_.fill(0); }" % m.n_words)
                 add("  commit();")
                 add("  settle_p(1);")
+                if m.cycle_masks:
+                    add("  if (cmask_fp_) { std::fwrite(cmask_.data(), 1, %d,"
+                        " cmask_fp_); cmask_.fill(0); }" % m.n_words)
                 add("  { uint64_t _lw = 0;")
                 for w in range(m.n_words):
                     add("    _lw += (active_[%d] != 0);" % w)
@@ -2836,6 +2859,16 @@ class _Emitter:
             add("  pp_gcount_.fill(0);")
             add("  pp_fhist_.fill(0);")
             add("  pp_bitfreq_.fill(0);")
+        if m.cycle_masks:
+            add("  cmask_fp_ = std::fopen(%s, \"wb\");"
+                % cxx_string(m.cycle_masks))
+            add("  if (cmask_fp_) {")
+            add("    std::fwrite(\"P19M\", 1, 4, cmask_fp_);")
+            add("    uint32_t _h[3] = {%d, %d, 1};"
+                % (m.n_groups, m.n_words))
+            add("    std::fwrite(_h, sizeof(uint32_t), 3, cmask_fp_);")
+            add("  }")
+            add("  cmask_.fill(0);")
         if m.mt:
             self._emit_mt_ctor_init(add)
         add("}")
@@ -2881,6 +2914,8 @@ class _Emitter:
                 "std::fprintf(stderr, \" %%llu\", "
                 "(unsigned long long)pp_bitfreq_[_i]);" % _ACTIVE_WIDTH)
             add("  std::fprintf(stderr, \"\\n\");")
+            if m.cycle_masks:
+                add("  if (cmask_fp_) std::fclose(cmask_fp_);")
             add("}")
             add("")
 
@@ -3095,7 +3130,8 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
              pass_profile=False, lazy_pre=True, dispatch="chain",
              group_heat=None, commit_changed=True, threads=1,
              partition="auto", absorb="defer", field_cache="off",
-             field_cache_max=32, field_cache_subset="all"):
+             field_cache_max=32, field_cache_subset="all",
+             cycle_masks=None):
     obj = _load_json(eir_path)
     eir = _Eir(obj)
     groups = _load_groups(groups_path, eir, cap)
@@ -3112,7 +3148,8 @@ def generate(eir_path, out_dir, groups_path="auto", cap=35, profile=False,
                    commit_changed=commit_changed, threads=threads,
                    partition=partition, absorb=absorb,
                    field_cache=field_cache, field_cache_max=field_cache_max,
-                   field_cache_subset=field_cache_subset)
+                   field_cache_subset=field_cache_subset,
+                   cycle_masks=cycle_masks)
     emitter = _Emitter(model)
     emitter.generate(out_dir)
     return model
@@ -3152,6 +3189,7 @@ def main(argv=None):
     p.add_argument("--partition", default="auto")
     p.add_argument("--mt-absorb", choices=("defer", "poll", "bitmap"),
                    default="defer")
+    p.add_argument("--cycle-masks", default=None)
     args = p.parse_args(argv)
     model = generate(args.eir, args.out, groups_path=args.groups,
                      cap=args.cap, profile=args.profile,
@@ -3167,7 +3205,8 @@ def main(argv=None):
                      absorb=args.mt_absorb,
                      field_cache=args.field_cache,
                      field_cache_max=args.field_cache_max,
-                     field_cache_subset=args.field_cache_subset)
+                     field_cache_subset=args.field_cache_subset,
+                     cycle_masks=args.cycle_masks)
     print(json.dumps(model.stats, sort_keys=True, indent=2))
     return 0
 
