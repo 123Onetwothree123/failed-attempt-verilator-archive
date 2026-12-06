@@ -7,14 +7,14 @@ compiler cross-validation). Default model sha `da14bec0...`. Release package:
 
 ## 1. Result
 
-The release defaults are clang plain and GCC PGO on the P7 model
-(`maskor`, g192 groups, `--lazy-pre --commit-changed`). Both pass
-correctness on three images. The fair Verilator comparison recompiles the
+The release defaults are clang plain LTO and clang PGO + `-march=x86-64-v3`
+on the P7 model (`maskor`, g192 groups, `--lazy-pre --commit-changed`). Both
+pass correctness on three images. The fair Verilator comparison recompiles the
 Verilator-generated C++ model with `clang++ -O3`: that reference is
-**9.93 s** on the primary image, not 12.57 s. The prototype's fair ratio
-is therefore **2.558x** for clang plain and **3.344x** for GCC PGO, while the
-ratio against the shipped prebuilt Verilator remains **3.239x / 4.234x**.
-GSIM is still faster than clang plain and roughly tied with PGO.
+**10.02 s** on the primary image, not 12.79 s. The prototype's fair ratio
+is therefore **2.577x** for plain LTO and **3.424x** for clang PGO+v3, while
+the ratio against the shipped prebuilt Verilator remains **3.288x / 4.369x**.
+GSIM is still 1.3% faster than plain LTO and 1.4% faster than PGO+v3.
 
 ## 1b. Final gate (frozen master `2fa3411`)
 
@@ -24,25 +24,30 @@ each. All cells passed UART/halt/cycles; no cell regressed >3%.
 
 | image | build | wall s | min/max | vs V-GCC | vs V-clang | vs GSIM |
 |---|---|---:|---|---:|---:|---:|
-| microbench | clang | 3.8809 | 3.8661/3.8905 | 3.239x | 2.558x | 0.728x |
-| microbench | PGO | 2.9688 | 2.9657/2.9763 | 4.234x | 3.344x | 0.952x |
-| variant | clang | 4.3740 | 4.3671/4.3772 | 3.188x | 2.513x | 0.719x |
-| variant | PGO | 3.4051 | 3.3847/3.4069 | 4.095x | 3.229x | 0.923x |
-| CoreMark 5 | clang | 14.6650 | 14.6438/14.6800 | 3.302x | 2.599x | 0.730x |
-| CoreMark 5 | PGO | 11.0642 | 11.0455/11.1608 | 4.376x | 3.444x | 0.967x |
+| microbench | plain LTO | 3.8888 | 3.8601/3.8939 | 3.288x | 2.577x | 0.742x |
+| microbench | PGO+v3 | 2.9266 | 2.9179/2.9347 | 4.369x | 3.424x | 0.986x |
+| variant | plain LTO | 4.4294 | 4.3084/4.4487 | 3.226x | 2.526x | 0.721x |
+| variant | PGO+v3 | 3.3462 | 3.2944/3.3720 | 4.270x | 3.344x | 0.955x |
+| CoreMark 5 | plain LTO | 14.6358 | 14.4842/14.7477 | 3.350x | 2.629x | 0.738x |
+| CoreMark 5 | PGO+v3 | 10.9538 | 10.9089/11.0073 | 4.476x | 3.513x | 0.986x |
 
-References: Verilator GCC 12.5687 / 13.9453 / 48.4187 s; Verilator clang
-9.9288 / 10.9937 / 38.1082 s; GSIM 2.8268 / 3.1443 / 10.7010 s. PGO uses
-each image's own first-200k profile; gain is 23.50/22.15/24.55% over clang
-plain and 27.47/26.97/27.86% over GCC plain. Full tables:
-`RELEASE.md`, `release/benchmark.md`; raw rounds:
-`bench/results/p5/final2-*/ab.json`.
+References: Verilator GCC 12.7857 / 14.2873 / 49.0245 s; Verilator clang
+10.0221 / 11.1907 / 38.4791 s; GSIM 2.8844 / 3.1952 / 10.8036 s. PGO uses
+each image's own first-200k profile; gain over plain LTO is 24.74 / 24.45 /
+25.16%. P8 measured the same binaries at 3.7841 / 2.8703 s on a faster host
+state; direct same-host A/B gives LTO +1.71% over frozen clang and clang
+PGO+v3 +3.61% over GCC PGO. Full tables: `RELEASE.md`,
+`release/benchmark.md`; raw rounds:
+`bench/results/p5/p8-gate3-*/ab.json`.
 
 All numbers below are wall medians on isolated core 7, `bench.lock`,
 `wall/user < 1.15`; the final-gate raw rounds are in
 `bench/results/p5/final2-*/ab.json`.
 
 ## 2. Verilator fair baseline
+
+The numbers in sections 1b and 3 below are the pre-P8 P5 gate and are kept as
+history; the P8 build-config gate supersedes them.
 
 The shipped Verilator NPC binary is prebuilt with GCC. To remove the compiler
 asymmetry, `release/verilator_clang.sh` copies the Verilator-generated
@@ -121,10 +126,11 @@ Raw data: `bench/results/p5/pgo-matrix-{primary,variant,coremark5}/ab.json`.
 
 `release/` contains:
 
-- `build.sh`: generates the model and builds clang plain (default), GCC plain
-  (`--gcc`) or GCC PGO (`--pgo`). PGO trains 200k cycles on the selected
-  `TRAIN_IMAGE` (each release image uses its own profile), then recompiles
-  with `-fprofile-use -fprofile-correction`. `BUILD_LOCK` makes
+- `build.sh`: generates the model and builds plain LTO clang (default), plain
+  GCC (`--gcc`), or PGO for the selected compiler (`--pgo`; clang PGO uses
+  `llvm-profdata`, GCC PGO uses `-fprofile-use`). `--march=x86-64-v3` selects
+  the host-specific release PGO ISA; `--lto`/`--no-lto` override LTO. PGO
+  trains 200k cycles on the selected `TRAIN_IMAGE`. `BUILD_LOCK` makes
   compiles/training hold the shared build lock.
 - `run.sh`: runs an image, checks `HIT GOOD TRAP`, cycles and an optional UART
   golden.
@@ -134,10 +140,11 @@ Raw data: `bench/results/p5/pgo-matrix-{primary,variant,coremark5}/ab.json`.
   GSIM comparison and rejected levers.
 - `verilator_clang.sh`: fair-baseline rebuild helper.
 
-End-to-end checks passed for both default and `--pgo`: the scripts rebuilt
-binaries with sha256 `b5bf25fd...` (clang) and `87ac0e24...` (PGO), matching
-the measured binaries, and both reproduced the primary UART golden, good trap
-and 1,510,403 cycles.
+End-to-end checks passed for plain LTO (sha256 `a185cec5...`), clang PGO+v3
+(`a153d65a...`) and the GCC PGO backup (`87ac0e24...`), matching the measured
+binaries, and each reproduced the primary UART golden, good trap and
+1,510,403 cycles. The default and `--pgo --gcc` paths were also rebuilt from
+a clean `/tmp` working directory.
 
 ## 5. Layout work: measured, then dropped
 

@@ -11,21 +11,29 @@ Product configuration:
 
 - g192 groups (`out/eir/npc.groups.g192.json`), 795 groups, cap-ops 192.
 - `--activation=maskor`.
-- P7 flags `--lazy-pre --commit-changed`; they are the codegen default at
-  master `597f6ac`, and the release build script passes them explicitly for
-  clarity and for older trees.
-- Plain default compiler: `clang++ -O3 -std=c++17`.
-- Backup: GCC PGO (`g++ -O3 -std=c++17`, profile-generate, 200k-cycle
-  training on the primary image, profile-use).
+- P7 flags `--lazy-pre --commit-changed`; defaults since `597f6ac`, frozen at
+  `2fa3411`; the build script passes them explicitly.
+- Plain default: `clang++ -O3 -flto -std=c++17` (portable).
+- Release PGO: `clang++ -O3 -march=x86-64-v3 -std=c++17` plus a 200k clang
+  profile (host-specific ISA, workload-specific profile).
+- Backup: GCC PGO (`g++ -O3 -std=c++17`, no `-march`), and generic clang PGO
+  without `-march`.
 
 ## Reproduce
 
 ```sh
-# Plain release binary (clang, default)
+# Plain release binary: clang -O3 -flto (default)
 ./release/build.sh
 
-# GCC PGO backup (workload-specific profile, primary image, first 200k cycles)
-./release/build.sh --pgo
+# Release PGO: clang PGO + x86-64-v3, trained on the target image
+TRAIN_IMAGE=/path/to/image.bin \
+  ./release/build.sh --pgo --clang --march=x86-64-v3
+
+# Portable clang PGO, no -march
+TRAIN_IMAGE=/path/to/image.bin ./release/build.sh --pgo
+
+# GCC PGO no-v3 backup
+TRAIN_IMAGE=/path/to/image.bin ./release/build.sh --pgo --gcc
 
 # Correctness/run check
 ./release/run.sh out/release/npc \
@@ -34,9 +42,11 @@ Product configuration:
   --cycles 1510403
 ```
 
-`build.sh` accepts `--gcc` for GCC plain and `--regenerate` to rerun codegen.
-`MODEL`, `EIR`, `GROUP_FILE`, `OUT`, `BUILD_LOCK` and `TRAIN_*` are environment
-overrides.
+`--no-lto` disables LTO; `--lto` forces it on (PGO+LTO is 4-6% slower and not
+a release config). `--gcc` selects GCC plain; `--pgo` keeps the selected
+compiler and picks clang or GCC PGO accordingly. `MODEL`, `EIR`,
+`GROUP_FILE`, `OUT`, `BUILD_LOCK`, `TRAIN_*` and `LLVM_PROFDATA` are
+environment overrides.
 
 ### Multi-threaded build (opt-in)
 
@@ -96,22 +106,22 @@ See `release/benchmark.md`. Headline (primary image, 1,510,403 cycles):
 
 | build | wall s | vs Verilator GCC | vs Verilator clang | vs GSIM |
 |---|---:|---:|---:|---:|
-| release plain (clang) | 3.8809 | 3.239x | 2.558x | 0.728x |
-| release PGO (GCC) | 2.9688 | 4.234x | 3.344x | 0.952x |
+| release plain LTO (clang) | 3.8888 | 3.288x | 2.577x | 0.742x |
+| release PGO (clang + v3) | 2.9266 | 4.369x | 3.424x | 0.986x |
 
 The Verilator clang baseline is a fair-compiler rebuild of the Verilator
 generated C++ model with `clang++ -O3`; see `release/verilator_clang.sh`.
-It runs in 9.9288 s versus 12.5687 s for the prebuilt GCC Verilator binary.
+It runs in 10.0221 s versus 12.7857 s for the prebuilt GCC Verilator binary.
 The prototype-to-Verilator-clang ratio is therefore lower than the commonly
 quoted prototype-to-prebuilt ratio; both are reported.
 
 All three tested images pass UART/checksum/cycle correctness:
 
-| image | cycles | plain clang | GCC PGO | best reference ratio (clang / PGO) |
+| image | cycles | plain LTO | clang PGO+v3 | best reference ratio (plain / PGO) |
 |---|---:|---:|---:|---:|
-| microbench | 1,510,403 | PASS | PASS | 2.558x / 3.344x |
-| microbench variant | 1,685,195 | PASS | PASS | 2.513x / 3.229x |
-| CoreMark 5 iter | 5,889,515 | PASS | PASS | 2.599x / 3.444x |
+| microbench | 1,510,403 | PASS | PASS | 2.577x / 3.424x |
+| microbench variant | 1,685,195 | PASS | PASS | 2.526x / 3.344x |
+| CoreMark 5 iter | 5,889,515 | PASS | PASS | 2.629x / 3.513x |
 
 No tested image regressed by more than 3% against either release build. The
 final gate and full tables are in `RELEASE.md` and `release/benchmark.md`.

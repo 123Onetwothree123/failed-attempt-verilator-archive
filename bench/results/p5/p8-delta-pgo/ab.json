@@ -1,0 +1,169 @@
+{
+ "rounds": [
+  {
+   "round": 0,
+   "clangpgo": {
+    "tag": "r0-clangpgo-a0",
+    "binary": "out/p8/pgoA/npc",
+    "wall_s": 2.928802219001227,
+    "cpu_s": 2.928131,
+    "ratio": 1.0002292312062633,
+    "rss_kib": 136384,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "gccpgo": {
+    "tag": "r0-gccpgo-a0",
+    "binary": "out/final/pgoA/npc",
+    "wall_s": 3.033934313993086,
+    "cpu_s": 3.0283290000000003,
+    "ratio": 1.0018509593881926,
+    "rss_kib": 136460,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 1,
+   "clangpgo": {
+    "tag": "r1-clangpgo-a0",
+    "binary": "out/p8/pgoA/npc",
+    "wall_s": 2.9205217709968565,
+    "cpu_s": 2.919936,
+    "ratio": 1.0002006109027242,
+    "rss_kib": 136356,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "gccpgo": {
+    "tag": "r1-gccpgo-a0",
+    "binary": "out/final/pgoA/npc",
+    "wall_s": 3.0642706280050334,
+    "cpu_s": 3.063605,
+    "ratio": 1.0002172695256188,
+    "rss_kib": 136420,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 2,
+   "clangpgo": {
+    "tag": "r2-clangpgo-a0",
+    "binary": "out/p8/pgoA/npc",
+    "wall_s": 2.9352300770115107,
+    "cpu_s": 2.934574,
+    "ratio": 1.000223568058434,
+    "rss_kib": 136180,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "gccpgo": {
+    "tag": "r2-gccpgo-a0",
+    "binary": "out/final/pgoA/npc",
+    "wall_s": 3.041565963998437,
+    "cpu_s": 3.040917,
+    "ratio": 1.000213410625294,
+    "rss_kib": 136424,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 3,
+   "clangpgo": {
+    "tag": "r3-clangpgo-a0",
+    "binary": "out/p8/pgoA/npc",
+    "wall_s": 2.936660107006901,
+    "cpu_s": 2.936009,
+    "ratio": 1.0002217660119233,
+    "rss_kib": 136204,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "gccpgo": {
+    "tag": "r3-gccpgo-a0",
+    "binary": "out/final/pgoA/npc",
+    "wall_s": 3.0450123459886527,
+    "cpu_s": 3.044174,
+    "ratio": 1.0002753935841555,
+    "rss_kib": 136444,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  },
+  {
+   "round": 4,
+   "clangpgo": {
+    "tag": "r4-clangpgo-a0",
+    "binary": "out/p8/pgoA/npc",
+    "wall_s": 2.9702095449902117,
+    "cpu_s": 2.969463,
+    "ratio": 1.0002514074060567,
+    "rss_kib": 136200,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   },
+   "gccpgo": {
+    "tag": "r4-gccpgo-a0",
+    "binary": "out/final/pgoA/npc",
+    "wall_s": 3.061294454993913,
+    "cpu_s": 3.060655,
+    "ratio": 1.000208927498824,
+    "rss_kib": 136444,
+    "rc": 0,
+    "sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+    "ok": true,
+    "stdout_tail": "HIT GOOD TRAP at pc = 0x0000000080003aa6, cycles = 1510403, instructions = 415168\n",
+    "attempt": 0
+   }
+  }
+ ],
+ "cpu": "7",
+ "image": "/home/abc/ysyx-workbench/am-kernels/benchmarks/microbench/build/microbench-riscv64gc-npc.bin",
+ "golden_sha256": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e",
+ "clangpgo": {
+  "median_s": 2.9352300770115107,
+  "min_s": 2.9205217709968565,
+  "max_s": 2.9702095449902117,
+  "rss_kib": 136384,
+  "all_ok": true,
+  "isolated": true
+ },
+ "gccpgo": {
+  "median_s": 3.0450123459886527,
+  "min_s": 3.033934313993086,
+  "max_s": 3.0642706280050334,
+  "rss_kib": 136460,
+  "all_ok": true,
+  "isolated": true
+ },
+ "status": "PASS"
+}

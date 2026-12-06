@@ -9,9 +9,9 @@
   cycle count against the golden references, plus the 13 EIR fixture tests.
   There is no randomized differential campaign in this release.
 - The released model is `maskor + lazy-pre + commit-changed` with g192 groups.
-  Those are the codegen defaults at master `597f6ac`; `release/build.sh`
-  passes them explicitly so the package also works on trees where they are
-  still opt-in.
+  Those are the codegen defaults from `597f6ac`, frozen at `2fa3411`;
+  `release/build.sh` passes them explicitly so the package also works on
+  trees where they are still opt-in. P8 changes build flags only.
 
 ## Fair Verilator baseline
 
@@ -28,30 +28,33 @@
   --noassert`; the comparison is against that generated model, not against a
   different Verilator configuration.
 
-## PGO
+## PGO and ISA targeting
 
-- The GCC PGO profile is built from the first 200,000 cycles of one training
-  image. A 3x3 cross-training matrix (train A/B/C, test A/B/C) is recorded in
-  `bench/results/p5/pgo-matrix-*`; A is the primary microbench, B the variant
-  and C CoreMark 5.
-- On this NPC core, cross-image training still gives **26.7-28.7%** over the
-  GCC plain build and **22.0-25.3%** over clang plain on every tested image.
-  No cell regressed, and no cell is below the 5% threshold. The same-image
-  diagonal is 26.7-27.8% over GCC plain, so cross-image training is not worse
-  in any consistent way.
-- The final gate uses each image's own 200k profile: PGO is 27.47 / 26.97 /
-  27.86% faster than GCC plain and 23.50 / 22.15 / 24.55% faster than clang
-  plain on A / B / C. Every image x config cell passed correctness and stayed
-  within 3% of the previous gate.
-- Therefore PGO is labelled **weak workload-specific** for this release: it
-  does not need the exact test image, but it is still a profile of this NPC
-  core and benchmark family. Do not treat it as a portable default for a
-  different design, microarchitecture or instruction mix.
-- PGO compile cost is about 147 s CPU (two full model compiles plus training),
-  versus 13.95 s for clang plain.
-- PGO remains a backup, not the default. The plain release is clang because it
-  beats GCC plain by 4.38-6.19% on the final three images without a profile,
-  and because a profile still has to be trained and maintained.
+- The release PGO configuration is clang 23 PGO (`-fprofile-instr-generate`
+  -> train -> `llvm-profdata merge` -> `-fprofile-instr-use`) with
+  `-march=x86-64-v3`. The profile is the first 200,000 cycles of one training
+  image.
+- The final gate trains each image on its own 200k prefix. PGO is 24.74 /
+  24.45 / 25.16% faster than the plain LTO build on A / B / C, and 3.61%
+  faster than GCC PGO in a direct same-host A/B. Clang PGO is +31.3% over
+  clang plain on the primary image; the old P6 note of "+0.24%" was not
+  reproduced.
+- **`-march=x86-64-v3` is host-specific.** v3 is the AVX2 baseline, not
+  portable to pre-v3 x86-64 hosts; `v4` SIGILLs on this CPU. The plain
+  release (`clang -O3 -flto`) has no `-march`. GCC `-march=native/v3` all
+  lost 1.8-2.0%, so the GCC PGO backup stays generic (no v3).
+- **PGO is weak workload-specific.** A GCC PGO 3x3 cross-training matrix
+  (train A/B/C, test A/B/C) gives 26.7-28.7% over GCC plain and 22.0-25.3%
+  over clang plain on every tested image; no cell regressed or fell below
+  5%. Same-image training is 26.7-27.8%, so it is not checkpoint-specific on
+  this core. It is still a profile of this NPC workload family; do not treat
+  it as a portable default for another RTL design or microarchitecture.
+- PGO remains a profile build, not the default. Plain release is clang LTO:
+  it needs no training, is portable, and is +1.71% over the frozen clang
+  `-O3` build in a direct same-host A/B (P8: +2.56%).
+- PGO+LTO is 4-6% slower than PGO alone in both compilers and is not shipped.
+- PGO compile cost is about 46 s CPU for clang (two model compiles plus
+  training) and about 147 s for GCC, versus about 18 s for clang plain LTO.
 
 ## Multi-threading (opt-in)
 
@@ -83,13 +86,15 @@
 
 - All timings are on one pinned core (core 7) on an Intel Core Ultra 9 275HX
   under WSL2, with the CPU otherwise isolated by `bench.lock`. Absolute wall
-  times drift by roughly 1% between trials; ratios are the stable number.
-- GSIM remains faster than the plain clang release on every tested image
-  (prototype/GSIM 0.715-0.729x). GCC PGO is close to GSIM on the primary and
-  CoreMark images (0.950x and 0.980x) and 0.926x on the variant.
-- Per-cycle wall on the variant is about 2.4% higher than on the primary
-  (2.64 ns vs 2.58 ns per cycle for clang plain), below the 3% reporting
-  threshold. CoreMark is slightly lower at 2.52 ns per cycle.
+  times drift by roughly 1-2% between trials; ratios are the stable number.
+  P8 measured the same release binaries at 3.7841 / 2.8703 s on a faster host
+  state; direct same-host A/B still confirms the LTO and PGO+v3 gains.
+- GSIM is slightly faster than the plain LTO release on every tested image
+  (prototype/GSIM 0.721-0.742x). Clang PGO+v3 is close to GSIM: 0.986x on
+  the primary and CoreMark, 0.955x on the variant.
+- Per-cycle wall on the variant is about 2.1% higher than on the primary
+  (2.63 ns vs 2.58 ns per cycle for plain LTO), below the 3% reporting
+  threshold. CoreMark is slightly lower at 2.49 ns per cycle.
 - The multi-image set is still small: two microbench images and one CoreMark
   image. It exercises different activity mixes and a 3.9x longer run, not a
   broad benchmark suite.
@@ -102,10 +107,15 @@
   release.
 - P6 compiler/layout screens: `-march=native` (+0.84% confirmation), BOLT
   (tools unavailable), huge pages (-1.19%), prefetch (-0.30%), hot sections
-  (-0.18%), group heat reorder (-0.95%), clang PGO (+0.24%). All rejected.
+  (-0.18%), group heat reorder (-0.95%). All rejected. The P6 clang-PGO
+  "+0.24%" note was wrong; P8 measured +31.3%.
 - P7 negative levers: event worklist (maintenance bound), cluster skip
   (95% of clusters live), switch/computed-goto dispatch (-36%/-6%),
   settle chunk sizes other than 4 words, and group heat reorder. All rejected.
+- P8 negative/folded levers: batched activation propagation (+1.1% alone but
+  redundant under LTO and -1.7% under PGO+v3), always-active group fast path,
+  and state-field compression. GCC `-march` variants and PGO+LTO are also
+  negative or below the gate.
 
 ## Images
 
