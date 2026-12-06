@@ -13,8 +13,8 @@ words, 25 `settle_cN`). No product source change.
   cost model over 11 build/codegen configurations (R^2 = 0.987).
 - The premise "op evaluation is only 13% of a step" is a misreading of the
   P10 `c_op` **marginal** regression coefficient, not a time share. The
-  generated model retires **~27k instructions/step**, of which expression
-  lines (the op evaluation itself) are **57%**. An op share of 13% would
+  generated model retires **27,244 instructions/step**, of which expression
+  lines (the op evaluation itself) are **57.4%**. An op share of 13% would
   require ~17 IR ops per core cycle; the measured peak issue rate is ~5-6
   IPC, so it cannot be true.
 - The step is **issue- and fetch-bound, not bookkeeping-bound**. Per-step
@@ -40,8 +40,8 @@ words, 25 `settle_cN`). No product source change.
 events found. The cycles event is not supported." Software events work
 (`task-clock`, `page-faults`, `context-switches`); `msr/tsc/` is listed but
 returns no count, and `rdmsr 0xE7/0xE8` (APERF/MPERF) returns 0. `perf
-record -e cpu-clock` works for IP sampling only (no branch stack). P11
-already used that for BOLT.
+record -e cpu-clock` works for IP sampling only (no branch stack); we used
+it for the top-symbol cross-check in 1.3.
 
 Substitutes, all measured on the same core (`taskset -c 12`, `flock
 bench.lock`):
@@ -96,6 +96,22 @@ and mispredict heavy (13%); its measured time share is 3.2%. The `settle_c*`
 bodies dominate everywhere; the top 7 chunks are 65% of instructions and 70%
 of L1i misses.
 
+The per-chunk TSC probe shows why layout matters: c0 12.1%, c21 9.0%, c2
+8.7%, c4 8.6%, c20 7.0%, c6 6.1%, c24 5.7%, and the other 18 chunks
+0.8-4.2% each. All 25 chunk functions are called every step; 31.4 of 100
+words are live and spread over the 1 MB of text, so a step executes bodies
+in ~20 of the 25 chunks and touches ~160 KB (16%) of code scattered across
+the whole section. (Probe overhead is ~10% and is included in these shares;
+it is uniform across chunks.)
+
+An independent `perf record -e cpu-clock -F 20000` on the 200k prefix (11K
+IP samples; hardware events are unavailable) gives time shares c0 12.4%,
+c21 9.6%, c2 9.5%, c4 9.1%, c20 8.4%, c24 6.2%, c6 5.6%, c22 4.1%,
+c1 3.9%, c23 3.1%, **commit 3.08%**. The commit number matches the TSC
+probe (3.21%) and the cachegrind instruction share of the chunks matches the
+sample shares within ~1 point, so the cachegrind attribution below is
+consistent with real sampling.
+
 ## 2. P18-B: counts and per-item attribution
 
 Counters from a measurement-only transform of `model.cpp`
@@ -135,8 +151,9 @@ Instruction attribution by generated construct (cachegrind line data, same
 | prologue/epilogue (line 0) | 1,300 | 5.6 | 10.0 | 0.1 |
 | **total** | **23,249** | 100 | 100 | 100 |
 
-(The 100k-step window gives the same shares within one point; its absolute
-rate is 27,088 Ir/step because the later cycles execute more groups.)
+(The 100k-step window gives expression lines 57.4% / activation 14.3% and the
+same shares within one point; its absolute rate is 27,088 Ir/step because
+the later cycles execute more groups.)
 
 ### 2.1 Measured cost model
 
@@ -174,12 +191,13 @@ code), against an average IPC of ~3 in the real mix.
 
 Because the fit describes *differences between configurations* to 0.8%, not a
 clean absolute partition, the absolute layout share uses the BOLT delta:
--565 L1i misses/step and -0.113 s/200k against a 200k-prefix base of 8,520
-TSC cycles/step means **~20% of the step is layout/fetch waste**, with ~92%
-of the BOLT saving coming from fewer L1i misses and only ~4% from fewer
-instructions. The remaining ~80% is instruction issue plus data/branch
-stalls, allocated by instruction share with a surcharge for the
-mispredict-heavy items:
+-565 L1i misses/step and -0.113 s/200k against the full-image base of 7,790
+TSC cycles/step (the 200k prefix reads 8,520 because the one-time 136 MB
+model/RAM allocation is amortized over fewer steps) means **~20% of the step
+is layout/fetch waste**, with ~92% of the BOLT saving coming from fewer L1i
+misses and only ~4% from fewer instructions. The remaining ~80% is
+instruction issue plus data/branch stalls, allocated by instruction share
+with a surcharge for the mispredict-heavy items:
 
 | item | Ir % | L1i % | mispred % | estimated time share |
 |---|---:|---:|---:|---:|
@@ -192,19 +210,27 @@ mispredict-heavy items:
 | other / prologue | 11.0 | 14.2 | 2.2 | ~11% |
 
 Estimated shares carry about +-5 points; the ordering is well determined by
-the exact Ir and event counts.
+the exact Ir and event counts. Validation from the ablations: commit is
+measured directly at 3.2% (the direct-scan fallback costs 11.5%), activation
+ORs are bounded at ~3% by P8-B batching (+1.1% by removing 37% of them),
+chunk calls are <0.1% by the merge tests, word/group scanning is ~6% by the
+chunk and heat tests, and the L1i share is the 20% BOLT removes.
 
 Consequences:
 - **Op evaluation is 57% of instructions and, because it also accounts for
   58% of L1i misses, a large share of time (~50-60%), not 13%.**
+- Chunk call overhead is not measurable: 25->13 and 25->50 chunks are both
+  within +-0.1%, so the 25 calls cost <0.1% of a step.
 - Activation ORs are 14% of instructions but cost ~3% of time (measured by
   P8-B activation batching: removing 37% of the static ORs gave +1.1%
   isolated, +0.2% under LTO, -1.7% under PGO). They are cheap 1-byte RMWs
   on a 100-byte array that stays in L1 and overlap with the op stream.
-- Word/group scanning is 3% of instructions but 27% of mispredicts; its
+- Word/group scanning is 3.4% of instructions but 26% of mispredicts; its
   time share is ~4-6%.
 - Commit is 1.8% of instructions but 3.2% of time (data misses + nested-loop
   mispredicts).
+- Cache stalls are counted inside the item that causes them; the total
+  L1i-fetch waste is the ~20% that BOLT removes. D1/LL contribute <2%.
 
 ## 3. P18-C: ablations
 

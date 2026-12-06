@@ -27,6 +27,10 @@ Headline numbers (200k prefix / full image):
 | IPC (TSC / core) | 3.2 / 1.9 |
 | phase split pre / commit / post | 0.10% / 3.21% / 95.67% |
 
+Independent `perf record -e cpu-clock` IP sampling (11K samples) gives the
+same picture: c0 12.4%, c21 9.6%, c2 9.5%, c4 9.1%, c20 8.4%, c24 6.2%,
+c6 5.6%, commit 3.08% (TSC probe: 3.21%).
+
 Attribution (instruction share, cachegrind, 30k-step window): op expressions
 56.6%, activation word ORs 14.2%, reg candidate compare+append 7.7%, field
 compare+store 5.2%, word/group scanning 3.4%, commit 1.8%, other/line-0
@@ -68,6 +72,8 @@ scattered op stream, and layout is the only measured large lever.
   136,124 KiB. Available fell to 2 GB only while another agent's CoreMark5
   job held the bench lock; our memguard-gated jobs did not start below
   their thresholds.
+- No P18 `perf.data`/`fdata` remains under `/tmp`; the perf report summary is
+  committed at `bench/results/p18/perf_report.txt`.
 
 ## Artifacts
 

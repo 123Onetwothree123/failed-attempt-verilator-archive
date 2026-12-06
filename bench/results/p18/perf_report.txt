@@ -1,0 +1,45 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 11K of event 'cpu-clock'
+# Event count (approx.): 558850000
+#
+# Overhead  Symbol                                                                                       IPC   [IPC Coverage]
+# ........  ...........................................................................................  ....................
+#
+    12.43%  [.] GsimModel::settle_c0()                                                                   -      -            
+     9.61%  [.] GsimModel::settle_c21()                                                                  -      -            
+     9.45%  [.] GsimModel::settle_c2()                                                                   -      -            
+     9.13%  [.] GsimModel::settle_c4()                                                                   -      -            
+     8.42%  [.] GsimModel::settle_c20()                                                                  -      -            
+     6.24%  [.] GsimModel::settle_c24()                                                                  -      -            
+     5.62%  [.] GsimModel::settle_c6()                                                                   -      -            
+     4.14%  [.] GsimModel::settle_c22()                                                                  -      -            
+     3.87%  [.] GsimModel::settle_c1()                                                                   -      -            
+     3.86%  [k] do_user_addr_fault                                                                       -      -            
+     3.08%  [.] GsimModel::commit()                                                                      -      -            
+     3.06%  [.] GsimModel::settle_c23()                                                                  -      -            
+     1.86%  [.] GsimModel::settle_c7()                                                                   -      -            
+     1.60%  [.] GsimModel::settle_c8()                                                                   -      -            
+     1.52%  [.] GsimModel::settle_c9()                                                                   -      -            
+     1.16%  [.] GsimModel::settle_c3()                                                                   -      -            
+     1.13%  [.] GsimModel::settle_c10()                                                                  -      -            
+     1.03%  [k] _raw_spin_lock                                                                           -      -            
+     0.91%  [.] GsimModel::settle_c12()                                                                  -      -            
+     0.89%  [.] GsimModel::settle_c19()                                                                  -      -            
+     0.84%  [.] GsimModel::settle_c15()                                                                  -      -            
+     0.83%  [.] GsimModel::settle_c11()                                                                  -      -            
+     0.79%  [.] GsimModel::settle_c17()                                                                  -      -            
+     0.76%  [.] GsimModel::settle_c18()                                                                  -      -            
+     0.72%  [.] GsimModel::settle_c5()                                                                   -      -            
+     0.68%  [k] clear_page_erms                                                                          -      -            
+     0.63%  [.] GsimModel::settle_c13()                                                                  -      -            
+     0.60%  [k] unmap_page_range                                                                         -      -            
+     0.55%  [.] GsimModel::settle_c14()                                                                  -      -            
+
+
+#
+# (Tip: Show user configuration overrides: perf config --user --list)
+#
