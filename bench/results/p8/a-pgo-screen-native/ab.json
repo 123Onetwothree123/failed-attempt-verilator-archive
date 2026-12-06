@@ -1,0 +1,47 @@
+{
+ "rounds": [
+  {
+   "baseline": {
+    "tag": "r0-base-a0",
+    "wall": 4.088904003001517,
+    "user": 4.085,
+    "ratio": 1.000955692289233,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r0-cand-a0",
+    "wall": 4.23631219600793,
+    "user": 4.235857,
+    "ratio": 1.0001074625531339,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  },
+  {
+   "baseline": {
+    "tag": "r1-base-a1",
+    "wall": 4.143487194989575,
+    "user": 4.140148999999999,
+    "ratio": 1.0008062982732207,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   },
+   "candidate": {
+    "tag": "r1-cand-a1",
+    "wall": 4.217799000005471,
+    "user": 4.202908,
+    "ratio": 1.0035430230700912,
+    "ok": true,
+    "sha": "0a299bbfbc1b5533f05cf5f1531d69ede36c1b5f8d940db8d5d1506207b76e5e"
+   }
+  }
+ ],
+ "baseline_median": 4.116195598995546,
+ "candidate_median": 4.2270555980067,
+ "speedup_median": 0.9737925151941703,
+ "all_ok": true,
+ "isolated": true,
+ "attempts": 2,
+ "wall_user_max": 1.0035430230700912
+}
