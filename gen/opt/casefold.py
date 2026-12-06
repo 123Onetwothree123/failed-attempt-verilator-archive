@@ -2,8 +2,8 @@
 
 Recognizes the mux chains produced by Verilog ``case``/``casez`` lowering when
 every select is ``eq(x, const)``.  An identity chain -- the value selected for
-every reachable ``x`` is ``x`` itself -- is replaced by ``x``; a two-valued
-constant chain is collapsed to one ``eq`` and one ``mux`` when that is smaller.
+every reachable ``x`` is ``x`` itself -- is replaced by ``x``; a single
+``mux(eq(x, c), 1, 0)`` becomes ``eq`` (and ``0, 1`` becomes ``ne``).
 """
 
 import collections
