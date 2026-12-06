@@ -94,6 +94,13 @@ bit-identical in every round.
 | 200k prefix, ref vs la256 | 23 | **1.0111** | 1.0081 | 18/23 |
 | 200k prefix, control ref vs ref | 10 | 1.0035 | 1.0019 | 6/10 |
 | full NPC, ref vs la256 | 5 | **0.9958** | 0.9980 | 2/5 |
+| 200k prefix, `-flto` (shipped config) | 7 | 1.0045 | — | 5/7 |
+| full NPC, `-flto` | 11 | **0.9989** | 1.0001 | 5/11 |
+
+One 5-round full-`-flto` window showed +1.9%, but it did not reproduce: the
+11-round alternating run is flat (0.9989) and the baseline drift in the short
+window explains it. The prefix gain is real (~+1%) and the full image is not
+moved by it.
 
 la128 (the 9-node subset without the big nodes) is *slower*: 0.9897 over 5
 rounds. The gain comes from skipping large, rarely-selected nodes (many are
@@ -132,7 +139,7 @@ leaves and 218/795 groups exceed 32. A k=6 LUT is not reachable.
 | best independent 1-bit antichain in one group | 96 (39 groups ≥64) |
 | best independent 2-8 bit antichain | 63 (506 groups ≥8) |
 
-Independence is not the blocker — half the 1-bit ops are comparisons/slices
+Independence is not the blocker — 78% of the 1-bit ops are comparisons/slices
 whose operands are 32/64-bit and therefore unpackable, and the remainder are
 separate 64-bit fields, not lanes of one word. Packing N narrow ops costs ≥2
 shift/mask ops per op for gather/scatter, while a 1-bit op is already 1
